@@ -1,6 +1,6 @@
 # Agent Runtime 累计示例
 
-这是依据 Day 01–28 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
+这是依据 Day 01–29 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
 
 共享仓库根目录的 `go.mod`（Go 1.22.2），无需新建 Module，也不导入根目录 `internal` 中的练习实现。所有命令在仓库根目录运行：
 
@@ -236,3 +236,11 @@ Ready、预算耗尽与终态只返回Recovery，Replay=nil且不查询Source；
 新增internal/assembly/week04.go、week04_test.go。BuildWeek04配对原Run、唯一Gate和ToolBatchExecutor，Continue组合记录/候选Gob/消费/一次执行及错误后的Reconcile。模型仍由外部宿主推进，与Agent.RunWithState独立；不Save或自动重试。完整契约见CONTRACTS.md及[Day28](../docs/learning/agent-runtime-day-28.html)。
 
 仓库根运行go test ./examples/...与go test -race ./examples/...；真实材料记录见docs/learning/exercises/day28/verification.json。九场景矩阵为离线fixture，未验证真实工具/模型、持久恢复、权限或学习者原实现。
+
+## Day29：模型输入视图
+
+新增 examples/internal/contextview/builder.go、builder_test.go。NewBuilder 保存可信宿主 instruction；Build 为完整历史生成独立模型输入，可选前置 system，不改写 State.Messages。Generate 是显式宿主适配，调用已完成工具绑定的 Model.Generate；它不实现 Model/ToolBinder，也没有隐式接入 Agent.RunWithState 或 Week04Host。
+
+本日不截断、不总结、不读写 Memory/Store，不解释模板变量。工具返回正文仍是 tool，不能升级为宿主指令。完整批次按调用顺序关联，缺失/孤立/错序结果在模型调用前拒绝；工具参数保留字节，不额外做业务 JSON 校验。Builder 零值可用，多个调用独立输出；输入在处理期间不得并发修改，下游须支持所需并发并合作取消。
+
+练习材料见 [Day29](../docs/learning/agent-runtime-day-29.html) 与 [验证记录](../docs/learning/exercises/day29/verification.json)。实际验证结果在发布时写入该记录；学习者原实现、真实模型质量、真实 Provider 的角色支持与生产安全未验证。

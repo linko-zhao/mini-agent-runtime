@@ -476,3 +476,16 @@ Continue(decision,queryCtx,source)(Week04Report,error)：Decide→PauseSnapshot�
 旧runstate/Agent/assembly.Build/ReviewWeek03接口不变，不新建module、不改根internal/cmd。模型阶段由宿主用Gate驱动，未自动调用Agent.RunWithState。无Save/Load、自动工具重试、持久加载/恢复或分布式归属；ctx边界采样，不强杀协程/回滚副作用；来源真实性/新鲜度与权限仍由宿主负责。编码过大失败仍保留暂停/已记录决定，不自动重发决定。
 
 迁移：新增本组合文件；宿主用Build配对Run/Gate，模型响应后Pause，再Continue，不在其成功后重复ToolsReturned。十二份runstate支持文件原样提供，练习internal/assembly/week04.go，reference仅examples/internal→internal映射且不改断言。九场景矩阵及构造/编码失败/取消/所有权和8个独立Host见docs/learning/exercises/day28/verification.json；真实后端/模型、权限、持久恢复与学习者原实现未验证。
+
+## Day29：模型输入与完整历史分离
+
+新增 examples/internal/contextview/builder.go、builder_test.go；共享根 go.mod，不改 Agent/Run/Gate/Week04Host、Message、ToolCall、Response、ToolBinder 或 learner internal/cmd。NewBuilder(instruction string)*Builder 保存字面量宿主配置；空串不加 system，空白串原样保留，花括号不插值。Builder 零值有效、nil 指针不支持、创建后不可变。
+
+- View{Messages []model.Message; HistoryMessages int} 是本次模型输入，不是状态、Checkpoint、记忆或保存回执。HistoryMessages 是输入历史消息数（不含新增system），没有 token 估算含义。
+- Build(ctx,history)(View,error)：nilctx→ErrContextRequired；预取消/超时→原 context 错误优先；历史必须非空、首条user。顶层仅user/assistant，ToolCallID必须空；user不可有ToolCalls。assistant批次必须紧跟等量tool结果且顺序、ID精确匹配，结果不能有ToolCalls；孤立tool、历史system、未知role、缺结果、错序、空白ID/Name、批内重复ID拒绝，统一零View/ErrInvalidHistory。跨批ID可复用，不重放完整Agent历史或校验来源/权限/JSON业务参数。
+- 验证后以新slice前置可选system并深拷贝原消息、ToolCalls及Arguments；不重写角色/ID/内容/字节，不删消息，不把tool正文当instruction。返回前再次ctx采样；错误零View，不改变调用方历史。输入处理期间不得并发修改；多个只读Build可并发，各自输出可改。
+- Generate(ctx,next,history)(*model.Response,error)：先Build，失败零模型调用；再检查next非nil否则ErrModelRequired（typed-nil不支持）；调用前再次ctx采样；传原ctx与owned View.Messages，恰调用一次next.Generate。调用后ctx错误优先、丢弃迟到response/error；否则下游error原样返回、response=nil，未重试；nilresponse/nilerr→ErrNilResponse。成功完整保留Response的FinishReason/Usage和Message字段，并深拷贝返回Message.ToolCalls.Arguments；不额外验证assistant角色或判定任务成功，仍由既有宿主负责。
+- Generate显式接收已配置/已绑定工具的model.Model，不实现model.Model接口，也不宣称透传可选ToolBinder。宿主在原模型I/O边界选择调用它，工具绑定仍在之前完成。Agent.RunWithState保持原链路；Week04Host.Continue不调用模型。宿主只把真实Response交给原ModelReturned，不把View写回State.Messages或替换Pending/原执行ctx。
+- 无Store/Memory/检索/Tokenizer/外部模板服务；取消是边界采样，下游合作处理，无硬中断/回滚。构造和Build无外部依赖，依赖失败测试在Generate的model端口。并发共享Builder需要下游并发安全；并发修改源history不支持。
+
+迁移为新增contextview包；旧签名全不改。宿主可将 next.Generate(originalCtx, history) 替换为 builder.Generate(originalCtx, next, history)，保留原错误检查和响应Apply；只在明确需要该模型输入策略的宿主选择使用，不能直接把Builder传给agent.New。练习映射internal/contextview与internal/model，只有model.go为原样support；不每天重建module。骨架、完整测试及兼容验证见docs/learning/exercises/day29；真实模型效果与学习者原实现未验证。Day30在该视图边界讨论预算与完整片段选择，不提前实现压缩。

@@ -1,0 +1,5127 @@
+{
+  "commit": "3fd8f67c55910065b0b18db1dcb13681982f91a7",
+  "previous_commit": "c2a87ce1593082555e7bf1ca4eee45bd26652c51",
+  "sources_checked": 106,
+  "old_nodes_preserved": 43,
+  "scenarios": [
+    {
+      "name": "agent-tool",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-bind",
+          "ref": "binder.with",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-batch",
+          "ref": "batch.batch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-allowed",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-local",
+          "ref": "doc.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-remote",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-client",
+          "ref": "client.tool",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-transport",
+          "ref": "client.send",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-rpc-result",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-history",
+          "ref": "history.update",
+          "phase": "running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "agent-direct",
+      "phase": "completed",
+      "err": null,
+      "history": 2,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-bind",
+          "ref": "binder.with",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "completed",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "completed",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "agent-budget",
+      "phase": "failed",
+      "err": "agent.ErrMaxSteps",
+      "history": 4,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-bind",
+          "ref": "binder.with",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-batch",
+          "ref": "batch.batch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-allowed",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-local",
+          "ref": "doc.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-remote",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-client",
+          "ref": "client.tool",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-transport",
+          "ref": "client.send",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-rpc-result",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-history",
+          "ref": "history.update",
+          "phase": "running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "failed",
+          "history": 4,
+          "err": "agent.ErrMaxSteps",
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "failed",
+          "history": 4,
+          "err": "agent.ErrMaxSteps",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "agent-duplicate",
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "history": 2,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-bind",
+          "ref": "binder.with",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-batch",
+          "ref": "batch.batch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "failed",
+          "history": 2,
+          "err": "agent: missing or duplicate tool call ID",
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "failed",
+          "history": 2,
+          "err": "agent: missing or duplicate tool call ID",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "agent-model-error",
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "history": 1,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "failed",
+          "history": 1,
+          "err": "mock: exhausted responses",
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "failed",
+          "history": 1,
+          "err": "mock: exhausted responses",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "agent-business",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-bind",
+          "ref": "binder.with",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-batch",
+          "ref": "batch.batch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-allowed",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-local",
+          "ref": "doc.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-remote",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-client",
+          "ref": "client.tool",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-transport",
+          "ref": "client.send",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-rpc-result",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-history",
+          "ref": "history.update",
+          "phase": "running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "agent-transport",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-bind",
+          "ref": "binder.with",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-batch",
+          "ref": "batch.batch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-allowed",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-local",
+          "ref": "doc.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-remote",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-client",
+          "ref": "client.tool",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-transport",
+          "ref": "client.send",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-rpc-result",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-history",
+          "ref": "history.update",
+          "phase": "running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "agent-timeout",
+      "phase": "cancelled",
+      "err": "context.DeadlineExceeded",
+      "history": 2,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-bind",
+          "ref": "binder.with",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-batch",
+          "ref": "batch.batch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-allowed",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-local",
+          "ref": "doc.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pack",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-policy",
+          "ref": "policy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-adapt",
+          "ref": "legacy.execute",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-remote",
+          "ref": "remote.invoke",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-client",
+          "ref": "client.tool",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-transport",
+          "ref": "client.send",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-toolstop",
+          "ref": "history.pack",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "cancelled",
+          "history": 2,
+          "err": "context.DeadlineExceeded",
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "cancelled",
+          "history": 2,
+          "err": "context.DeadlineExceeded",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "agent-deny",
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "history": 2,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "a-build",
+          "ref": "build.build",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-init",
+          "ref": "build.initialize",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-discover",
+          "ref": "discover.discover",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-register",
+          "ref": "registry.register",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-tools",
+          "ref": "registry.tools",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-new",
+          "ref": "new.new",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-bind",
+          "ref": "binder.with",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-input",
+          "ref": "input.input",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-run",
+          "ref": "agent.run",
+          "phase": "assembly",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-record",
+          "ref": "record.create",
+          "phase": "created",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-ready",
+          "ref": "agent.state",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-generate",
+          "ref": "model.generate",
+          "phase": "running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-response",
+          "ref": "response.branch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-batch",
+          "ref": "batch.batch",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-pre",
+          "ref": "grant.check",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-auth",
+          "ref": "auth.authorize",
+          "phase": "running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "a-finish",
+          "ref": "record.finish",
+          "phase": "failed",
+          "history": 2,
+          "err": "agent: authorization failed: tool.ErrForbidden",
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "result.result",
+          "phase": "failed",
+          "history": 2,
+          "err": "agent: authorization failed: tool.ErrForbidden",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "old-host-normal",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-write",
+          "ref": "hwrite.write",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "old-host-known",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 2,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-report",
+          "ref": "inspect.inspect",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-compare",
+          "ref": "recon.commit",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-write",
+          "ref": "hwrite.write",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "old-host-unknown",
+      "phase": "tools_running",
+      "err": "runstate.ErrOutcomeIncomplete",
+      "history": 2,
+      "lookups": 2,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-report",
+          "ref": "inspect.inspect",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "tools_running",
+          "history": 2,
+          "err": "runstate.ErrOutcomeIncomplete",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "old-host-not-started",
+      "phase": "tools_running",
+      "err": "runstate.ErrOutcomeIncomplete",
+      "history": 2,
+      "lookups": 2,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-report",
+          "ref": "inspect.inspect",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "tools_running",
+          "history": 2,
+          "err": "runstate.ErrOutcomeIncomplete",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "old-host-source-error",
+      "phase": "tools_running",
+      "err": "outcome source unavailable",
+      "history": 2,
+      "lookups": 1,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "tools_running",
+          "history": 2,
+          "err": "outcome source unavailable",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "old-host-query-cancel",
+      "phase": "tools_running",
+      "err": "context.Canceled (queryCtx)",
+      "history": 2,
+      "lookups": 1,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "tools_running",
+          "history": 2,
+          "err": "context.Canceled (queryCtx)",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "old-host-conflict",
+      "phase": "ready",
+      "err": "runstate.ErrOutcomeConflict",
+      "history": 4,
+      "lookups": 2,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-report",
+          "ref": "inspect.inspect",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-other-commit",
+          "ref": "hwrite.write",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-compare",
+          "ref": "recon.commit",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "ready",
+          "history": 4,
+          "err": "runstate.ErrOutcomeConflict",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "old-host-checkpoint",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 2,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-save",
+          "ref": "hstore.save",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-review",
+          "ref": "review.review",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recovery",
+          "ref": "recovery.plan",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-replay",
+          "ref": "replay.plan",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-report",
+          "ref": "inspect.inspect",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-compare",
+          "ref": "recon.commit",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-write",
+          "ref": "hwrite.write",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "week04-normal",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-continue",
+          "ref": "week04.continue",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "week04exec.execute",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-write",
+          "ref": "hwrite.write",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-report",
+          "ref": "week04report",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "week04-known",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 2,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-continue",
+          "ref": "week04.continue",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "week04exec.execute",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-report",
+          "ref": "inspect.inspect",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-compare",
+          "ref": "recon.commit",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-write",
+          "ref": "hwrite.write",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-report",
+          "ref": "week04report",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "week04-unknown",
+      "phase": "tools_running",
+      "err": "runstate.ErrOutcomeIncomplete",
+      "history": 2,
+      "lookups": 2,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-continue",
+          "ref": "week04.continue",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "week04exec.execute",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-report",
+          "ref": "inspect.inspect",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "week04report",
+          "phase": "tools_running",
+          "history": 2,
+          "err": "runstate.ErrOutcomeIncomplete",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "week04-not-started",
+      "phase": "tools_running",
+      "err": "runstate.ErrOutcomeIncomplete",
+      "history": 2,
+      "lookups": 2,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-continue",
+          "ref": "week04.continue",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "week04exec.execute",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-report",
+          "ref": "inspect.inspect",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "week04report",
+          "phase": "tools_running",
+          "history": 2,
+          "err": "runstate.ErrOutcomeIncomplete",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "week04-source-error",
+      "phase": "tools_running",
+      "err": "outcome source unavailable",
+      "history": 2,
+      "lookups": 1,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-continue",
+          "ref": "week04.continue",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "week04exec.execute",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "week04report",
+          "phase": "tools_running",
+          "history": 2,
+          "err": "outcome source unavailable",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "week04-query-cancel",
+      "phase": "tools_running",
+      "err": "context.Canceled (queryCtx)",
+      "history": 2,
+      "lookups": 1,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-continue",
+          "ref": "week04.continue",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-io",
+          "ref": "week04exec.execute",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-query",
+          "ref": "recon.query",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-lookup",
+          "ref": "source.lookup",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "week04report",
+          "phase": "tools_running",
+          "history": 2,
+          "err": "context.Canceled (queryCtx)",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "week04-reject",
+      "phase": "failed",
+      "err": null,
+      "history": 2,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-week04-continue",
+          "ref": "week04.continue",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "failed",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "week04report",
+          "phase": "failed",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "week04-direct",
+      "phase": "completed",
+      "err": null,
+      "history": 2,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 2,
+          "err": null,
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "view-normal-false",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 0,
+      "modelCalls": 2,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-generate",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-resolve-wait",
+          "ref": "decision.resolve",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-io",
+          "ref": "hostio.io",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-write",
+          "ref": "hwrite.write",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-context-generate",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 2
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 2
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 2
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 2
+        }
+      ]
+    },
+    {
+      "name": "view-normal-true",
+      "phase": "completed",
+      "err": null,
+      "history": 5,
+      "lookups": 0,
+      "modelCalls": 2,
+      "steps": [
+        {
+          "at": "h-week04-build",
+          "ref": "week04.build",
+          "phase": "idle",
+          "history": 0,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-generate",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-pause",
+          "ref": "pause.pause",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-wait",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-week04-continue",
+          "ref": "week04.continue",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-recorded",
+          "ref": "decision.decide",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-snapshot",
+          "ref": "snapshot.snap",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-codec",
+          "ref": "snapshot.codec",
+          "phase": "tools_pending",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-resolve",
+          "ref": "decision.resolve",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-io",
+          "ref": "week04exec.execute",
+          "phase": "tools_running",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-write",
+          "ref": "hwrite.write",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-week04-report",
+          "ref": "week04report",
+          "phase": "ready",
+          "history": 4,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-context-generate",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 2
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 4,
+          "err": null,
+          "modelCalls": 2
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 2
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 5,
+          "err": null,
+          "modelCalls": 2
+        }
+      ]
+    },
+    {
+      "name": "view-direct",
+      "phase": "completed",
+      "err": null,
+      "history": 2,
+      "lookups": 0,
+      "modelCalls": 1,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-generate",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-model",
+          "ref": "hmodel.gen",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-response",
+          "ref": "hresponse.branch",
+          "phase": "completed",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "completed",
+          "history": 2,
+          "err": null,
+          "modelCalls": 1
+        }
+      ]
+    },
+    {
+      "name": "view-invalid",
+      "phase": "failed",
+      "err": "contextview.ErrInvalidHistory",
+      "history": 1,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-error",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "failed",
+          "history": 1,
+          "err": "contextview.ErrInvalidHistory",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "view-model-error",
+      "phase": "failed",
+      "err": "model offline",
+      "history": 1,
+      "lookups": 0,
+      "modelCalls": 1,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-generate",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-context-error",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "failed",
+          "history": 1,
+          "err": "model offline",
+          "modelCalls": 1
+        }
+      ]
+    },
+    {
+      "name": "view-nil-response",
+      "phase": "failed",
+      "err": "contextview.ErrNilResponse",
+      "history": 1,
+      "lookups": 0,
+      "modelCalls": 1,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-generate",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-context-error",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "failed",
+          "history": 1,
+          "err": "contextview.ErrNilResponse",
+          "modelCalls": 1
+        }
+      ]
+    },
+    {
+      "name": "view-cancel-h-context-build",
+      "phase": "cancelled",
+      "err": "context.Canceled",
+      "history": 1,
+      "lookups": 0,
+      "modelCalls": 0,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-end",
+          "ref": "hrun.apply",
+          "phase": "cancelled",
+          "history": 1,
+          "err": "context.Canceled",
+          "modelCalls": 0
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "cancelled",
+          "history": 1,
+          "err": "context.Canceled",
+          "modelCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "view-cancel-h-context-generate",
+      "phase": "cancelled",
+      "err": "context.Canceled",
+      "history": 1,
+      "lookups": 0,
+      "modelCalls": 1,
+      "steps": [
+        {
+          "at": "h-new",
+          "ref": "hnew.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-gate",
+          "ref": "hgate.new",
+          "phase": "ready",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-start",
+          "ref": "hrun.apply",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-build",
+          "ref": "contextbuilder.build",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 0
+        },
+        {
+          "at": "h-context-generate",
+          "ref": "contextbuilder.generate",
+          "phase": "model_running",
+          "history": 1,
+          "err": null,
+          "modelCalls": 1
+        },
+        {
+          "at": "h-end",
+          "ref": "hrun.apply",
+          "phase": "cancelled",
+          "history": 1,
+          "err": "context.Canceled",
+          "modelCalls": 1
+        },
+        {
+          "at": "done",
+          "ref": "hresult.result",
+          "phase": "cancelled",
+          "history": 1,
+          "err": "context.Canceled",
+          "modelCalls": 1
+        }
+      ]
+    }
+  ],
+  "offline": true,
+  "source_links": true,
+  "homepage_routes": true,
+  "desktop_mobile_interaction": true,
+  "script_errors": []
+}

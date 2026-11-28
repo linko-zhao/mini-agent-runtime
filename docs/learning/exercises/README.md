@@ -192,3 +192,11 @@ main 在本批讲义准备期间新增了 agent.RunWithState、RunSnapshot 与�
 [Day28页面](../agent-runtime-day-28.html)内嵌week04.go完整装配TODO、九场景矩阵及额外边界测试、十二份runstate支持文件和末尾参考。共享根go.mod，练习internal/assembly、参考examples/internal/assembly，不修改旧接口或学习者代码。
 
 原仓库根运行 `python3 docs/learning/exercises/prepare.py 28`，进入打印的仓库外副本，再执行 `go test ./internal/assembly -run '^$'`、`go test ./internal/assembly -run '^TestDay28' -count=1 -v`。重跑材料验证：`python3 docs/learning/exercises/verify.py --go /你的Go/bin/go --days 28 --report /tmp/day28-verification.json`。见[原始红绿/累计记录](day28/verification.json)、[离线浏览器记录](day28/browser-verification.json)。
+
+## Day29：模型输入视图
+
+目标 internal/contextview/builder.go，参考 examples/internal/contextview/builder.go。新增本包，不覆盖既有学习者文件；support只复用原model/model.go，无每日新module。隔离副本使用固定baseline，模型类型仅映射examples/internal→internal。
+
+运行 python3 docs/learning/exercises/prepare.py 29，进入输出目录后先 go test ./internal/contextview -run '^$'，再 go test ./internal/contextview -run '^TestDay29' -count=1 -v。完整测试验证角色/顺序/关联、深拷贝、非法历史零调用、下游错误/空响应、取消优先与16路独立输出。参考验证：python3 docs/learning/exercises/verify.py --days 29 --report /tmp/day29-verification.json。
+
+发布材料的真实结果见 [Day29验证](day29/verification.json)；原学习者实现未验证。Build不改写历史，Generate不实现Model/ToolBinder，工具绑定仍由宿主先完成。
