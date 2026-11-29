@@ -1,6 +1,6 @@
 # Agent Runtime 累计示例
 
-这是依据 Day 01–29 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
+这是依据 Day 01–30 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
 
 共享仓库根目录的 `go.mod`（Go 1.22.2），无需新建 Module，也不导入根目录 `internal` 中的练习实现。所有命令在仓库根目录运行：
 
@@ -244,3 +244,13 @@ Ready、预算耗尽与终态只返回Recovery，Replay=nil且不查询Source；
 本日不截断、不总结、不读写 Memory/Store，不解释模板变量。工具返回正文仍是 tool，不能升级为宿主指令。完整批次按调用顺序关联，缺失/孤立/错序结果在模型调用前拒绝；工具参数保留字节，不额外做业务 JSON 校验。Builder 零值可用，多个调用独立输出；输入在处理期间不得并发修改，下游须支持所需并发并合作取消。
 
 练习材料见 [Day29](../docs/learning/agent-runtime-day-29.html) 与 [验证记录](../docs/learning/exercises/day29/verification.json)。实际验证结果在发布时写入该记录；学习者原实现、真实模型质量、真实 Provider 的角色支持与生产安全未验证。
+
+## Day30：完整用户轮次与模型输入预算
+
+新增 examples/internal/contextview/window.go、window_test.go。NewWindow(builder,maxMessages) 在 Day29 Builder 之外添加可选保留策略；不更改原 Builder/View、Model 或 Run 接口。Window.Build 先完整验证原历史，再选以 user 开始的连续后缀；最新用户轮次必须完整保留，包含其所有工具往返。
+
+预算单位为模型输入的消息条数，包含可选 system；不是 token、字节或 Provider 上下文额度。最新轮次放不下时 ErrWindowBudget、零模型调用，不偷删工具消息或静默超额。WindowView 保留原 HistoryMessages，新增 RetainedMessages/DroppedMessages；完整 Run 历史不变，丢弃只发生在本次模型视图。
+
+Generate 复用 Day29 Generate（会对保留历史再验证/复制），保留原 ctx、模型绑定、错误与响应所有权；不实现 Model/ToolBinder，不自动接入 Agent.RunWithState/Week04Host。没有压缩、摘要或 Memory 存储。
+
+[Day30课程](../docs/learning/agent-runtime-day-30.html) · [材料验证](../docs/learning/exercises/day30/verification.json)。学习者原实现和真实模型质量未验证。

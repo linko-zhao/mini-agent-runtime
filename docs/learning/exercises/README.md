@@ -200,3 +200,11 @@ main 在本批讲义准备期间新增了 agent.RunWithState、RunSnapshot 与�
 运行 python3 docs/learning/exercises/prepare.py 29，进入输出目录后先 go test ./internal/contextview -run '^$'，再 go test ./internal/contextview -run '^TestDay29' -count=1 -v。完整测试验证角色/顺序/关联、深拷贝、非法历史零调用、下游错误/空响应、取消优先与16路独立输出。参考验证：python3 docs/learning/exercises/verify.py --days 29 --report /tmp/day29-verification.json。
 
 发布材料的真实结果见 [Day29验证](day29/verification.json)；原学习者实现未验证。Build不改写历史，Generate不实现Model/ToolBinder，工具绑定仍由宿主先完成。
+
+## Day30：完整用户轮次窗口
+
+目标internal/contextview/window.go，参考examples/internal/contextview/window.go；新增文件，不覆盖前序Builder。support为Day29 builder.go及原model/model.go，沿用根go.mod和固定baseline，无每日独立module。
+
+从仓库根执行 python3 docs/learning/exercises/prepare.py 30，进入输出的隔离副本后依次运行 go test ./internal/contextview -run '^$'、go test ./internal/contextview -run '^TestDay30' -count=1 -v、go test -race ./internal/contextview -run '^TestDay30' -count=1 -v。完整测试覆盖构造、连续后缀、system计数、最新轮次超预算、旧前缀非法、所有权、模型错误/取消和16路共享读取。
+
+发布验证由 python3 docs/learning/exercises/verify.py --days 30 --report /tmp/day30-verification.json 生成；[原始记录](day30/verification.json)。学习者原实现、真实模型/Tokenizer与长期Memory未验证。

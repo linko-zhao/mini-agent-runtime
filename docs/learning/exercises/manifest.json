@@ -915,5 +915,32 @@
         "file": "day29/support/internal/model/model.go.txt"
       }
     ]
+  },
+  "30": {
+    "package": "./internal/contextview",
+    "pattern": "^TestDay30",
+    "targets": [
+      {
+        "path": "internal/contextview/window.go",
+        "reference": "day30/reference/internal/contextview/window.go.txt",
+        "skeleton": "day30/skeleton/internal/contextview/window.go.txt"
+      }
+    ],
+    "tests": [
+      {
+        "path": "internal/contextview/day30_contract_test.go",
+        "file": "day30/tests/internal/contextview/day30_contract_test.go.txt"
+      }
+    ],
+    "support": [
+      {
+        "path": "internal/contextview/builder.go",
+        "file": "day30/support/internal/contextview/builder.go.txt"
+      },
+      {
+        "path": "internal/model/model.go",
+        "file": "day30/support/internal/model/model.go.txt"
+      }
+    ]
   }
 }

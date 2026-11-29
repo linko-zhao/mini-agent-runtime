@@ -489,3 +489,18 @@ Continue(decision,queryCtx,source)(Week04Report,error)：Decide→PauseSnapshot�
 - 无Store/Memory/检索/Tokenizer/外部模板服务；取消是边界采样，下游合作处理，无硬中断/回滚。构造和Build无外部依赖，依赖失败测试在Generate的model端口。并发共享Builder需要下游并发安全；并发修改源history不支持。
 
 迁移为新增contextview包；旧签名全不改。宿主可将 next.Generate(originalCtx, history) 替换为 builder.Generate(originalCtx, next, history)，保留原错误检查和响应Apply；只在明确需要该模型输入策略的宿主选择使用，不能直接把Builder传给agent.New。练习映射internal/contextview与internal/model，只有model.go为原样support；不每天重建module。骨架、完整测试及兼容验证见docs/learning/exercises/day29；真实模型效果与学习者原实现未验证。Day30在该视图边界讨论预算与完整片段选择，不提前实现压缩。
+
+## Day30：完整用户轮次的窗口策略
+
+新增 examples/internal/contextview/window.go、window_test.go；共享根go.mod，不修改 Builder/View、Message/ToolCall/Response、Agent/Run/Gate/Week04Host 或根internal/cmd。旧Day29接口、错误与消息数语义全部保留。
+
+- Window{builder *Builder; maxMessages int} 为不可变策略，NewWindow(builder,maxMessages)(*Window,error) 要求builder非nil、maxMessages>0，否则nil/ErrWindowConfig；可接收有效零值Builder。maxMessages计入可选system，单位是消息条数，不是token/字节/Provider限额。Window零值不可用；nil接收者不支持。
+- 用户轮次定义为一条user至下一条user之前的全部历史消息；连续user各是独立轮次，Content可空。同一轮可能包含多次assistant工具请求及全部结果。不是模型Step、工具批次或网络重试次数。
+- WindowView嵌入原View（Messages为独立模型输入、HistoryMessages为本次输入的原历史总数），新增RetainedMessages/DroppedMessages，只计历史不含system。成功时两者之和=HistoryMessages，Messages长度=RetainedMessages+可选system数；不改旧View语义、不表示token用量或长期记忆。
+- Build(ctx,history)(WindowView,error)先nilctx→ErrContextRequired、预取消/超时→原ctx错误，再检查Window配置→ErrWindowConfig；调用原Builder.Build完整验证和复制所有历史，原错误保持。非法旧前缀即便将被丢弃也拒绝，不能靠裁剪隐藏错误。顶层角色、完整工具批次、ID/参数字节等全沿Day29。
+- 只保留从某条user开始至结尾的连续后缀；最新用户轮次与可选system必须能完整放入，否则零WindowView/ErrWindowBudget。由新到旧尽量纳入相邻完整轮次，碰到首个放不下的轮次即停止，不跳过它挑更旧的短轮次，不拆轮填满空位，不重排/改角色/生成摘要。恰好等于预算允许；预算可有未用空间。
+- 返回前再采样ctx；所有错误零WindowView、原历史不变。输出、输入与不同调用不共享可变消息/ToolCalls/Arguments，来自原Builder的owned副本；输入处理期间不得并发修改。无Store/Tokenizer/模板/检索等外部依赖，不是CPU内存硬隔离：完整历史仍先验证并复制。
+- Generate(ctx,next,history)(*model.Response,error)先Window.Build，失败不调用模型；成功剥离视图system，向原Builder.Generate传保留历史，由它重新添加同一规则、验证/复制并调用已绑定next。这样多一次保留历史校验/拷贝，保留Day29错误优先、原ctx、恰一次模型调用、无重试、取消优先、nil响应与深拷贝响应。此方法不返回WindowView；需要统计时单独Build同一只读输入，不能把分次调用当联合原子快照。
+- Window/Builder配置可并发共享；下游Model须支持所需并发。ctx为合作取消、边界采样，无强杀/回滚。Generate不实现Model/ToolBinder，宿主先绑定工具，仍负责Response校验及ModelReturned/Abort/Cancel。模型窗口选择不改变Run.Messages、Pending、Step、保存或审批状态。
+
+迁移只新增window.go；需要该策略的宿主把builder.Generate(ctx,next,history)改为window.Generate(ctx,next,history)，创建window时传原builder及正预算。旧Builder.Generate仍为完整历史，不改变默认链路。保留原错误处理、绑定顺序和响应Apply；不得直接把Window传给agent.New，Week04Host.Continue仍只处理工具阶段。练习internal/contextview/window.go，support复用Day29 builder.go与model.go，import仅examples/internal→internal映射，原断言不改。完整骨架/测试/参考及真实验证在docs/learning/exercises/day30。Day31再讨论摘要压缩，不把本日裁剪当成保存记忆。
