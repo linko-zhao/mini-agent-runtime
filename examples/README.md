@@ -1,6 +1,6 @@
 # Agent Runtime 累计示例
 
-这是依据 Day 01–30 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
+这是依据 Day 01–31 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
 
 共享仓库根目录的 `go.mod`（Go 1.22.2），无需新建 Module，也不导入根目录 `internal` 中的练习实现。所有命令在仓库根目录运行：
 
@@ -254,3 +254,11 @@ Ready、预算耗尽与终态只返回Recovery，Replay=nil且不查询Source；
 Generate 复用 Day29 Generate（会对保留历史再验证/复制），保留原 ctx、模型绑定、错误与响应所有权；不实现 Model/ToolBinder，不自动接入 Agent.RunWithState/Week04Host。没有压缩、摘要或 Memory 存储。
 
 [Day30课程](../docs/learning/agent-runtime-day-30.html) · [材料验证](../docs/learning/exercises/day30/verification.json)。学习者原实现和真实模型质量未验证。
+
+## Day31：摘要压缩与信息保留
+
+新增 examples/internal/contextview/compressor.go、compressor_test.go。NewCompressor(builder,maxMessages,summarizer) 使用显式Summarizer端口；完整输入放得下时不生成摘要，否则为一条摘要预留消息，复用Day30 Window保留连续完整最新轮次，仅把旧前缀交给摘要端口一次。
+
+返回CompressedView，保留原HistoryMessages及RetainedMessages/SummarizedMessages和原样非空摘要；摘要作为带SummaryPrefix的user背景消息，不提升为system。摘要失败/空白/取消或摘要+最新轮次放不下时，不调用主模型；没有静默降级、自动重试、缓存或写Memory。仍是消息条数预算，不证明token降低或摘要事实正确。
+
+Generate只Build一次，再复用Day29 Builder.Generate；单独Build后再Generate可能再次生成摘要。旧Builder/Window、Agent.RunWithState、Week04Host、消息与Run历史保持。学习者原实现不读不改；[Day31课程](../docs/learning/agent-runtime-day-31.html)、[材料验证](../docs/learning/exercises/day31/verification.json)。真实摘要服务/模型质量与长期记忆未验证。

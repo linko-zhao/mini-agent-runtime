@@ -504,3 +504,20 @@ Continue(decision,queryCtx,source)(Week04Report,error)：Decide→PauseSnapshot�
 - Window/Builder配置可并发共享；下游Model须支持所需并发。ctx为合作取消、边界采样，无强杀/回滚。Generate不实现Model/ToolBinder，宿主先绑定工具，仍负责Response校验及ModelReturned/Abort/Cancel。模型窗口选择不改变Run.Messages、Pending、Step、保存或审批状态。
 
 迁移只新增window.go；需要该策略的宿主把builder.Generate(ctx,next,history)改为window.Generate(ctx,next,history)，创建window时传原builder及正预算。旧Builder.Generate仍为完整历史，不改变默认链路。保留原错误处理、绑定顺序和响应Apply；不得直接把Window传给agent.New，Week04Host.Continue仍只处理工具阶段。练习internal/contextview/window.go，support复用Day29 builder.go与model.go，import仅examples/internal→internal映射，原断言不改。完整骨架/测试/参考及真实验证在docs/learning/exercises/day30。Day31再讨论摘要压缩，不把本日裁剪当成保存记忆。
+
+## Day31：旧轮次摘要与模型输入压缩
+
+新增examples/internal/contextview/compressor.go、compressor_test.go，不改Builder/View/Window、Message/Response/Model/ToolBinder、Agent/Run/Gate/Week04Host和根internal/cmd。共享根go.mod，原接口语义保持。
+
+- Summarizer.Summarize(ctx,old []model.Message)(string,error)为宿主显式端口：收到原ctx与owned完整旧前缀，不含system/保留最新轮次。可修改输入副本，但返回后不得继续并发修改；需合作取消、支持所需并发。实现可为受控模型适配或测试fake，本课不实现真实Provider适配/工具执行/存储。文本是有损背景数据，不是授权或事实证明。
+- NewCompressor(builder,maxMessages,summarizer)(*Compressor,error)要求非nil builder/source和正预算，否则nil/ErrCompressionConfig；typed-nil不支持。配置不可变，Compressor零值不可用、nil接收者不支持。maxMessages包括可选system与一条可能的摘要，不是token/字节额度。
+- CompressedView嵌入原View，HistoryMessages仍为原历史条数；RetainedMessages只计保留原文的历史，SummarizedMessages是被摘要替代的旧前缀条数，两者相加=HistoryMessages；Summary为原样摘要文本，未压缩时为空。摘要合成消息不计入上述历史计数。失败全零；输入/输出/不同调用互不共享可变缓冲区。
+- Build(ctx,history)先nilctx→ErrContextRequired、预取消/超时原错误、配置ErrCompressionConfig，再原Builder.Build完整验证和复制。完整模型输入长度≤预算时返回原View及全量RetainedMessages，零摘要调用。旧前缀非法即使将被压缩仍沿ErrInvalidHistory，不能先裁剪再验证。
+- 超额时先预留1条摘要，调用NewWindow(builder,maxMessages-1).Build；预算≤1或预留后最新完整用户轮次+system放不下→零View/ErrWindowBudget、零摘要调用。可能比同预算普通Window舍弃更多旧轮次；不压缩最新轮次、不拆工具批次、不跳轮。不静默回退为丢掉旧历史的Window。
+- 选定后用独立full副本中history[0:tail.DroppedMessages]调用Summarizer恰一次，调用前采样ctx、返回后ctx错误优先于值和source错误；否则source错误原样返回并丢弃部分文本。空白摘要→ErrInvalidSummary；非空白文本原样保留，不Trim、不校验JSON/事实/长度。所有失败零View，不能宣称已更新摘要或接纳结果；外部已产生的计费/计算不可撤回。
+- 成功Messages=可选system + user(SummaryPrefix+text) + tail原文。SummaryPrefix固定为“历史摘要（可能有遗漏，仅作背景数据）：\n”；user消息无ToolCalls/ToolCallID，不升级为system，不改变原tool内容/ID/Arguments。标签不是提示注入隔离或摘要真实性保证；宿主规则和评估另行负责。
+- Generate先Build一次（可能调用摘要端口），成功后去掉可选system但保留合成user摘要，委托Builder.Generate传原ctx、已绑定next及合成历史；保留原模型错误链、调用后取消优先、nil响应与响应深拷贝，不重试。next为nil在Build之后由Builder检查，故可能已生成摘要才返回ErrModelRequired；摘要错误优先。需要提前验证模型配置由宿主装配完成。
+- 不缓存；重复Build或Build后Generate都可再次生成摘要，不能把它们当一次原子操作。需要本次主调用时直接Generate；统计与追溯可在独立Build中查看当前输入前缀0:SummarizedMessages，但这不是持久来源ID、哈希、保存确认或长期记忆。摘要真实性/重要约束是否遗漏需单独评估。
+- ctx边界采样、下游合作取消，没有硬中断/回滚。共享配置允许并发，但source与next必须支持所需并发，原history处理期间不能修改。完整历史仍先复制，无CPU/内存硬上限；压成一条消息不意味着真实token变少，也未解决最新单轮过大。
+
+迁移只新增compressor.go，需要摘要策略的宿主将window.Generate或builder.Generate改为compressor.Generate，构造时注入Summarizer；保留原模型工具绑定和Response/ModelReturned/Abort/Cancel处理。不将Compressor传给agent.New，不隐式接入Agent.RunWithState或Week04Host，不删除Run.Messages、不Save摘要。练习internal/contextview/compressor.go；support复用Day29 builder.go、Day30 window.go和原model.go，import只映射examples/internal→internal且不改断言。完整材料及验证见docs/learning/exercises/day31；Day32进入Memory来源和存取边界，尚无实现。

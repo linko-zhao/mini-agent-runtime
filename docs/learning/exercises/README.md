@@ -208,3 +208,11 @@ main 在本批讲义准备期间新增了 agent.RunWithState、RunSnapshot 与�
 从仓库根执行 python3 docs/learning/exercises/prepare.py 30，进入输出的隔离副本后依次运行 go test ./internal/contextview -run '^$'、go test ./internal/contextview -run '^TestDay30' -count=1 -v、go test -race ./internal/contextview -run '^TestDay30' -count=1 -v。完整测试覆盖构造、连续后缀、system计数、最新轮次超预算、旧前缀非法、所有权、模型错误/取消和16路共享读取。
 
 发布验证由 python3 docs/learning/exercises/verify.py --days 30 --report /tmp/day30-verification.json 生成；[原始记录](day30/verification.json)。学习者原实现、真实模型/Tokenizer与长期Memory未验证。
+
+## Day31：旧前缀摘要压缩
+
+目标internal/contextview/compressor.go，参考examples/internal/contextview/compressor.go。support只复用builder.go、window.go及model.go，共享根go.mod；不覆盖学习者已有文件。
+
+从仓库根运行python3 docs/learning/exercises/prepare.py 31，进入输出的隔离副本，运行go test ./internal/contextview -run '^$'、go test ./internal/contextview -run '^TestDay31' -count=1 -v、go test -race ./internal/contextview -run '^TestDay31' -count=1 -v。骨架应编译且行为在TODO处失败，原样测试对兼容参考变绿。
+
+测试覆盖不压缩快路径、预留摘要槽、完整前缀/尾部与所有权、非法/预算/摘要依赖失败、原ctx、摘要和主模型两个取消边界、无缓存与16路共享读取。[真实材料记录](day31/verification.json)；学习者原实现、真实摘要质量/Provider、Tokenizer与Memory未验证。
