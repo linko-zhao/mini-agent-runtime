@@ -1,6 +1,6 @@
 # Agent Runtime 累计示例
 
-这是依据 Day 01–31 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
+这是依据 Day 01–32 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
 
 共享仓库根目录的 `go.mod`（Go 1.22.2），无需新建 Module，也不导入根目录 `internal` 中的练习实现。所有命令在仓库根目录运行：
 
@@ -262,3 +262,11 @@ Generate 复用 Day29 Generate（会对保留历史再验证/复制），保留�
 返回CompressedView，保留原HistoryMessages及RetainedMessages/SummarizedMessages和原样非空摘要；摘要作为带SummaryPrefix的user背景消息，不提升为system。摘要失败/空白/取消或摘要+最新轮次放不下时，不调用主模型；没有静默降级、自动重试、缓存或写Memory。仍是消息条数预算，不证明token降低或摘要事实正确。
 
 Generate只Build一次，再复用Day29 Builder.Generate；单独Build后再Generate可能再次生成摘要。旧Builder/Window、Agent.RunWithState、Week04Host、消息与Run历史保持。学习者原实现不读不改；[Day31课程](../docs/learning/agent-runtime-day-31.html)、[材料验证](../docs/learning/exercises/day31/verification.json)。真实摘要服务/模型质量与长期记忆未验证。
+
+## Day32：Memory来源记录与存取
+
+新增 examples/internal/memory/store.go、store_test.go。Key{Scope,ID}精确区分记录，Entry包含原样有损Summary和SourceRef{ConversationID,Revision,[StartMessage,EndMessage)}。FromCompressedView只检查受信元数据，不能证明摘要内容、来源真实性或权限；Revision是原对话修订号，不是Store的CAS版本。
+
+MemoryStore零值可用、并发安全，Put明确替换同键最新值，Get区分ErrNotFound与错误；仅进程内存，同一实例可跨请求复用，新实例为空，不代表持久存储。SaveSummary将Day31 view转换后调用一次Store.Put，取消/依赖错误返回零Entry，但错误不能证明没有写入；不重试、不自动回读。
+
+不改Compressor.Generate/旧Agent/Run接口。需要保存的宿主显式Build一次→SaveSummary→可选Get核对→使用已构建视图调用Builder.Generate，不再次Compressor.Generate触发重复摘要。本日读取仅核对记录，不把读出Memory自动注入模型。[Day32课程](../docs/learning/agent-runtime-day-32.html) · [材料验证](../docs/learning/exercises/day32/verification.json)。学习者原实现、真实持久后端、摘要事实与权限未验证。

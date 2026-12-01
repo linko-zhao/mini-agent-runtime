@@ -216,3 +216,11 @@ main 在本批讲义准备期间新增了 agent.RunWithState、RunSnapshot 与�
 从仓库根运行python3 docs/learning/exercises/prepare.py 31，进入输出的隔离副本，运行go test ./internal/contextview -run '^$'、go test ./internal/contextview -run '^TestDay31' -count=1 -v、go test -race ./internal/contextview -run '^TestDay31' -count=1 -v。骨架应编译且行为在TODO处失败，原样测试对兼容参考变绿。
 
 测试覆盖不压缩快路径、预留摘要槽、完整前缀/尾部与所有权、非法/预算/摘要依赖失败、原ctx、摘要和主模型两个取消边界、无缓存与16路共享读取。[真实材料记录](day31/verification.json)；学习者原实现、真实摘要质量/Provider、Tokenizer与Memory未验证。
+
+## Day32：Memory来源与存取
+
+新增目标internal/memory/store.go，参考examples/internal/memory/store.go。support复用Day29–31 contextview与原model；沿用根go.mod，不覆盖学习者已有实现。
+
+从仓库根运行python3 docs/learning/exercises/prepare.py 32，进入输出的隔离副本后运行go test ./internal/memory -run '^$'、go test ./internal/memory -run '^TestDay32' -count=1 -v、go test -race ./internal/memory -run '^TestDay32' -count=1 -v。骨架编译、目标TODO红灯和原样测试对参考绿灯分别验证。
+
+测试覆盖来源范围、计数、精确作用域键、替换/未命中、值副本、SaveSummary端口错误与调用次数、真实Compressor衔接、写后取消仍可读回、16路同键/异键并发。[真实记录](day32/verification.json)；学习者实现、真实后端持久性、摘要事实和权限未验证。

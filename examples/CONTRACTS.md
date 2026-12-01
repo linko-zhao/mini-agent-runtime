@@ -521,3 +521,18 @@ Continue(decision,queryCtx,source)(Week04Report,error)：Decide→PauseSnapshot�
 - ctx边界采样、下游合作取消，没有硬中断/回滚。共享配置允许并发，但source与next必须支持所需并发，原history处理期间不能修改。完整历史仍先复制，无CPU/内存硬上限；压成一条消息不意味着真实token变少，也未解决最新单轮过大。
 
 迁移只新增compressor.go，需要摘要策略的宿主将window.Generate或builder.Generate改为compressor.Generate，构造时注入Summarizer；保留原模型工具绑定和Response/ModelReturned/Abort/Cancel处理。不将Compressor传给agent.New，不隐式接入Agent.RunWithState或Week04Host，不删除Run.Messages、不Save摘要。练习internal/contextview/compressor.go；support复用Day29 builder.go、Day30 window.go和原model.go，import只映射examples/internal→internal且不改断言。完整材料及验证见docs/learning/exercises/day31；Day32进入Memory来源和存取边界，尚无实现。
+
+## Day32：摘要记录、来源与Store边界
+
+新增examples/internal/memory/store.go、store_test.go，复用contextview.CompressedView及Day29–31实现，不改其签名、消息/模型/Agent/Run/Gate/Week04Host或根internal/cmd。共享根go.mod，memory是新职责包，不是新module。
+
+- Key{Scope string;ID string}为精确二元键，两者非空白；不Trim/大小写规范化，不拼接为带分隔符字符串。Scope由可信宿主配置，只是命名空间，不是认证/租户授权或主体注入。不同Scope同ID独立。
+- SourceRef{ConversationID string;Revision uint64;StartMessage int;EndMessage int}为宿主声明的对话修订及0基半开区间[start,end)。ConversationID非空白、Revision>0、0≤start<end。Revision不是Store版本/Run.Step/Checkpoint CAS，字段存在不证明原文存在、真实性、新鲜度或访问权限。
+- Entry{Key Key;Summary string;Source SourceRef}只含值字段，Summary非空白但原样保留（不Trim、无事实/长度验证）。Put/Get/转换的值副本可独立修改，不需要复制消息切片或持有完整原文。
+- Store.Put(ctx,Entry)error / Get(ctx,Key)(Entry,error)为可替换端口。MemoryStore实现为进程内map[Key]Entry+RWMutex，零值可用、使用后不可复制、nil接收者不支持。Put同键替换，最后提交值胜出，即使来源Revision下降也不拒绝；无CAS/历史/TTL/持久性，新实例为空。
+- MemoryStore.Put/Get先nilctx→memory.ErrContextRequired、预取消/过期原ctx错误，再验证key/entry→ErrInvalidEntry；锁内再次采样ctx，再读写。缺键Get零Entry/ErrNotFound，非法key不是未命中；所有Get错误零Entry。锁等待不可取消，无公平性；最后采样后可取消，Put仍可能提交成功。Entry值字段不共享可变缓冲区。
+- FromCompressedView(key,conversationID,revision,view)(Entry,error)为纯转换。要求SummarizedMessages>0、RetainedMessages>0、HistoryMessages>SummarizedMessages且HistoryMessages-SummarizedMessages=RetainedMessages；Summary及key/source合法。生成Entry.Source范围[0,SummarizedMessages)，Summary原样。错误零Entry/ErrInvalidEntry，不调用Store/模型/摘要端口；无ctx或外部依赖。只检查元数据，不重新检查View.Messages或重放历史，必须由宿主绑定真实原文修订。
+- SaveSummary(ctx,store,key,conversationID,revision,view)(Entry,error)先nilctx/预取消，再FromCompressedView，再检查非nil Store否则ErrStoreRequired（typed-nil不支持），调用前采样ctx，传原ctx/value Entry给Put恰一次。返回后ctx错误优先；否则Put错误原样保留原因链，所有失败零Entry，成功返回转换的Entry。无自动重试/Get/事务/回滚；Put可能已提交后才返回错误或取消，不能据错误宣称没写入。调用方可用独立ctx诊断读取，不恢复已取消Run。
+- 本日只保存摘要记录、按精确键读回，不生成检索结果、不把Memory注入模型、不Apply/保存Checkpoint，也不使摘要变为可信事实。读取权限、选择/预算、失效和存储持久性为宿主及后续策略职责。
+
+迁移新增memory/store.go即可，旧contextview接口不改。需要显式保存的宿主使用Compressor.Build一次→SaveSummary；必要时Store.Get核对，并用已构建View去掉可选system后调用Builder.Generate。不能再调用Compressor.Generate期待复用这次view（它会重新Build），也不能把Store插入Compressor内部假称自动持久化。FromCompressedView拒绝未压缩view，宿主应仅在SummarizedMessages>0时保存。Agent.RunWithState和Week04Host仍无隐式Memory调用。练习internal/memory/store.go，support复用builder/window/compressor/model，只映射examples/internal→internal、不改断言。完整材料和真实验证在docs/learning/exercises/day32；Day33再进入读取选择与模型输入边界。

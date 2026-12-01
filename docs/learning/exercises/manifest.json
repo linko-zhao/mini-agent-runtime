@@ -973,5 +973,40 @@
         "file": "day31/support/internal/model/model.go.txt"
       }
     ]
+  },
+  "32": {
+    "package": "./internal/memory",
+    "pattern": "^TestDay32",
+    "targets": [
+      {
+        "path": "internal/memory/store.go",
+        "reference": "day32/reference/internal/memory/store.go.txt",
+        "skeleton": "day32/skeleton/internal/memory/store.go.txt"
+      }
+    ],
+    "tests": [
+      {
+        "path": "internal/memory/day32_contract_test.go",
+        "file": "day32/tests/internal/memory/day32_contract_test.go.txt"
+      }
+    ],
+    "support": [
+      {
+        "path": "internal/contextview/builder.go",
+        "file": "day32/support/internal/contextview/builder.go.txt"
+      },
+      {
+        "path": "internal/contextview/window.go",
+        "file": "day32/support/internal/contextview/window.go.txt"
+      },
+      {
+        "path": "internal/contextview/compressor.go",
+        "file": "day32/support/internal/contextview/compressor.go.txt"
+      },
+      {
+        "path": "internal/model/model.go",
+        "file": "day32/support/internal/model/model.go.txt"
+      }
+    ]
   }
 }

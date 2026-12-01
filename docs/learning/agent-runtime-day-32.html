@@ -1,0 +1,1183 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Day 32 · Memory来源与存取边界</title><style>/* Shared visual system for every learning page. Keep presentation here. */
+:root {
+  color-scheme: light;
+  --page-bg: #f5f7fb;
+  --surface: #fff;
+  --ink: #182337;
+  --muted: #58667b;
+  --line: #dce4ef;
+  --accent: #2459bd;
+  --accent-dark: #183561;
+  --accent-pale: #edf3ff;
+  --focus: #dc7900;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--page-bg);
+  color: var(--ink);
+  font: 16px/1.72 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+main {
+  width: min(100% - 32px, 840px);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 28px 0 48px;
+}
+h1, h2, h3 { color: var(--ink); line-height: 1.45; }
+h1 { font-size: clamp(1.6rem, 4vw, 1.9rem); }
+h2 { margin: 0 0 18px; font-size: 20px; }
+h3 { font-size: 17px; }
+p, li, .node, figcaption { overflow-wrap: anywhere; }
+p { margin: 10px 0; }
+li { margin: 8px 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent-dark); }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+header, .hero {
+  border-radius: 18px;
+  background: var(--accent-dark);
+  color: #fff;
+  padding: clamp(22px, 5vw, 34px);
+}
+header h1, .hero h1, header h2, .hero h2, header h3, .hero h3 { color: inherit; }
+header p, .hero p { color: #e6eefa; }
+header a, .hero a { color: #cce4ff; }
+.hero h1 { margin: 12px 0; }
+.eyebrow, .time { font-size: 13px; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span, .chip {
+  border: 1px solid #9cb5d9;
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 13px;
+}
+
+section, main > nav:not(.page-navigation) {
+  min-width: 0;
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: clamp(18px, 4vw, 28px);
+}
+section:target { scroll-margin-top: 18px; }
+article, .card, .rule, .step {
+  min-width: 0;
+  margin: 18px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.card h3, .step h3 { margin-top: 0; }
+figure { margin: 20px 0; }
+.flow { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; }
+.node {
+  min-width: 0;
+  border: 2px solid #9eb6db;
+  border-radius: 10px;
+  background: #f4f8ff;
+  padding: 15px;
+}
+.node strong { display: block; }
+.node small { display: block; }
+.arrow { text-align: center; color: #345276; font-size: 16px; }
+.branch { border: 2px dashed #9b6500; background: #fff7e8; }
+.muted, figcaption { color: var(--muted); font-size: 13px; }
+.note, .goal, .info {
+  border-left: 4px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent-pale);
+  padding: 14px 18px;
+}
+.warn { border-left-color: #9b6500; background: #fff6e3; }
+.phase { color: var(--accent-dark); font-weight: 700; }
+
+code {
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  background: #edf1f7;
+  padding: 2px 4px;
+  font-size: .88em;
+}
+pre {
+  max-width: 100%;
+  overflow: auto;
+  border-radius: 10px;
+  background: #142136;
+  color: #e7f3ff;
+  padding: 18px;
+  font-size: 13px;
+  line-height: 1.7;
+  tab-size: 4;
+}
+pre code { overflow-wrap: normal; background: none; padding: 0; font-size: inherit; }
+details { margin: 16px 0; border: 1px solid var(--line); border-radius: 9px; padding: 12px 16px; }
+details > pre { margin-bottom: 12px; }
+summary { cursor: pointer; font-weight: 650; }
+button {
+  cursor: pointer;
+  border: 1px solid #9eb6db;
+  border-radius: 7px;
+  background: var(--accent-pale);
+  color: var(--accent-dark);
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+.file-label { overflow-wrap: anywhere; }
+.download { font-size: 13px; }
+.code-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.copy-state, .copy-status { color: var(--muted); font-size: 13px; }
+.code-file { min-width: 0; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+}
+
+.check, .checks label { display: flex; gap: 12px; margin: 14px 0; }
+.check input, .checks input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 7px;
+  accent-color: var(--accent);
+}
+.check label, .checks label { cursor: pointer; }
+.done label, .check.done label { color: var(--muted); text-decoration: line-through; }
+.progress { height: 12px; overflow: hidden; border-radius: 8px; background: #e3e9f2; }
+.fill, #fill { width: 0; height: 100%; background: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 13px; }
+
+.toplinks { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+footer { margin: 28px 0 0; color: var(--muted); text-align: center; font-size: 13px; }
+.page-navigation {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 28px 0 12px;
+}
+.page-nav-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #9ab0d0;
+  border-radius: 9px;
+  background: var(--accent-pale);
+  color: #153b70;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+}
+.page-nav-button:hover { border-color: var(--accent); background: #dceaff; color: #153b70; }
+.page-nav-button.is-disabled { cursor: not-allowed; border-color: var(--line); background: #f0f2f5; color: #798496; }
+.page-meta { margin: 8px 0 0; }
+
+/* Supplemental styles used by the snapshot reference page. */
+.matrix-scroll { overflow-x: auto; }
+.matrix-scroll table { min-width: 660px; }
+table { max-width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid var(--line); padding: 9px; text-align: left; vertical-align: top; }
+th { background: #f4f7fc; }
+.tag { display: inline-block; margin-right: 6px; border-radius: 5px; background: #eaf0fc; color: var(--accent); padding: 2px 7px; font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.grid > div { border-radius: 9px; background: #f6f8fc; padding: 12px; }
+.grid strong { display: block; font-size: 19px; }
+.grid span { color: var(--muted); font-size: 12px; }
+.hero small { opacity: .8; letter-spacing: 1px; }
+td code { overflow-wrap: anywhere; }
+
+img, video, iframe { max-width: 100%; }
+@media (max-width: 600px) {
+  main { width: min(100% - 20px, 840px); padding-top: 12px; }
+  section, main > nav:not(.page-navigation) { padding: 20px 16px; }
+  header, .hero { padding: 23px 20px; }
+  body { font-size: 15px; }
+  .hero h1 { font-size: 23px; }
+  h2 { font-size: 19px; }
+  pre { padding: 14px; font-size: 12px; }
+  article, .card, .rule, .step { padding: 14px; }
+  .grid { grid-template-columns: 1fr; }
+  .page-navigation { gap: 6px; }
+  .page-nav-button { min-height: 42px; padding: 7px 4px; font-size: .88rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+.diagram-flow{display:grid;gap:10px;margin:14px 0}.diagram-flow .node{padding:12px;border:1px solid #bccde6;border-radius:10px;background:#edf3ff;overflow-wrap:anywhere}.diagram-flow .arrow{text-align:center;font-size:.9rem;color:#183561}.diagram-flow strong{display:block}.contract{margin:18px 0;padding:14px;border:1px solid #dce4ef;border-radius:10px}table{width:100%;table-layout:fixed}td,th{overflow-wrap:anywhere}code{overflow-wrap:anywhere}
+h1,h2,h3 { overflow-wrap: anywhere; }
+.diagram-flow{grid-template-columns:minmax(0,1fr)}.diagram-flow .arrow{min-width:0;overflow-wrap:anywhere}
+</style></head><body><main><header class="hero"><p class="eyebrow">AGENT RUNTIME · DAY 32 / 56 · WEEK 05</p><h1>摘要要再次使用，先说清来源和存取</h1><p>今天实现带作用域和来源范围的 Memory 记录，让宿主能显式保存、读取摘要，并区分未命中、失败与写后取消。</p><p>20分钟 Eino 阅读 · 80分钟 Go 连续练习 · 20分钟测试复盘</p></header>
+<section id="goal"><h2>今天只解决：这条摘要来自哪里，存在哪里？</h2><p>Day31能把“上次已有记录”放进一次模型请求，但请求结束后没有可按键读取的记录。下一次想复用它时，还需要知道它属于哪个作用域、哪段对话修订，以及保存是否得到确认。</p><p>今天新增memory包：把摘要和来源声明组成Entry，再通过Store显式Put/Get。当前实现仅保存在同一进程的MemoryStore实例里；实例重建为空，没有数据库、检索或自动模型注入。</p><p class="note">Memory记录、Run状态、Checkpoint和模型输入是不同职责。保存摘要不会恢复Run、改变审批或让文字变成可信事实；来源字段也只是宿主声明，本课不验证真实原文或权限。</p></section>
+<section id="example"><h2>继续doc-1/doc-2：从View到Entry</h2><p>沿用Day31的6条历史：旧user/assistant两条，新user+assistant双工具调用+两条tool四条。压缩View的HistoryMessages=6、RetainedMessages=4、SummarizedMessages=2，Summary为“上次已有记录”。</p><article><h3>键：在哪个命名空间读取哪条记录？</h3><p>Key{Scope:"reader", ID:"summary-1"}精确指向记录。Scope不同、ID相同仍是两条；Scope由可信宿主配置，它本身不完成认证或资源授权。</p></article><article><h3>来源：绑定哪份原文和哪段范围？</h3><p>SourceRef声明ConversationID="conversation-1"、Revision=7、StartMessage=0、EndMessage=2，表示该修订中0基半开区间[0,2)。Revision是原对话修订号，不是Store版本、模型Step或CAS令牌。</p></article><article><h3>存取：有候选记录，不等于已经保存</h3><p>FromCompressedView生成Entry，不写Store；SaveSummary才调用Put一次。Get返回Entry或ErrNotFound；换一个MemoryStore实例会未命中，内存保存不等于跨进程持久性。</p></article><p class="warn">错误也不总等于未保存：Put可能已经提交，SaveSummary随后观察到ctx取消并返回零Entry/Canceled。测试会用独立ctx读回，证明“取消结果”与“存储里是否存在”需要分开判断。</p></section>
+<section id="design"><h2>两张图：记录、端口与模型边界分开</h2><h3>图一 · 装配与职责</h3><div class="diagram-flow" role="img" aria-label="宿主持有同一MemoryStore、可信Scope和原对话修订；Compressor.Build一次生成View，FromCompressedView只转换元数据；SaveSummary调用Store.Put，Get读取记录；现有Builder和Run接口不自动接入Memory。"><div class="node"><strong>装配：宿主持有MemoryStore + Scope + 原文修订</strong>同一Store实例可供多次请求使用；原始对话仍由宿主管理</div><div class="arrow">↓ Compressor.Build一次 → 已有CompressedView</div><div class="node"><strong>FromCompressedView</strong>校验计数/非空摘要/键/来源声明，生成Entry；不保存、不验证事实</div><div class="arrow">↓ SaveSummary(ctx,store,key,conversationID,revision,view)</div><div class="node"><strong>Store.Put / Store.Get</strong>可替换端口；MemoryStore按精确Key存最新值，Get区分未命中与非法输入</div><div class="arrow">↓ 返回Entry或error → 原宿主选择后续动作</div><div class="node"><strong>原模型与Run链路</strong>本日读回仅核对，不自动注入模型；Compressor.Generate、Agent.RunWithState、Week04Host均不改</div></div><p>等价文字：View属于一次模型输入，Entry属于可按键读取的数据，Store负责存取。来源真实性、读取权限、相关性和过期策略由宿主及后续课程处理。</p>
+<h3>图二 · 正常保存与写后取消</h3><div class="diagram-flow" role="img" aria-label="宿主取得压缩View并绑定reader/summary-1及conversation-1修订7，转换范围0到2，SaveSummary原ctx调用Put一次，成功后Get读回同Entry；若Put完成后ctx取消则SaveSummary零Entry/Canceled，独立ctx仍可能读到记录。"><div class="node"><strong>① 输入：View摘要旧2条、保留4条</strong>宿主绑定Key(reader,summary-1)、conversation-1@7</div><div class="arrow">↓ FromCompressedView → Entry{Summary,Source:[0,2)}</div><div class="node"><strong>② SaveSummary → Store.Put一次</strong>先检查ctx和候选；传原ctx，成功返回Entry，不重试、不自动Get</div><div class="arrow">↓ 宿主主动Get(key)核对</div><div class="node"><strong>③ 读取结果</strong>同实例同键得到原Entry；其他Scope/ID未命中→零Entry/ErrNotFound</div><div class="arrow">↓ 另一个失败分支：Put先提交，之后ctx取消</div><div class="node"><strong>④ 零返回值不是回滚证明</strong>SaveSummary返回Canceled，独立ctx诊断Get仍可能找到Entry；已取消Run不能因此继续执行</div></div><p>原始6条history和最新工具ID、参数均不改变。摘要来源范围可用于回到本次宿主原文，但字段本身不提供原文存储、哈希或真实性证明。</p></section>
+<section id="continuity"><h2>承接前序设计与本日增量</h2><p>继续共享根go.mod：github.com/linko-zhao/mini-agent-runtime，Go≥1.22.2。Day29–31 Builder、Window、Compressor及CompressedView全部原样复用，消息、模型和Run协议不改。</p><ul><li><strong>新增：</strong>examples/internal/memory/store.go、store_test.go；Key、SourceRef、Entry、Store、MemoryStore及转换/保存函数。</li><li><strong>复用：</strong>examples/internal/contextview/{builder,window,compressor}.go和examples/internal/model/model.go；不重复生成摘要。</li><li><strong>更新材料：</strong>examples/README.md、CONTRACTS.md、练习索引、本页、首页和画布；不读不改根internal/cmd学习者代码。</li></ul><h3>旧入口 → 新的显式宿主步骤</h3><p>旧Compressor.Generate仍只管摘要和主模型。需要保存的宿主改为先Compressor.Build一次，再在SummarizedMessages&gt;0时SaveSummary；需要核对就主动Get，然后用已构建View调用Builder.Generate。</p><p>不要在保存后再调用Compressor.Generate期待复用该View，它会重新Build并可能重复摘要。构造主模型、工具绑定、Response校验和ModelReturned/Abort/Cancel仍在原宿主边界。</p><pre><code>教学伪代码（展示顺序，不是完整可运行文件）：
+view = compressor.Build(ctx, history)；失败则停止
+如果 view.SummarizedMessages &gt; 0：宿主 SaveSummary；按显式策略处理错误
+必要时 Store.Get(key) 核对；未命中与读取错误分开处理
+去掉可选system，保留user摘要及最新原文，交给 builder.Generate
+只有真实Response成功，才走原宿主响应处理；不把View替换进Run历史</code></pre><p>新包不是新module；练习目标internal/memory/store.go，参考examples/internal/memory/store.go，import只做路径映射。已有实现先保留，仅新增缺少的职责和方法。</p></section>
+<section id="reading"><h2>20分钟：Eino里哪些状态只是当前运行？</h2><article class="step"><h3>8分钟 · Session不等于长期Memory</h3><p><a href="https://github.com/cloudwego/eino/blob/4a4b7186693d9805539c7f0c36db7d03a3485c6a/adk/runctx.go">adk/runctx.go</a>：定位runSession.Values、GetSessionValues、AddSessionValue、GetSessionValue、initRunCtx。画出当前run的值如何取得；没有session时返回什么，哪些对象在复制后仍共享？</p><p>映射：本课Store由宿主显式持有，Key/SourceRef不依赖隐式session。不能把当前context里的一个键值自动称为跨请求持久记忆，也不照搬其any值的所有权语义。</p></article><article class="step"><h3>6分钟 · 把存取抽象成端口</h3><p><a href="https://github.com/cloudwego/eino/blob/4a4b7186693d9805539c7f0c36db7d03a3485c6a/adk/filesystem/backend.go">adk/filesystem/backend.go</a>：定位Backend.Read/Write、ReadRequest、WriteRequest。分别标出读取未命中、参数单位和写入失败出口。</p><p>映射：本课Store.Get/Put操作Entry而非文件，SourceRef是0基消息范围，不是文件行号。这只是存储端口的源码对照，不声称Eino的文件Backend就是本课Memory接口。</p></article><article class="step"><h3>6分钟 · 内存实现能保证什么？</h3><p><a href="https://github.com/cloudwego/eino/blob/4a4b7186693d9805539c7f0c36db7d03a3485c6a/adk/filesystem/backend_inmemory.go">backend_inmemory.go</a>：定位InMemoryBackend、NewInMemoryBackend、Read、Write。检查锁、同键覆盖和实例生命周期；ctx参数存在是否就意味着实现检查了取消？</p><p>映射：本课MemoryStore明确在锁前/锁内采样ctx，Put覆盖同键最新值，新实例为空。写一句“内存并发安全”和“持久保存”各需要什么证据；Eino不成为项目运行依赖。</p></article></section>
+<section id="api"><h2>字段和接口：记录数据，不伪造事实</h2><article class="contract"><h3>Key</h3><p>Scope与ID均为非空白字符串，精确比较，原样保留，不Trim或改大小写。两字段组成键，不用“Scope/ID”拼接，避免a/b+c与a+b/c混淆。</p><p>Scope由可信宿主决定；它提供命名空间，不能替代Day11主体授权或租户ACL。</p></article><article class="contract"><h3>SourceRef / Entry</h3><p>ConversationID非空白、Revision&gt;0；0≤StartMessage&lt;EndMessage为0基半开范围。Revision是源对话修订，不是Store的CAS版本，也不保证新鲜度或原文可访问。</p><p>Entry含Key、Summary、Source；Summary非空白且原样保存，不验证事实、长度或JSON。全部为值字段，返回副本可独立修改，无消息切片或可变字节共享。</p></article><article class="contract"><h3>Store / MemoryStore</h3><p>Store定义Put(ctx,Entry)error和Get(ctx,Key)(Entry,error)。MemoryStore用锁协调进程内最新值，零值可用、使用后不可复制、nil接收者不支持。</p><p>同键Put明确替换，最后提交值胜出，来源Revision变小也可覆盖；没有CAS、历史、TTL或跨进程持久性。不同Key互不影响，新实例为空。</p></article><article class="contract"><h3>MemoryStore.Put / Get</h3><p>先nilctx→memory.ErrContextRequired、预取消/过期原ctx错误，再校验输入→ErrInvalidEntry；锁内再采样ctx。Get未命中返回零Entry/ErrNotFound，非法键不是未命中，其他错误也返回零Entry。</p><p>Put成功提交后不回滚；最后采样之后仍可能取消。锁等待不可取消，无公平性承诺；实例支持所需并发，Entry是值副本。</p></article><article class="contract"><h3>FromCompressedView(key,conversationID,revision,view)</h3><p>纯转换：SummarizedMessages&gt;0、RetainedMessages&gt;0、HistoryMessages&gt;SummarizedMessages，且相减等于RetainedMessages；再校验摘要/Key/Source。生成范围[0,SummarizedMessages)，Summary原样复制。</p><p>失败零Entry/ErrInvalidEntry，不调用Store/模型/摘要端口；无ctx或外部依赖。不检查View.Messages，不验证真实原文或摘要正确，调用者必须绑定真实修订；未压缩View应由宿主跳过保存。</p></article><article class="contract"><h3>SaveSummary(ctx,store,key,conversationID,revision,view)</h3><p>先ctx，再转换，再检查非nil Store，否则ErrStoreRequired；typed-nil不支持。调用前采样ctx，传原ctx和Entry值调用Put恰一次；返回后ctx错误优先，否则保留Put原错误链。</p><p>所有失败零Entry；成功返回转换的Entry。没有自动重试/Get/事务；依赖错误或取消后都可能已写入，不能据零返回值断言回滚。需要诊断可用独立ctx读回，但不恢复已取消Run。</p></article></section>
+<section id="rules"><h2>行为契约：先预测，再写实现</h2><article><h3>R1 · 只接受有摘要的合法元数据</h3><p>6/4/2与非空摘要得到conversation-1@7、[0,2)；无摘要、计数不符、负保留数、空键/来源或修订0拒绝。对应TestDay32FromCompressedView。</p></article><article><h3>R2 · 精确键与最新值</h3><p>零值Store可存取；不同Scope同ID独立，带空格但非空白的键原样区分；斜杠不造成二元键碰撞。同键替换不检查源Revision递增，新实例未命中。对应TestDay32MemoryStore。</p></article><article><h3>R3 · 非法输入不写入</h3><p>空白摘要、无效来源范围等Put失败；非法Get键→ErrInvalidEntry，合法但缺失→ErrNotFound。值副本修改不影响存储。对应TestDay32StoreValidation、MemoryStore。</p></article><article><h3>R4 · 保存端口恰一次</h3><p>SaveSummary传原ctx与正确Entry，成功返回值；无Store拒绝，非法View零Put，Put错误保留errors.Is原因链且不重试、不自动Get。对应TestDay32SaveSummary。</p></article><article><h3>R5 · 承接真实Day31类型</h3><p>真实Compressor.Build得到View后显式SaveSummary、Get读回；原history不变，Source范围对应被摘要的旧前缀。对应TestDay32CumulativeCapture。</p></article><article><h3>R6 · 取消与并发</h3><p>nilctx、预取消和已过期deadline在输入检查前返回；同步fixture让Put先提交再取消，SaveSummary返回Canceled，独立Get仍找到记录。16路同键/异键读写无撕裂和race。对应TestDay32Cancellation、ConcurrentStore。</p></article></section>
+<section id="skeleton"><h2>练习先交付：完整可编译TODO</h2><p>从仓库根建议运行 <code>python3 docs/learning/exercises/prepare.py 32</code>，进入打印出的隔离副本。固定baseline和support提供既有类型，共享根go.mod，不覆盖原学习者实现。</p><p>手工应用时新增internal/memory/store.go，前序contextview和model保持；support供契约核对，不要求重建整包。</p><p class="file-label">新增 · internal/memory/store.go（TODO骨架）</p><p><a download href="exercises/day32/skeleton/internal/memory/store.go.txt">下载完整文件</a></p><pre><code id="file-skeleton-internal-memory-store-go-txt" data-file="skeleton/internal/memory/store.go.txt">package memory
+
+import (
+ &quot;context&quot;
+ &quot;errors&quot;
+ &quot;sync&quot;
+ &quot;github.com/linko-zhao/mini-agent-runtime/internal/contextview&quot;
+)
+var (
+ ErrContextRequired = errors.New(&quot;memory: context required&quot;)
+ ErrInvalidEntry = errors.New(&quot;memory: invalid key, source or summary&quot;)
+ ErrNotFound = errors.New(&quot;memory: record not found&quot;)
+ ErrStoreRequired = errors.New(&quot;memory: store required&quot;)
+)
+type Key struct { Scope string; ID string }
+type SourceRef struct {
+ ConversationID string
+ Revision uint64
+ StartMessage int
+ EndMessage int
+}
+type Entry struct { Key Key; Summary string; Source SourceRef }
+type Store interface {
+ Put(context.Context,Entry) error
+ Get(context.Context,Key)(Entry,error)
+}
+type MemoryStore struct { mu sync.RWMutex; entries map[Key]Entry }
+func(s *MemoryStore) Put(ctx context.Context,entry Entry)error {
+ panic(&quot;TODO: implement MemoryStore.Put&quot;)
+}
+func(s *MemoryStore) Get(ctx context.Context,key Key)(Entry,error) {
+ panic(&quot;TODO: implement MemoryStore.Get&quot;)
+}
+func FromCompressedView(key Key,conversationID string,revision uint64,view contextview.CompressedView)(Entry,error) {
+ panic(&quot;TODO: implement FromCompressedView&quot;)
+}
+func SaveSummary(ctx context.Context,store Store,key Key,conversationID string,revision uint64,view contextview.CompressedView)(Entry,error) {
+ panic(&quot;TODO: implement SaveSummary&quot;)
+}
+</code></pre><button type="button" data-copy="file-skeleton-internal-memory-store-go-txt">复制本文件</button><details><summary>复用 · Day29 Builder</summary><p class="file-label">复用 · Day29 Builder</p><p><a download href="exercises/day32/support/internal/contextview/builder.go.txt">下载完整文件</a></p><pre><code id="file-support-internal-contextview-builder-go-txt" data-file="support/internal/contextview/builder.go.txt">// Package contextview builds model input without rewriting runtime history.
+package contextview
+
+import (
+	&quot;context&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;strings&quot;
+
+	&quot;github.com/linko-zhao/mini-agent-runtime/internal/model&quot;
+)
+
+var (
+	ErrContextRequired = errors.New(&quot;contextview: context required&quot;)
+	ErrInvalidHistory  = errors.New(&quot;contextview: invalid complete history&quot;)
+	ErrModelRequired   = errors.New(&quot;contextview: model required&quot;)
+	ErrNilResponse     = errors.New(&quot;contextview: nil model response&quot;)
+)
+
+// Builder holds only a trusted host instruction. Zero value means no instruction.
+// Safe to share for concurrent reads; caller-owned inputs must not mutate during a call.
+type Builder struct{ instruction string }
+
+// View is an owned model input, not Run.State, a checkpoint or a memory record.
+type View struct {
+	Messages        []model.Message
+	HistoryMessages int
+}
+
+// NewBuilder preserves instruction literally; no interpolation or normalization.
+func NewBuilder(instruction string) *Builder { return &amp;Builder{instruction: instruction} }
+
+// Build accepts complete user/assistant/tool history, with each tool batch
+// followed immediately by all tool results in call order. IDs need only be
+// unique within a batch. It never changes, truncates or stores the source.
+func (b *Builder) Build(ctx context.Context, history []model.Message) (View, error) {
+	if ctx == nil {
+		return View{}, ErrContextRequired
+	}
+	if err := ctx.Err(); err != nil {
+		return View{}, err
+	}
+	if len(history) == 0 || history[0].Role != &quot;user&quot; {
+		return View{}, ErrInvalidHistory
+	}
+	for i := 0; i &lt; len(history); i++ {
+		m := history[i]
+		if m.ToolCallID != &quot;&quot; || (m.Role != &quot;user&quot; &amp;&amp; m.Role != &quot;assistant&quot;) ||
+			(m.Role != &quot;assistant&quot; &amp;&amp; len(m.ToolCalls) != 0) {
+			return View{}, ErrInvalidHistory
+		}
+		seen := make(map[string]bool, len(m.ToolCalls))
+		for j, call := range m.ToolCalls {
+			if strings.TrimSpace(call.ID) == &quot;&quot; || strings.TrimSpace(call.Name) == &quot;&quot; ||
+				seen[call.ID] || i+j+1 &gt;= len(history) {
+				return View{}, ErrInvalidHistory
+			}
+			seen[call.ID] = true
+			result := history[i+j+1]
+			if result.Role != &quot;tool&quot; || result.ToolCallID != call.ID || len(result.ToolCalls) != 0 {
+				return View{}, ErrInvalidHistory
+			}
+		}
+		i += len(m.ToolCalls)
+	}
+	view := View{Messages: make([]model.Message, 0, len(history)+1), HistoryMessages: len(history)}
+	if b.instruction != &quot;&quot; {
+		view.Messages = append(view.Messages, model.Message{Role: &quot;system&quot;, Content: b.instruction})
+	}
+	for _, m := range history {
+		view.Messages = append(view.Messages, cloneMessage(m))
+	}
+	if err := ctx.Err(); err != nil {
+		return View{}, err
+	}
+	return view, nil
+}
+
+// Generate is an explicit host adapter, NOT model.Model or a ToolBinder.
+// The host still binds tools on next before using it. No Agent API is replaced.
+func (b *Builder) Generate(ctx context.Context, next model.Model, history []model.Message) (*model.Response, error) {
+	view, err := b.Build(ctx, history)
+	if err != nil {
+		return nil, err
+	}
+	if next == nil {
+		return nil, ErrModelRequired
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	response, err := next.Generate(ctx, view.Messages)
+	if cancelled := ctx.Err(); cancelled != nil {
+		return nil, cancelled
+	}
+	if err != nil {
+		return nil, err
+	}
+	if response == nil {
+		return nil, ErrNilResponse
+	}
+	owned := *response
+	owned.Message = cloneMessage(response.Message)
+	return &amp;owned, nil
+}
+
+func cloneMessage(m model.Message) model.Message {
+	if m.ToolCalls != nil {
+		calls := make([]model.ToolCall, len(m.ToolCalls))
+		for i, call := range m.ToolCalls {
+			calls[i] = call
+			if call.Arguments != nil {
+				calls[i].Arguments = append(json.RawMessage{}, call.Arguments...)
+			}
+		}
+		m.ToolCalls = calls
+	}
+	return m
+}
+</code></pre><button type="button" data-copy="file-support-internal-contextview-builder-go-txt">复制本文件</button></details><details><summary>复用 · Day30 Window</summary><p class="file-label">复用 · Day30 Window</p><p><a download href="exercises/day32/support/internal/contextview/window.go.txt">下载完整文件</a></p><pre><code id="file-support-internal-contextview-window-go-txt" data-file="support/internal/contextview/window.go.txt">package contextview
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+
+	&quot;github.com/linko-zhao/mini-agent-runtime/internal/model&quot;
+)
+
+var (
+	ErrWindowConfig = errors.New(&quot;contextview: builder and positive message budget required&quot;)
+	ErrWindowBudget = errors.New(&quot;contextview: latest user turn exceeds message budget&quot;)
+)
+
+// Window selects a contiguous suffix of complete user turns for model input.
+// maxMessages includes the optional system message; it is NOT a token limit.
+// Construct with NewWindow. Configuration is immutable; a nil receiver is unsupported.
+type Window struct {
+	builder     *Builder
+	maxMessages int
+}
+
+// WindowView retains View.HistoryMessages as the ORIGINAL history count.
+// RetainedMessages and DroppedMessages exclude the optional system message.
+type WindowView struct {
+	View
+	RetainedMessages int
+	DroppedMessages  int
+}
+
+func NewWindow(builder *Builder, maxMessages int) (*Window, error) {
+	if builder == nil || maxMessages &lt;= 0 {
+		return nil, ErrWindowConfig
+	}
+	return &amp;Window{builder: builder, maxMessages: maxMessages}, nil
+}
+
+// Build validates ALL history with the Day29 builder before selecting a suffix.
+// A user turn runs from a user message to just before the next user message.
+// The latest turn is mandatory, even when it contains several tool rounds.
+// Errors return zero WindowView; no source history is changed or stored.
+func (w *Window) Build(ctx context.Context, history []model.Message) (WindowView, error) {
+	if ctx == nil {
+		return WindowView{}, ErrContextRequired
+	}
+	if err := ctx.Err(); err != nil {
+		return WindowView{}, err
+	}
+	if w.builder == nil || w.maxMessages &lt;= 0 {
+		return WindowView{}, ErrWindowConfig
+	}
+	full, err := w.builder.Build(ctx, history)
+	if err != nil {
+		return WindowView{}, err
+	}
+	// Day29 adds at most one trusted system message; all history is still owned.
+	prefix := len(full.Messages) - full.HistoryMessages
+	start := -1
+	for i := full.HistoryMessages - 1; i &gt;= 0; i-- {
+		if full.Messages[prefix+i].Role != &quot;user&quot; {
+			continue
+		}
+		if prefix+full.HistoryMessages-i &gt; w.maxMessages {
+			break
+		}
+		start = i
+	}
+	if start &lt; 0 {
+		return WindowView{}, ErrWindowBudget
+	}
+	selected := make([]model.Message, 0, prefix+full.HistoryMessages-start)
+	selected = append(selected, full.Messages[:prefix]...)
+	selected = append(selected, full.Messages[prefix+start:]...)
+	if err := ctx.Err(); err != nil {
+		return WindowView{}, err
+	}
+	return WindowView{
+		View:             View{Messages: selected, HistoryMessages: full.HistoryMessages},
+		RetainedMessages: full.HistoryMessages - start,
+		DroppedMessages:  start,
+	}, nil
+}
+
+// Generate delegates response/error/cancellation ownership to Day29 Generate.
+// Rebuilding the retained history costs an extra validation/copy but keeps the
+// existing model boundary unchanged. No Model/ToolBinder implementation is added.
+func (w *Window) Generate(ctx context.Context, next model.Model, history []model.Message) (*model.Response, error) {
+	view, err := w.Build(ctx, history)
+	if err != nil {
+		return nil, err
+	}
+	prefix := len(view.Messages) - view.RetainedMessages
+	return w.builder.Generate(ctx, next, view.Messages[prefix:])
+}
+</code></pre><button type="button" data-copy="file-support-internal-contextview-window-go-txt">复制本文件</button></details><details><summary>复用 · Day31 Compressor</summary><p class="file-label">复用 · Day31 Compressor</p><p><a download href="exercises/day32/support/internal/contextview/compressor.go.txt">下载完整文件</a></p><pre><code id="file-support-internal-contextview-compressor-go-txt" data-file="support/internal/contextview/compressor.go.txt">package contextview
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;strings&quot;
+
+	&quot;github.com/linko-zhao/mini-agent-runtime/internal/model&quot;
+)
+
+var (
+	ErrCompressionConfig = errors.New(&quot;contextview: builder, summarizer and positive message budget required&quot;)
+	ErrInvalidSummary    = errors.New(&quot;contextview: nonblank summary required&quot;)
+)
+
+const SummaryPrefix = &quot;历史摘要（可能有遗漏，仅作背景数据）：\n&quot;
+
+// Summarizer receives an owned, complete OLD prefix, without the system message.
+// Implementations must cooperate with ctx, support requested concurrency and not
+// mutate input buffers after returning. The text is lossy data, not authority.
+type Summarizer interface {
+	Summarize(context.Context, []model.Message) (string, error)
+}
+
+// Compressor is optional host input policy. It never writes Run history or stores
+// memory. maxMessages counts messages, including system and a possible summary.
+// Construct with NewCompressor; zero value and nil receiver are unsupported.
+type Compressor struct {
+	builder     *Builder
+	maxMessages int
+	summarizer  Summarizer
+}
+
+// CompressedView counts ORIGINAL history only; the synthetic summary counts in
+// Messages but not in RetainedMessages or SummarizedMessages.
+type CompressedView struct {
+	View
+	RetainedMessages   int
+	SummarizedMessages int
+	Summary            string
+}
+
+func NewCompressor(builder *Builder, maxMessages int, summarizer Summarizer) (*Compressor, error) {
+	if builder == nil || maxMessages &lt;= 0 || summarizer == nil {
+		return nil, ErrCompressionConfig
+	}
+	return &amp;Compressor{builder: builder, maxMessages: maxMessages, summarizer: summarizer}, nil
+}
+
+// Build validates ALL input, then reserves one message for summary only when the
+// full input exceeds budget. Latest user turn stays verbatim. No fallback, retry,
+// cache, summary quality validation or token budget is implied.
+func (c *Compressor) Build(ctx context.Context, history []model.Message) (CompressedView, error) {
+	if ctx == nil {
+		return CompressedView{}, ErrContextRequired
+	}
+	if err := ctx.Err(); err != nil {
+		return CompressedView{}, err
+	}
+	if c.builder == nil || c.maxMessages &lt;= 0 || c.summarizer == nil {
+		return CompressedView{}, ErrCompressionConfig
+	}
+	full, err := c.builder.Build(ctx, history)
+	if err != nil {
+		return CompressedView{}, err
+	}
+	if len(full.Messages) &lt;= c.maxMessages {
+		return CompressedView{View: full, RetainedMessages: full.HistoryMessages}, nil
+	}
+	if c.maxMessages &lt;= 1 {
+		return CompressedView{}, ErrWindowBudget
+	}
+	window, err := NewWindow(c.builder, c.maxMessages-1)
+	if err != nil {
+		return CompressedView{}, err
+	}
+	tail, err := window.Build(ctx, history)
+	if err != nil {
+		return CompressedView{}, err
+	}
+	prefix := len(full.Messages) - full.HistoryMessages
+	old := full.Messages[prefix : prefix+tail.DroppedMessages]
+	if err := ctx.Err(); err != nil {
+		return CompressedView{}, err
+	}
+	text, err := c.summarizer.Summarize(ctx, old)
+	if cancelled := ctx.Err(); cancelled != nil {
+		return CompressedView{}, cancelled
+	}
+	if err != nil {
+		return CompressedView{}, err
+	}
+	if strings.TrimSpace(text) == &quot;&quot; {
+		return CompressedView{}, ErrInvalidSummary
+	}
+	messages := make([]model.Message, 0, len(tail.Messages)+1)
+	messages = append(messages, tail.Messages[:prefix]...)
+	messages = append(messages, model.Message{Role: &quot;user&quot;, Content: SummaryPrefix + text})
+	messages = append(messages, tail.Messages[prefix:]...)
+	return CompressedView{
+		View:               View{Messages: messages, HistoryMessages: full.HistoryMessages},
+		RetainedMessages:   tail.RetainedMessages,
+		SummarizedMessages: tail.DroppedMessages,
+		Summary:            text,
+	}, nil
+}
+
+// Generate builds once (at most one summary call), then delegates to Day29.
+// Calling Build separately before Generate may summarize again; there is no cache.
+func (c *Compressor) Generate(ctx context.Context, next model.Model, history []model.Message) (*model.Response, error) {
+	view, err := c.Build(ctx, history)
+	if err != nil {
+		return nil, err
+	}
+	prefix := len(view.Messages) - view.RetainedMessages
+	if view.SummarizedMessages &gt; 0 {
+		prefix-- // the synthetic user summary must remain in model input
+	}
+	return c.builder.Generate(ctx, next, view.Messages[prefix:])
+}
+</code></pre><button type="button" data-copy="file-support-internal-contextview-compressor-go-txt">复制本文件</button></details><details><summary>复用 · model消息契约</summary><p class="file-label">复用 · model消息契约</p><p><a download href="exercises/day32/support/internal/model/model.go.txt">下载完整文件</a></p><pre><code id="file-support-internal-model-model-go-txt" data-file="support/internal/model/model.go.txt">package model
+
+import (
+	&quot;context&quot;
+	&quot;encoding/json&quot;
+)
+
+type Message struct {
+	Role       string
+	Content    string
+	ToolCalls  []ToolCall
+	ToolCallID string
+}
+
+type ToolCall struct {
+	ID        string
+	Name      string
+	Arguments json.RawMessage
+}
+
+type FinishReason string
+
+const (
+	FinishStop      FinishReason = &quot;stop&quot;
+	FinishToolCalls FinishReason = &quot;tool_calls&quot;
+	FinishLength    FinishReason = &quot;length&quot;
+)
+
+type Usage struct {
+	InputTokens  int
+	OutputTokens int
+}
+
+type Response struct {
+	Message      Message
+	FinishReason FinishReason
+	Usage        Usage
+}
+
+type ModelError struct {
+	StatusCode int
+	Code       string
+	Retryable  bool
+	Err        error
+}
+
+func (e *ModelError) Error() string {
+	if e.Err != nil {
+		return e.Code + &quot;: &quot; + e.Err.Error()
+	}
+	return e.Code
+}
+
+func (e *ModelError) Unwrap() error {
+	return e.Err
+}
+
+type Model interface {
+	Generate(ctx context.Context, messages []Message) (*Response, error)
+}
+
+type ToolDefinition struct {
+	Name        string          `json:&quot;name&quot;`
+	Description string          `json:&quot;description,omitempty&quot;`
+	Parameters  json.RawMessage `json:&quot;parameters,omitempty&quot;`
+}
+
+type ToolBinder interface {
+	WithTools(defs []ToolDefinition) (Model, error)
+}
+</code></pre><button type="button" data-copy="file-support-internal-model-model-go-txt">复制本文件</button></details></section><section id="tests"><h2>完整测试：候选、写入和读回分开验收</h2><p>保存为internal/memory/day32_contract_test.go。包含元数据fixture、Store fake、真实Compressor衔接、写后取消与并发测试；无需API Key、真实数据库或网络。</p><p class="file-label">新增 · 完整行为_test.go</p><p><a download href="exercises/day32/tests/internal/memory/day32_contract_test.go.txt">下载完整文件</a></p><pre><code id="file-tests-internal-memory-day32-contract-test-go-txt" data-file="tests/internal/memory/day32_contract_test.go.txt">package memory_test
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;reflect&quot;
+	&quot;sync&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+
+	&quot;github.com/linko-zhao/mini-agent-runtime/internal/contextview&quot;
+	&quot;github.com/linko-zhao/mini-agent-runtime/internal/memory&quot;
+	&quot;github.com/linko-zhao/mini-agent-runtime/internal/model&quot;
+)
+
+func key32() memory.Key { return memory.Key{Scope: &quot;reader&quot;, ID: &quot;summary-1&quot;} }
+func view32() contextview.CompressedView {
+	return contextview.CompressedView{View: contextview.View{HistoryMessages: 6}, RetainedMessages: 4, SummarizedMessages: 2, Summary: &quot;上次已有记录&quot;}
+}
+func entry32() memory.Entry {
+	return memory.Entry{Key: key32(), Summary: &quot;上次已有记录&quot;, Source: memory.SourceRef{ConversationID: &quot;conversation-1&quot;, Revision: 7, StartMessage: 0, EndMessage: 2}}
+}
+
+type store32 struct {
+	put func(context.Context, memory.Entry) error
+	get func(context.Context, memory.Key) (memory.Entry, error)
+}
+
+func (s store32) Put(ctx context.Context, e memory.Entry) error { return s.put(ctx, e) }
+func (s store32) Get(ctx context.Context, k memory.Key) (memory.Entry, error) {
+	if s.get == nil {
+		return memory.Entry{}, errors.New(&quot;unexpected Get&quot;)
+	}
+	return s.get(ctx, k)
+}
+
+func TestDay32FromCompressedView(t *testing.T) {
+	v := view32()
+	e, err := memory.FromCompressedView(key32(), &quot;conversation-1&quot;, 7, v)
+	if err != nil || e != entry32() {
+		t.Fatalf(&quot;entry=%+v err=%v&quot;, e, err)
+	}
+	e.Summary = &quot;changed&quot;
+	e.Source.EndMessage = 99
+	if v.Summary != &quot;上次已有记录&quot; || v.SummarizedMessages != 2 {
+		t.Fatal(&quot;source view changed&quot;)
+	}
+	for _, name := range []string{&quot;no_summary&quot;, &quot;blank&quot;, &quot;negative_retained&quot;, &quot;bad_count&quot;, &quot;zero_revision&quot;, &quot;blank_source&quot;, &quot;blank_scope&quot;, &quot;blank_id&quot;} {
+		t.Run(name, func(t *testing.T) {
+			v := view32()
+			key := key32()
+			conversation := &quot;conversation-1&quot;
+			revision := uint64(7)
+			switch name {
+			case &quot;no_summary&quot;:
+				v.SummarizedMessages = 0
+			case &quot;blank&quot;:
+				v.Summary = &quot; \n&quot;
+			case &quot;negative_retained&quot;:
+				v.RetainedMessages = -1
+			case &quot;bad_count&quot;:
+				v.HistoryMessages = 7
+			case &quot;zero_revision&quot;:
+				revision = 0
+			case &quot;blank_source&quot;:
+				conversation = &quot; &quot;
+			case &quot;blank_scope&quot;:
+				key.Scope = &quot; &quot;
+			case &quot;blank_id&quot;:
+				key.ID = &quot;&quot;
+			}
+			got, err := memory.FromCompressedView(key, conversation, revision, v)
+			if got != (memory.Entry{}) || !errors.Is(err, memory.ErrInvalidEntry) {
+				t.Fatal(&quot;invalid metadata accepted&quot;, err)
+			}
+		})
+	}
+}
+
+func TestDay32MemoryStore(t *testing.T) {
+	ctx := context.Background()
+	var s memory.MemoryStore
+	e := entry32()
+	if got, err := s.Get(ctx, e.Key); got != (memory.Entry{}) || !errors.Is(err, memory.ErrNotFound) {
+		t.Fatal(&quot;empty store&quot;)
+	}
+	if err := s.Put(ctx, e); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Get(ctx, e.Key)
+	if err != nil || got != e {
+		t.Fatal(&quot;read&quot;, err)
+	}
+	e.Summary = &quot;caller change&quot;
+	got.Summary = &quot;reader change&quot;
+	got.Source.Revision = 99
+	if again, err := s.Get(ctx, key32()); err != nil || again != entry32() {
+		t.Fatal(&quot;value ownership&quot;, err)
+	}
+	// Explicit latest Put wins. A smaller SOURCE revision is also allowed: no CAS.
+	replacement := entry32()
+	replacement.Summary = &quot;replacement&quot;
+	replacement.Source.Revision = 1
+	if err := s.Put(ctx, replacement); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Get(ctx, key32()); err != nil || got != replacement {
+		t.Fatal(&quot;replace&quot;, err)
+	}
+	other := entry32()
+	other.Key.Scope = &quot;other&quot;
+	other.Summary = &quot;other scope&quot;
+	if err := s.Put(ctx, other); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(ctx, key32()); got != replacement {
+		t.Fatal(&quot;cross scope&quot;)
+	}
+	// Tuple keys avoid ambiguous slash concatenation; exact spelling is preserved.
+	for i, k := range []memory.Key{{Scope: &quot;a/b&quot;, ID: &quot;c&quot;}, {Scope: &quot;a&quot;, ID: &quot;b/c&quot;}, {Scope: &quot; reader &quot;, ID: &quot;summary-1&quot;}} {
+		e := entry32()
+		e.Key = k
+		e.Summary = fmt.Sprint(i)
+		if err := s.Put(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := s.Get(ctx, k); err != nil || got != e {
+			t.Fatal(&quot;exact key&quot;, err)
+		}
+	}
+	var fresh memory.MemoryStore
+	if _, err := fresh.Get(ctx, key32()); !errors.Is(err, memory.ErrNotFound) {
+		t.Fatal(&quot;new instance is not durable&quot;)
+	}
+}
+
+func TestDay32StoreValidation(t *testing.T) {
+	ctx := context.Background()
+	var s memory.MemoryStore
+	for _, name := range []string{&quot;scope&quot;, &quot;id&quot;, &quot;summary&quot;, &quot;conversation&quot;, &quot;revision&quot;, &quot;negative_start&quot;, &quot;empty_range&quot;, &quot;reverse_range&quot;} {
+		t.Run(name, func(t *testing.T) {
+			e := entry32()
+			switch name {
+			case &quot;scope&quot;:
+				e.Key.Scope = &quot; &quot;
+			case &quot;id&quot;:
+				e.Key.ID = &quot;&quot;
+			case &quot;summary&quot;:
+				e.Summary = &quot; &quot;
+			case &quot;conversation&quot;:
+				e.Source.ConversationID = &quot;&quot;
+			case &quot;revision&quot;:
+				e.Source.Revision = 0
+			case &quot;negative_start&quot;:
+				e.Source.StartMessage = -1
+			case &quot;empty_range&quot;:
+				e.Source.EndMessage = 0
+			case &quot;reverse_range&quot;:
+				e.Source.StartMessage = 3
+			}
+			if err := s.Put(ctx, e); !errors.Is(err, memory.ErrInvalidEntry) {
+				t.Fatal(err)
+			}
+		})
+	}
+	if got, err := s.Get(ctx, memory.Key{}); got != (memory.Entry{}) || !errors.Is(err, memory.ErrInvalidEntry) {
+		t.Fatal(&quot;invalid key&quot;)
+	}
+	if _, err := s.Get(ctx, key32()); !errors.Is(err, memory.ErrNotFound) {
+		t.Fatal(&quot;invalid writes created a record&quot;)
+	}
+}
+
+func TestDay32SaveSummary(t *testing.T) {
+	ctx := context.WithValue(context.Background(), struct{}{}, &quot;identity&quot;)
+	calls := 0
+	s := store32{put: func(actual context.Context, e memory.Entry) error {
+		calls++
+		if actual != ctx || e != entry32() {
+			t.Fatal(&quot;put input&quot;)
+		}
+		e.Summary = &quot;local change&quot;
+		return nil
+	}}
+	e, err := memory.SaveSummary(ctx, s, key32(), &quot;conversation-1&quot;, 7, view32())
+	if err != nil || e != entry32() || calls != 1 {
+		t.Fatal(&quot;save&quot;, err)
+	}
+	if e, err := memory.SaveSummary(ctx, nil, key32(), &quot;conversation-1&quot;, 7, view32()); e != (memory.Entry{}) || !errors.Is(err, memory.ErrStoreRequired) {
+		t.Fatal(&quot;nil store&quot;)
+	}
+	cause := errors.New(&quot;backend unavailable&quot;)
+	s = store32{put: func(context.Context, memory.Entry) error { calls++; return cause }}
+	before := calls
+	e, err = memory.SaveSummary(ctx, s, key32(), &quot;conversation-1&quot;, 7, view32())
+	if e != (memory.Entry{}) || !errors.Is(err, cause) || calls != before+1 {
+		t.Fatal(&quot;cause or retry&quot;, err)
+	}
+	before = calls
+	e, err = memory.SaveSummary(ctx, s, key32(), &quot;conversation-1&quot;, 7, contextview.CompressedView{})
+	if e != (memory.Entry{}) || !errors.Is(err, memory.ErrInvalidEntry) || calls != before {
+		t.Fatal(&quot;invalid view reached store&quot;)
+	}
+}
+
+type summary32 struct{}
+
+func (summary32) Summarize(context.Context, []model.Message) (string, error) {
+	return &quot;上次已有记录&quot;, nil
+}
+func TestDay32CumulativeCapture(t *testing.T) {
+	h := []model.Message{{Role: &quot;user&quot;, Content: &quot;old&quot;}, {Role: &quot;assistant&quot;, Content: &quot;record&quot;}, {Role: &quot;user&quot;, Content: &quot;read doc-1&quot;}, {Role: &quot;assistant&quot;, Content: &quot;done&quot;}}
+	before := append([]model.Message(nil), h...)
+	c, err := contextview.NewCompressor(contextview.NewBuilder(&quot;rules&quot;), 4, summary32{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := c.Build(context.Background(), h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s memory.MemoryStore
+	e, err := memory.SaveSummary(context.Background(), &amp;s, key32(), &quot;conversation-1&quot;, 7, v)
+	if err != nil || e.Source.EndMessage != 2 || e.Summary != &quot;上次已有记录&quot; || !reflect.DeepEqual(h, before) {
+		t.Fatal(&quot;cumulative capture&quot;, err)
+	}
+	got, err := s.Get(context.Background(), key32())
+	if err != nil || got != e {
+		t.Fatal(&quot;readback&quot;, err)
+	}
+}
+
+func TestDay32Cancellation(t *testing.T) {
+	var s memory.MemoryStore
+	e := entry32()
+	if err := s.Put(nil, e); !errors.Is(err, memory.ErrContextRequired) {
+		t.Fatal(err)
+	}
+	if got, err := s.Get(nil, e.Key); got != (memory.Entry{}) || !errors.Is(err, memory.ErrContextRequired) {
+		t.Fatal(err)
+	}
+	if got, err := memory.SaveSummary(nil, &amp;s, key32(), &quot;conversation-1&quot;, 7, view32()); got != (memory.Entry{}) || !errors.Is(err, memory.ErrContextRequired) {
+		t.Fatal(err)
+	}
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	expired, stop := context.WithDeadline(context.Background(), time.Unix(1, 0))
+	defer stop()
+	for _, ctx := range []context.Context{cancelled, expired} {
+		if err := s.Put(ctx, memory.Entry{}); !errors.Is(err, ctx.Err()) {
+			t.Fatal(&quot;context priority put&quot;)
+		}
+		if got, err := s.Get(ctx, memory.Key{}); got != (memory.Entry{}) || !errors.Is(err, ctx.Err()) {
+			t.Fatal(&quot;context priority get&quot;)
+		}
+		called := false
+		port := store32{put: func(context.Context, memory.Entry) error { called = true; return nil }}
+		if got, err := memory.SaveSummary(ctx, port, key32(), &quot;conversation-1&quot;, 7, view32()); got != (memory.Entry{}) || !errors.Is(err, ctx.Err()) || called {
+			t.Fatal(&quot;pre-cancel saved&quot;)
+		}
+	}
+	if _, err := s.Get(context.Background(), key32()); !errors.Is(err, memory.ErrNotFound) {
+		t.Fatal(&quot;cancelled put committed&quot;)
+	}
+	// A real Put can commit BEFORE cancellation and return late. No rollback claim.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	written, release := make(chan struct{}), make(chan struct{})
+	done := make(chan error, 1)
+	port := store32{put: func(actual context.Context, e memory.Entry) error {
+		if actual != ctx {
+			panic(&quot;context changed&quot;)
+		}
+		if err := s.Put(actual, e); err != nil {
+			return err
+		}
+		close(written)
+		&lt;-release
+		return errors.New(&quot;late transport error&quot;)
+	}}
+	go func() {
+		got, err := memory.SaveSummary(ctx, port, key32(), &quot;conversation-1&quot;, 7, view32())
+		if got != (memory.Entry{}) {
+			done &lt;- errors.New(&quot;late receipt accepted&quot;)
+			return
+		}
+		done &lt;- err
+	}()
+	&lt;-written
+	cancel()
+	close(release)
+	if err := &lt;-done; !errors.Is(err, context.Canceled) {
+		t.Fatal(&quot;late error priority&quot;, err)
+	}
+	if got, err := s.Get(context.Background(), key32()); err != nil || got != entry32() {
+		t.Fatal(&quot;cancel does not undo committed write&quot;, err)
+	}
+}
+
+func TestDay32ConcurrentStore(t *testing.T) {
+	var s memory.MemoryStore
+	ctx := context.Background()
+	var wg sync.WaitGroup
+	for i := 0; i &lt; 16; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			e := entry32()
+			e.Key.ID = fmt.Sprint(i)
+			e.Summary = fmt.Sprint(i)
+			if err := s.Put(ctx, e); err != nil {
+				t.Error(err)
+				return
+			}
+			if got, err := s.Get(ctx, e.Key); err != nil || got != e {
+				t.Error(&quot;distinct key&quot;, err)
+			}
+			// Same-key reads observe some complete writer value, never a torn record.
+			e.Key = key32()
+			if err := s.Put(ctx, e); err != nil {
+				t.Error(err)
+				return
+			}
+			got, err := s.Get(ctx, key32())
+			if err != nil || got.Source != entry32().Source || got.Summary == &quot;&quot; {
+				t.Error(&quot;shared key&quot;, err)
+			}
+		}(i)
+	}
+	wg.Wait()
+}
+</code></pre><button type="button" data-copy="file-tests-internal-memory-day32-contract-test-go-txt">复制本文件</button><p>参考examples/internal/memory/store_test.go只映射import，行为断言一致。时间相关测试使用已过期deadline与同步通道，不靠sleep；读回通过不证明真实后端持久性或摘要事实正确。</p></section>
+<section id="tasks"><h2>80分钟：四步独立实现</h2><article class="step"><h3>20分钟 · 来源与候选转换</h3><p>为什么：先区分“摘要文本”和“来源已声明的记录”。位置：FromCompressedView；实现Key/Source/计数校验，保留原文本，范围用[0,SummarizedMessages)。</p><p>先 <code>go test ./internal/memory -run '^$'</code> 编译骨架，再 <code>go test ./internal/memory -run '^TestDay32FromCompressedView$' -count=1 -v</code>。红灯应来自TODO；完成证据是6/4/2转成[0,2)，非法元数据零Entry，无外部调用。</p><details><summary>卡住时先分清哪种版本？</summary><p>Revision是宿主给出的源对话修订，转换不读取原文，也不递增Store版本。不要把计数合法写成来源已验证。</p></details></article>
+<article class="step"><h3>25分钟 · MemoryStore存取</h3><p>为什么：把数据生命周期与模型调用分开。位置：Put/Get；零值map按需初始化、精确二元Key、Entry值副本、同键替换、未命中与非法输入分开。</p><p>运行 <code>go test ./internal/memory -run '^TestDay32(MemoryStore|StoreValidation)$' -count=1 -v</code>。证据为独立Scope、斜杠键不碰撞、源Revision下降仍可替换、新实例为空。</p><details><summary>卡住时先问什么？</summary><p>输入校验与锁内提交之间若发生取消，在哪里采样？Store提供并发一致的单次操作，不是事务或CAS。</p></details></article>
+<article class="step"><h3>20分钟 · SaveSummary与累计衔接</h3><p>为什么：有候选不等于已保存，依赖失败不能伪装成功。位置：SaveSummary；先ctx/候选/端口检查，再Put一次；成功返回Entry，失败零值并保留原因链。</p><p>运行 <code>go test ./internal/memory -run '^TestDay32(SaveSummary|CumulativeCapture)$' -count=1 -v</code>。证据是原ctx、一次Put、零自动Get/重试、真实Compressor View可保存，原history不变。</p><details><summary>卡住时避免哪次重复？</summary><p>已有Build结果就保存这个View；不要再调用Compressor.Generate来“复用”它，否则会重新Build。主模型调用顺序属于显式宿主策略。</p></details></article>
+<article class="step"><h3>15分钟 · 写后取消与并发</h3><p>为什么：取消请求不能撤销已提交的外部操作。位置：SaveSummary返回后检查，以及Store锁内ctx采样；使用提供的同步fixture验证真实存储状态。</p><p>运行 <code>go test -race ./internal/memory -run '^TestDay32(Cancellation|ConcurrentStore)$' -count=1 -v</code>。证据为Canceled后独立读回仍存在记录、16路同键/异键完整值；不承诺同一Run并行推进。</p><details><summary>卡住时怎样解释零Entry？</summary><p>它表示本次调用没有返回可接纳的成功结果，不表示后端回滚。将返回值、错误和后端状态分别画出来。</p></details></article></section>
+<section id="verify"><h2>20分钟：验收与搭建思路复盘</h2><h3>前10分钟 · 红 → 绿 → 重构</h3><p>以下是学习者建议命令，工作目录为prepare生成的副本根，不表示已在你的原实现执行：</p><pre><code>go test ./internal/memory -run '^$'
+go test ./internal/memory -run '^TestDay32' -count=1 -v
+go test -race ./internal/memory -run '^TestDay32' -count=1 -v
+go test ./... -timeout 60s</code></pre><p>目标红灯须有用例运行且因TODO/业务断言失败；编译错误、缺依赖或零用例不算。全绿后整理重复校验，再执行同一组测试和累计回归，记录真实结果。</p><h3>后10分钟 · 合上代码回答</h3><ol><li>沿View→Entry→Put→Get讲一次数据流，分别指出候选、保存确认和来源声明的含义。</li><li>如果Scope直接采用用户传入值会有什么问题？需要在哪层做可信主体与资源权限映射？</li><li>把MemoryStore换成数据库后，哪层要负责持久性、写后超时与诊断？哪些现有测试还不够？</li><li>若下一次请求想把记录提供给模型，还缺读取选择、来源校验、预算与角色边界中的哪些策略？为什么不直接把Summary升级为system？</li></ol><h3>Definition of Done</h3><p><strong>实作：</strong>来源/键/存取/替换/未命中、保存错误、写后取消和race通过，累计回归有真实记录。<strong>理解：</strong>能区分Memory、当前Run状态、Checkpoint和输入View，并说明换后端或改授权该改哪层。</p><p id="verification-status">发布材料实际验证（Go1.22.2）：骨架编译通过；目标在TODO处预期失败；同一套测试对兼容参考通过（含race）；隔离累计回归和仓库根go test ./examples/...、go test -race ./examples/...均通过。学习者原实现、真实持久后端、来源/摘要事实和权限未验证。</p><p><a href="exercises/day32/verification.json">Go原始验证</a> · <a href="exercises/day32/browser-verification.json">离线页面验证</a> · <a href="exercises/day32/architecture-verification.json">画布验证</a></p></section>
+<section id="progress"><h2>学习清单</h2><div class="meta"><span>仅保存在本浏览器</span><span id="count">0 / 8</span></div><div class="progress" id="bar" role="progressbar" aria-label="学习清单进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div><div id="checks"></div></section>
+<section id="answer"><h2>参考解答：完成尝试后再展开</h2><p>完整参考仅做examples/internal→internal路径映射，用于对照行为，不自动填入学习者原文件。</p><details><summary>参考答案 · internal/memory/store.go</summary><p class="file-label">参考答案 · internal/memory/store.go</p><p><a download href="exercises/day32/reference/internal/memory/store.go.txt">下载完整文件</a></p><pre><code id="file-reference-internal-memory-store-go-txt" data-file="reference/internal/memory/store.go.txt">// Package memory stores scoped, source-labelled summary records.
+// Records are application data, not execution checkpoints or verified facts.
+package memory
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+
+	&quot;github.com/linko-zhao/mini-agent-runtime/internal/contextview&quot;
+)
+
+var (
+	ErrContextRequired = errors.New(&quot;memory: context required&quot;)
+	ErrInvalidEntry    = errors.New(&quot;memory: invalid key, source or summary&quot;)
+	ErrNotFound        = errors.New(&quot;memory: record not found&quot;)
+	ErrStoreRequired   = errors.New(&quot;memory: store required&quot;)
+)
+
+// Key is compared exactly. Scope is trusted host configuration, NOT authorization.
+type Key struct {
+	Scope string
+	ID    string
+}
+
+// SourceRef identifies a host-owned transcript revision and [start,end) range.
+// Revision is a source revision, NOT this store&#x27;s version, CAS or authenticity proof.
+type SourceRef struct {
+	ConversationID string
+	Revision       uint64
+	StartMessage   int
+	EndMessage     int
+}
+
+// Entry contains values only. Summary remains lossy text even after storage.
+type Entry struct {
+	Key     Key
+	Summary string
+	Source  SourceRef
+}
+
+type Store interface {
+	Put(context.Context, Entry) error
+	Get(context.Context, Key) (Entry, error)
+}
+
+// MemoryStore is a concurrent, process-local latest-value store. Zero value works.
+// Do not copy after first use. There is no durable write, CAS, history or TTL.
+type MemoryStore struct {
+	mu      sync.RWMutex
+	entries map[Key]Entry
+}
+
+func (s *MemoryStore) Put(ctx context.Context, entry Entry) error {
+	if err := checkContext(ctx); err != nil {
+		return err
+	}
+	if !validEntry(entry) {
+		return ErrInvalidEntry
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if s.entries == nil {
+		s.entries = make(map[Key]Entry)
+	}
+	s.entries[entry.Key] = entry
+	return nil
+}
+
+func (s *MemoryStore) Get(ctx context.Context, key Key) (Entry, error) {
+	if err := checkContext(ctx); err != nil {
+		return Entry{}, err
+	}
+	if !validKey(key) {
+		return Entry{}, ErrInvalidEntry
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if err := ctx.Err(); err != nil {
+		return Entry{}, err
+	}
+	entry, ok := s.entries[key]
+	if !ok {
+		return Entry{}, ErrNotFound
+	}
+	return entry, nil
+}
+
+// FromCompressedView captures a host-asserted source range. It checks metadata,
+// not message contents, transcript existence, permissions or summary truth.
+func FromCompressedView(key Key, conversationID string, revision uint64, view contextview.CompressedView) (Entry, error) {
+	if view.SummarizedMessages &lt;= 0 || view.RetainedMessages &lt;= 0 ||
+		view.HistoryMessages &lt;= view.SummarizedMessages ||
+		view.HistoryMessages-view.SummarizedMessages != view.RetainedMessages {
+		return Entry{}, ErrInvalidEntry
+	}
+	entry := Entry{Key: key, Summary: view.Summary, Source: SourceRef{
+		ConversationID: conversationID, Revision: revision,
+		StartMessage: 0, EndMessage: view.SummarizedMessages,
+	}}
+	if !validEntry(entry) {
+		return Entry{}, ErrInvalidEntry
+	}
+	return entry, nil
+}
+
+// SaveSummary performs one explicit Put. An error (including cancellation after
+// Put) does NOT prove that no record was written. It does not retry or read back.
+func SaveSummary(ctx context.Context, store Store, key Key, conversationID string, revision uint64, view contextview.CompressedView) (Entry, error) {
+	if err := checkContext(ctx); err != nil {
+		return Entry{}, err
+	}
+	entry, err := FromCompressedView(key, conversationID, revision, view)
+	if err != nil {
+		return Entry{}, err
+	}
+	if store == nil {
+		return Entry{}, ErrStoreRequired
+	}
+	if err := ctx.Err(); err != nil {
+		return Entry{}, err
+	}
+	err = store.Put(ctx, entry)
+	if cancelled := ctx.Err(); cancelled != nil {
+		return Entry{}, cancelled
+	}
+	if err != nil {
+		return Entry{}, err
+	}
+	return entry, nil
+}
+
+func checkContext(ctx context.Context) error {
+	if ctx == nil {
+		return ErrContextRequired
+	}
+	return ctx.Err()
+}
+func validKey(key Key) bool {
+	return strings.TrimSpace(key.Scope) != &quot;&quot; &amp;&amp; strings.TrimSpace(key.ID) != &quot;&quot;
+}
+func validEntry(entry Entry) bool {
+	return validKey(entry.Key) &amp;&amp; strings.TrimSpace(entry.Summary) != &quot;&quot; &amp;&amp;
+		strings.TrimSpace(entry.Source.ConversationID) != &quot;&quot; &amp;&amp; entry.Source.Revision &gt; 0 &amp;&amp;
+		entry.Source.StartMessage &gt;= 0 &amp;&amp; entry.Source.EndMessage &gt; entry.Source.StartMessage
+}
+</code></pre><button type="button" data-copy="file-reference-internal-memory-store-go-txt">复制本文件</button></details><h3>Day33衔接：Memory读取选择与模型输入</h3><p>今天能按精确Key存取带来源声明的摘要，但读到记录不等于它适合当前任务。下一步设计读取选择与模型输入边界，处理未命中、来源、预算和角色，不把存储成功当成事实或授权证明。</p><p><a href="../architecture/index.html">打开生命周期画布</a>：宿主轨道启用摘要及显式Memory保存，观察SaveSummary和Store.Get。画布为离线教学模拟，使用进程内记录，不访问真实后端或自动注入记忆。</p></section>
+<footer><nav class="page-navigation" aria-label="页面导航"><a class="page-nav-button" href="agent-runtime-day-31.html">上一项</a><a class="page-nav-button" href="../../index.html">返回主页</a><span class="page-nav-button is-disabled" aria-disabled="true">下一项</span></nav><p class="page-meta">Day32 / 56 · Memory来源与存取边界 · 离线图解与测试先行</p></footer></main><script>
+const items=["用自己的话解释当天三个概念", "根据两张图讲清输入、职责和返回", "完成官方阅读并写下问题答案", "确认骨架可编译且目标出现预期红灯", "按任务卡逐步完成当天实现", "完整目标与 race 测试通过", "记录累计回归实际结果和未验证项", "合上代码完成需求变化与失败边界复盘"];const key="mini-agent-runtime-day-32-tdd-v1";
+let saved=[];try{const value=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(value))saved=value}catch(_){}
+const box=document.getElementById("checks");function refresh(){let n=0;[...box.children].forEach((r,i)=>{r.classList.toggle("done",!!saved[i]);if(saved[i])n++});const percent=Math.round(100*n/items.length);document.getElementById("count").textContent=n+" / "+items.length;document.getElementById("fill").style.width=percent+"%";document.getElementById("bar").setAttribute("aria-valuenow",String(percent))}
+items.forEach((s,i)=>{const row=document.createElement("div");row.className="check";const input=document.createElement("input");input.type="checkbox";input.id="task-"+i;input.checked=!!saved[i];const label=document.createElement("label");label.htmlFor=input.id;label.textContent=s;row.append(input,label);box.append(row);input.onchange=()=>{saved[i]=input.checked;try{localStorage.setItem(key,JSON.stringify(saved))}catch(_){}refresh()}});refresh();
+document.querySelectorAll("button[data-copy]").forEach(button=>button.addEventListener("click",async()=>{const target=document.getElementById(button.dataset.copy);try{await navigator.clipboard.writeText(target.textContent);button.textContent="已复制"}catch(_){const range=document.createRange();range.selectNodeContents(target);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent="已选中，请手动复制"}}));
+</script></body></html>
