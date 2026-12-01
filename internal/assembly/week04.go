@@ -48,7 +48,7 @@ func (h *Week04Host) Gate() *runstate.PauseGate {
 	return h.gate
 }
 func (h *Week04Host) Continue(decision runstate.ApprovalDecision, queryCtx context.Context, source runstate.ToolOutcomeSource) (report Week04Report, err error) {
-	defer func() {report.State = h.run.Snapshot()} ()
+	defer func() { report.State = h.run.Snapshot() }()
 	if _, err = h.gate.Decide(decision); err != nil {
 		return
 	}
@@ -70,7 +70,7 @@ func (h *Week04Host) Continue(decision runstate.ApprovalDecision, queryCtx conte
 		return
 	}
 	if next.Phase == runstate.Failed {
-		return 
+		return
 	}
 	if h.run.Context().Err() != nil {
 		_, err = h.gate.Apply(runstate.Event{Kind: runstate.Cancel})
