@@ -130,7 +130,7 @@ func TestDay28Week04Matrix(t *testing.T) {
 			}
 			report, e := h.Continue(decision28(outcome), query, port)
 			if !errors.Is(e, row.want) || report.State.Phase != row.phase || report.Reconciled != row.reconciled || source.calls.Load() != row.lookups {
-				t.Fatal(report, e, source.calls.Load())
+				t.Fatal(report.State.Phase, report.Reconciled, e, source.calls.Load())
 			}
 			wantExec := int32(1)
 			if row.reject {
@@ -206,7 +206,7 @@ func TestDay28CodecFailureKeepsPause(t *testing.T) {
 	}
 	r, e := h.Continue(decision28(runstate.DecisionApprove), nil, nil)
 	if !errors.Is(e, runstate.ErrInvalidPauseSnapshot) || r.Payload != nil || r.Pause.SchemaVersion != 1 || r.State.Phase != runstate.ToolsPending {
-		t.Fatal(e, r.State.Phase)
+		t.Fatal(e, r.State.Phase, r.Payload)
 	}
 	if _, ok := g.CurrentDecision(); !ok {
 		t.Fatal("recorded decision was rolled back")

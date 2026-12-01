@@ -47,42 +47,46 @@ func BuildWeek04(ctx context.Context, runID, input string, maxSteps int, execute
 func (h *Week04Host) Gate() *runstate.PauseGate {
 	return h.gate
 }
-func (h *Week04Host) Continue(decision runstate.ApprovalDecision, queryCtx context.Context, source runstate.ToolOutcomeSource) (Week04Report, error) {
-	if _, err := h.gate.Decide(decision); err != nil {
-		return Week04Report{State: h.run.Snapshot()}, err
+func (h *Week04Host) Continue(decision runstate.ApprovalDecision, queryCtx context.Context, source runstate.ToolOutcomeSource) (report Week04Report, err error) {
+	defer func() {report.State = h.run.Snapshot()} ()
+	if _, err = h.gate.Decide(decision); err != nil {
+		return
 	}
-	ps, err := h.gate.PauseSnapshot()
+	report.Pause, err = h.gate.PauseSnapshot()
 	if err != nil {
-		return Week04Report{Pause: ps, State: h.run.Snapshot()}, err
+		return
 	}
-	payload, encErr := runstate.EncodePauseSnapshot(ps)
-	_, decErr := runstate.DecodePauseSnapshot(payload)
-	if encErr != nil || decErr != nil {
-		return Week04Report{Pause: ps, State: h.run.Snapshot(), Payload: payload}, err
-	}
-	next, err := h.gate.ResolveDecision(decision.RunID, decision.RequestID)
+	report.Payload, err = runstate.EncodePauseSnapshot(report.Pause)
 	if err != nil {
-		return Week04Report{Pause: ps, State: h.run.Snapshot(), Payload: payload}, err
+		return
 	}
-	if decision.Outcome == runstate.DecisionReject && next.Phase == runstate.Failed {
-		return Week04Report{Pause: ps, State: next, Payload: payload}, nil
+	report.Pause, err = runstate.DecodePauseSnapshot(report.Payload)
+	if err != nil {
+		return
 	}
-	if err := h.run.Context(); err != nil {
-		s, applyErr := h.gate.Apply(runstate.Event{Kind: runstate.Cancel})
-		return Week04Report{Pause: ps, State: s, Payload: payload}, applyErr
+	next, resolveErr := h.gate.ResolveDecision(decision.RunID, decision.RequestID)
+	if resolveErr != nil {
+		err = resolveErr
+		return
 	}
-	msgs, err := h.execute(h.run.Context(), h.run.Snapshot().Pending)
+	if next.Phase == runstate.Failed {
+		return 
+	}
 	if h.run.Context().Err() != nil {
-		s, applyErr := h.gate.Apply(runstate.Event{Kind: runstate.Cancel})
-		return Week04Report{Pause: ps, State: s, Payload: payload}, applyErr
+		_, err = h.gate.Apply(runstate.Event{Kind: runstate.Cancel})
+		return
 	}
-	if err != nil {
-		return Week04Report{Pause: ps, State: next, Payload: payload, ExecutionErr: err}, err
+	results, execErr := h.execute(h.run.Context(), h.run.Snapshot().Pending)
+	report.ExecutionErr = execErr
+	if h.run.Context().Err() != nil {
+		_, err = h.gate.Apply(runstate.Event{Kind: runstate.Cancel})
+		return
 	}
-	next, err = h.gate.Apply(runstate.Event{Kind: runstate.ToolsReturned, Results: msgs})
-	if err != nil && h.run.Context().Err() != nil {
-		s, err := h.gate.ReconcileToolResults(queryCtx, source)
-		return Week04Report{Pause: ps, State: s, Payload: payload}, err
+	if execErr == nil {
+		_, err = h.gate.Apply(runstate.Event{Kind: runstate.ToolsReturned, Results: results})
+		return
 	}
-	return Week04Report{Pause: ps, State: next, Payload: payload, Reconciled: true}, err
+	_, err = h.gate.ReconcileToolResults(queryCtx, source)
+	report.Reconciled = err == nil
+	return
 }
