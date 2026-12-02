@@ -3,6 +3,8 @@ package contextview
 import (
 	"context"
 	"errors"
+	"strings"
+
 	"github.com/linko-zhao/mini-agent-runtime/internal/model"
 )
 
@@ -40,15 +42,24 @@ func cloneMessages(ms []model.Message) []model.Message {
 	}
 	return out
 }
+func storeContext(ctx context.Context) error {
+	if ctx == nil {
+		return ErrContextRequired
+	}
+	return ctx.Err()
+}
 func NewBuilder(instruction string) *Builder {
 	return &Builder{instruction: instruction}
 }
 func (b *Builder) Build(ctx context.Context, history []model.Message) (View, error) {
-	if ctx == nil {
-		return View{}, ErrContextRequired
+	if err := storeContext(ctx); err != nil {
+		return View{}, err
+	}
+	if len(history) == 0 {
+		return View{}, ErrInvalidHistory
 	}
 	first := history[0]
-	if len(history) == 0 || first.Role != "user" || first.ToolCallID != "" || len(first.ToolCalls) != 0 {
+	if history[0].Role != "user" || first.ToolCallID != "" || len(first.ToolCalls) != 0 {
 		return View{}, ErrInvalidHistory
 	}
 	maxLen := len(history)
@@ -62,7 +73,7 @@ func (b *Builder) Build(ctx context.Context, history []model.Message) (View, err
 		ids := map[string]bool{}
 		for j, call := range assistant.ToolCalls {
 			tool := tools[j]
-			if call.ID == "" || call.Name == "" || tool.ToolCallID == "" || tool.Role != "tool" || call.ID != tool.ToolCallID || ids[call.ID] {
+			if strings.TrimSpace(call.ID) == "" || strings.TrimSpace(call.Name) == "" || tool.ToolCallID == "" || tool.Role != "tool" || call.ID != tool.ToolCallID || ids[call.ID] || len(tool.ToolCalls) > 0 {
 				return View{}, ErrInvalidHistory
 			}
 			ids[call.ID] = true
@@ -76,5 +87,22 @@ func (b *Builder) Build(ctx context.Context, history []model.Message) (View, err
 	return View{Messages: append([]model.Message(nil), cloneMessages(history)...), HistoryMessages: len(history)}, nil
 }
 func (b *Builder) Generate(ctx context.Context, next model.Model, history []model.Message) (*model.Response, error) {
-	panic("TODO: implement Generate")
+	v, err := b.Build(ctx, history)
+	if err != nil {
+		return nil, err
+	}
+	if next == nil {
+		return nil, ErrModelRequired
+	}
+	r, err := next.Generate(ctx, cloneMessages(v.Messages))
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if r == nil {
+		return nil, ErrNilResponse
+	}
+	return &model.Response{Message: cloneMessages([]model.Message{r.Message})[0], FinishReason: r.FinishReason, Usage: r.Usage}, nil
 }
