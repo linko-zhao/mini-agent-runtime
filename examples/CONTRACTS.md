@@ -536,3 +536,9 @@ Continue(decision,queryCtx,source)(Week04Report,error)：Decide→PauseSnapshot�
 - 本日只保存摘要记录、按精确键读回，不生成检索结果、不把Memory注入模型、不Apply/保存Checkpoint，也不使摘要变为可信事实。读取权限、选择/预算、失效和存储持久性为宿主及后续策略职责。
 
 迁移新增memory/store.go即可，旧contextview接口不改。需要显式保存的宿主使用Compressor.Build一次→SaveSummary；必要时Store.Get核对，并用已构建View去掉可选system后调用Builder.Generate。不能再调用Compressor.Generate期待复用这次view（它会重新Build），也不能把Store插入Compressor内部假称自动持久化。FromCompressedView拒绝未压缩view，宿主应仅在SummarizedMessages>0时保存。Agent.RunWithState和Week04Host仍无隐式Memory调用。练习internal/memory/store.go，support复用builder/window/compressor/model，只映射examples/internal→internal、不改断言。完整材料和真实验证在docs/learning/exercises/day32；Day33再进入读取选择与模型输入边界。
+
+## Day33 · Memory读取选择与模型输入
+新增 `examples/internal/memory/recall.go`、`recall_test.go`。复用 Day32 的 Key/SourceRef/Entry/Store 及 Day29 Builder，所有旧签名不变。Recall 按可信宿主精确键读取一次；只将 errors.Is(ErrNotFound) 视为未命中，其余依赖错误原链返回。命中须有合法 Entry、完全一致 Key/SourceRef，且原始 Summary 的 UTF-8 字节数不超过正数 MaxSummaryBytes。无截断、排序、权限、真实性、TTL、CAS 或重试保证。
+GenerateWithMemory 先 Builder.Build 验证并深拷贝完整历史，再 Recall；命中在可选 system 后、原始首条 user 前加入 user 背景文字及来源标签。未命中沿用原历史，错误不调用模型。最后由 Builder.Generate 执行一次主模型并复制响应。nil Builder 先报 ErrBuilderRequired；nil Model 在读取后由 Builder 报 ErrModelRequired。原 ctx 取消优先于依赖晚到结果/错误，错误返回零 RecallResult 或 nil Response。
+MaxSummaryBytes 仅预算原始摘要，不含标签、来源、历史、schema 或输出，不是 token/完整输入预算；来源相等只是对宿主声明的核对。Scope 不做认证授权。并发要求共享 Store/Model 可并发且调用中外部输入不被改写；typed-nil 依赖不支持。每次 GenerateWithMemory 最多 Get 一次/Generate 一次/Put 零次，独立 Recall 后再调用该函数会再读一次，没有联合快照。
+迁移：旧 Builder.Generate(ctx,next,history) 仍有效；选择 Memory 的宿主先绑定 next 的工具、配置 Store/RecallRequest/Builder，再显式改用 GenerateWithMemory(ctx,store,request,builder,next,history)。只把 Response 交回原宿主校验并 ModelReturned；失败由原宿主 Abort/Cancel。禁止把合成背景写回 Run、把压缩 View 充作完整历史，或假设 Agent.RunWithState/Week04Host 已接入。本日不自动组合 Window/Compressor。Day34继续更新/失效策略。

@@ -224,3 +224,6 @@ main 在本批讲义准备期间新增了 agent.RunWithState、RunSnapshot 与�
 从仓库根运行python3 docs/learning/exercises/prepare.py 32，进入输出的隔离副本后运行go test ./internal/memory -run '^$'、go test ./internal/memory -run '^TestDay32' -count=1 -v、go test -race ./internal/memory -run '^TestDay32' -count=1 -v。骨架编译、目标TODO红灯和原样测试对参考绿灯分别验证。
 
 测试覆盖来源范围、计数、精确作用域键、替换/未命中、值副本、SaveSummary端口错误与调用次数、真实Compressor衔接、写后取消仍可读回、16路同键/异键并发。[真实记录](day32/verification.json)；学习者实现、真实后端持久性、摘要事实和权限未验证。
+
+## Day33
+Memory读取选择与模型输入：`python3 docs/learning/exercises/prepare.py 33`。目标为 internal/memory/recall.go；复用5份support及原模块，完整附件/测试在 day33/，参考实现仍在 examples/internal/memory。

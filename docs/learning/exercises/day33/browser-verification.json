@@ -1,0 +1,21 @@
+{
+  "lesson": {
+    "offline": true,
+    "viewports": [
+      1280,
+      390
+    ],
+    "embedded_files_exact": 8,
+    "diagrams": 2,
+    "checklist_persistence": true,
+    "keyboard_details": true,
+    "copy_button": true,
+    "external_assets": 0,
+    "root_overflow": false
+  },
+  "homepage_relative_routes": true,
+  "legacy_simulations_unchanged": 81,
+  "new_simulations": 17,
+  "page_errors": [],
+  "external_requests": []
+}

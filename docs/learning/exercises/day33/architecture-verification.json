@@ -1,0 +1,1875 @@
+{
+  "source_sha": "4d84fe0b0c081176f7e374808ff2f23df6214495",
+  "previous_sha": "35f771da12fc6d245ff9c7606a04d12c3ae39ae8",
+  "scope": {
+    "previousCommit": "35f771da12fc6d245ff9c7606a04d12c3ae39ae8",
+    "referenceCommit": "4d84fe0b0c081176f7e374808ff2f23df6214495",
+    "changedReferencePaths": [
+      "examples/internal/memory/recall.go",
+      "examples/internal/memory/recall_test.go"
+    ],
+    "scope": "examples only; root internal/cmd excluded",
+    "note": "Additive Recall/GenerateWithMemory host path; previous Go blobs unchanged. Existing nodes, methods, coordinates, reducers and UI preserved. Opt-in helper does not hook Agent.RunWithState, Week04Host or old Compressor paths. Exact key/source/raw-summary bytes; Get never calls model. Prior memory fixture is background data only."
+  },
+  "preserved_nodes": 55,
+  "preserved_edges": 81,
+  "source_snippets_exact": 124,
+  "offline": true,
+  "legacy_scenarios": [
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "success"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 35
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "business"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 35
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "timeout"
+      },
+      "phase": "cancelled",
+      "err": "context.DeadlineExceeded",
+      "steps": 31
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "budget"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 36
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "corrupt"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 35
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "success"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "business"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "timeout"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "budget"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "corrupt"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "success"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "business"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "timeout"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "budget"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "corrupt"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "success"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "business"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "timeout"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "budget"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "direct",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "corrupt"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 15
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "success"
+      },
+      "phase": "failed",
+      "err": "agent.ErrMaxSteps",
+      "steps": 33
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "business"
+      },
+      "phase": "failed",
+      "err": "agent.ErrMaxSteps",
+      "steps": 33
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "timeout"
+      },
+      "phase": "cancelled",
+      "err": "context.DeadlineExceeded",
+      "steps": 31
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "budget"
+      },
+      "phase": "failed",
+      "err": "agent.ErrMaxSteps",
+      "steps": 34
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "corrupt"
+      },
+      "phase": "failed",
+      "err": "agent.ErrMaxSteps",
+      "steps": 33
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "success"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "business"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "timeout"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "budget"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "budget",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "corrupt"
+      },
+      "phase": "failed",
+      "err": "agent: authorization failed: tool.ErrForbidden",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "success"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "business"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "timeout"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "budget"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "corrupt"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "success"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "business"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "timeout"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "budget"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "duplicate",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "corrupt"
+      },
+      "phase": "failed",
+      "err": "agent: missing or duplicate tool call ID",
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "success"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "business"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "timeout"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "budget"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "corrupt"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "success"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "business"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "timeout"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "budget"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "agent",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "model-error",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "deny",
+        "effect": "corrupt"
+      },
+      "phase": "failed",
+      "err": "mock: exhausted responses",
+      "steps": 13
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "decision": "approve"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 16
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "decision": "reject"
+      },
+      "phase": "failed",
+      "err": null,
+      "steps": 11
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": true,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "decision": "approve"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": true,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "decision": "reject"
+      },
+      "phase": "failed",
+      "err": null,
+      "steps": 14
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": true,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "decision": "approve"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 22
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": true,
+        "week04": false,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "decision": "reject"
+      },
+      "phase": "failed",
+      "err": null,
+      "steps": 17
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": true,
+        "week04": true,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "decision": "approve"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 24
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": true,
+        "week04": true,
+        "contextview": false,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "decision": "reject"
+      },
+      "phase": "failed",
+      "err": null,
+      "steps": 18
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "contextcase": "normal"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "contextcase": "invalid"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrInvalidHistory",
+      "steps": 6
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "contextcase": "model-error"
+      },
+      "phase": "failed",
+      "err": "model offline",
+      "steps": 7
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "contextcase": "nil-response"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrNilResponse",
+      "steps": 7
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": true,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "windowcase": "trim"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 23
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": true,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "windowcase": "all"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 23
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": true,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "windowcase": "spare"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 23
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": true,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "windowcase": "budget"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrWindowBudget",
+      "steps": 20
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": true,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "windowcase": "invalid-prefix"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrInvalidHistory",
+      "steps": 7
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": true,
+        "compressor": false,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "windowcase": "invalid-config"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrWindowConfig",
+      "steps": 6
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "compresscase": "normal"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 26
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "compresscase": "all"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 25
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "compresscase": "budget"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrWindowBudget",
+      "steps": 21
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "compresscase": "source-error"
+      },
+      "phase": "failed",
+      "err": "summary service unavailable",
+      "steps": 22
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "compresscase": "blank"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrInvalidSummary",
+      "steps": 22
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "compresscase": "invalid-prefix"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrInvalidHistory",
+      "steps": 7
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": false,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "compresscase": "invalid-config"
+      },
+      "phase": "failed",
+      "err": "contextview.ErrCompressionConfig",
+      "steps": 6
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": true,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "memorycase": "normal"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 30
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": true,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "memorycase": "missing"
+      },
+      "phase": "completed",
+      "err": null,
+      "steps": 30
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": true,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "memorycase": "write-error"
+      },
+      "phase": "failed",
+      "err": "memory backend unavailable",
+      "steps": 25
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": true,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "memorycase": "cancel-after-write"
+      },
+      "phase": "cancelled",
+      "err": "context.Canceled",
+      "steps": 27
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": true,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "memorycase": "invalid-source"
+      },
+      "phase": "failed",
+      "err": "memory.ErrInvalidEntry",
+      "steps": 24
+    },
+    {
+      "config": {
+        "track": "host",
+        "prompt": "比较doc-1和doc-2",
+        "mode": "tool",
+        "checkpoint": false,
+        "week04": false,
+        "contextview": true,
+        "contextwindow": false,
+        "compressor": true,
+        "memory": true,
+        "recall": false,
+        "access": "allow",
+        "effect": "normal",
+        "memorycase": "missing-store"
+      },
+      "phase": "failed",
+      "err": "memory.ErrStoreRequired",
+      "steps": 25
+    }
+  ],
+  "new_scenarios": [
+    {
+      "case": "normal",
+      "phase": "completed",
+      "err": null,
+      "gets": 2,
+      "models": 2,
+      "steps": 26,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-check",
+        "h-recall-input",
+        "h-recall-model",
+        "h-model",
+        "h-response",
+        "h-pause",
+        "h-wait",
+        "h-recorded",
+        "h-resolve-wait",
+        "h-resolve",
+        "h-io",
+        "h-write",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-check",
+        "h-recall-input",
+        "h-recall-model",
+        "h-model",
+        "h-response",
+        "done"
+      ]
+    },
+    {
+      "case": "missing",
+      "phase": "completed",
+      "err": null,
+      "gets": 2,
+      "models": 2,
+      "steps": 26,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-check",
+        "h-recall-input",
+        "h-recall-model",
+        "h-model",
+        "h-response",
+        "h-pause",
+        "h-wait",
+        "h-recorded",
+        "h-resolve-wait",
+        "h-resolve",
+        "h-io",
+        "h-write",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-check",
+        "h-recall-input",
+        "h-recall-model",
+        "h-model",
+        "h-response",
+        "done"
+      ]
+    },
+    {
+      "case": "source",
+      "phase": "failed",
+      "err": "memory.ErrRecallEntry",
+      "gets": 1,
+      "models": 0,
+      "steps": 7,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "case": "key",
+      "phase": "failed",
+      "err": "memory.ErrRecallEntry",
+      "gets": 1,
+      "models": 0,
+      "steps": 7,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "case": "budget",
+      "phase": "failed",
+      "err": "memory.ErrRecallBudget",
+      "gets": 1,
+      "models": 0,
+      "steps": 7,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "case": "store-error",
+      "phase": "failed",
+      "err": "storage backend unavailable",
+      "gets": 1,
+      "models": 0,
+      "steps": 7,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "case": "invalid",
+      "phase": "failed",
+      "err": "memory.ErrRecallRequest",
+      "gets": 0,
+      "models": 0,
+      "steps": 6,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "case": "missing-store",
+      "phase": "failed",
+      "err": "memory.ErrStoreRequired",
+      "gets": 0,
+      "models": 0,
+      "steps": 6,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "case": "invalid-history",
+      "phase": "failed",
+      "err": "contextview.ErrInvalidHistory",
+      "gets": 0,
+      "models": 0,
+      "steps": 6,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "case": "model-error",
+      "phase": "failed",
+      "err": "model offline",
+      "gets": 1,
+      "models": 1,
+      "steps": 10,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-check",
+        "h-recall-input",
+        "h-recall-model",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "case": "nil-response",
+      "phase": "failed",
+      "err": "contextview.ErrNilResponse",
+      "gets": 1,
+      "models": 1,
+      "steps": 10,
+      "visited_steps": [
+        "h-new",
+        "h-gate",
+        "h-start",
+        "h-recall-build",
+        "h-recall-get",
+        "h-recall-check",
+        "h-recall-input",
+        "h-recall-model",
+        "h-recall-error",
+        "done"
+      ]
+    },
+    {
+      "cancelAt": "h-start",
+      "phase": "cancelled",
+      "gets": 0,
+      "models": 0,
+      "steps": 5
+    },
+    {
+      "cancelAt": "h-recall-build",
+      "phase": "cancelled",
+      "gets": 0,
+      "models": 0,
+      "steps": 6
+    },
+    {
+      "cancelAt": "h-recall-get",
+      "phase": "cancelled",
+      "gets": 1,
+      "models": 0,
+      "steps": 7
+    },
+    {
+      "cancelAt": "h-recall-check",
+      "phase": "cancelled",
+      "gets": 1,
+      "models": 0,
+      "steps": 8
+    },
+    {
+      "cancelAt": "h-recall-input",
+      "phase": "cancelled",
+      "gets": 1,
+      "models": 0,
+      "steps": 9
+    },
+    {
+      "cancelAt": "h-recall-model",
+      "phase": "cancelled",
+      "gets": 1,
+      "models": 1,
+      "steps": 10
+    }
+  ],
+  "ui": [
+    "configure",
+    "step",
+    "back",
+    "source-inspector",
+    "zoom",
+    "fit",
+    "theme",
+    "desktop",
+    "mobile",
+    "relative-home-links"
+  ],
+  "page_errors": []
+}

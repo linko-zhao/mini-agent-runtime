@@ -1,6 +1,6 @@
 # Agent Runtime 累计示例
 
-这是依据 Day 01–32 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
+这是依据 Day 01–33 学习计划持续演进的可运行参考基线。后续课程在这里逐步扩展同一套 Runtime。它不代表学习者已完成对应练习。
 
 共享仓库根目录的 `go.mod`（Go 1.22.2），无需新建 Module，也不导入根目录 `internal` 中的练习实现。所有命令在仓库根目录运行：
 
@@ -270,3 +270,9 @@ Generate只Build一次，再复用Day29 Builder.Generate；单独Build后再Gene
 MemoryStore零值可用、并发安全，Put明确替换同键最新值，Get区分ErrNotFound与错误；仅进程内存，同一实例可跨请求复用，新实例为空，不代表持久存储。SaveSummary将Day31 view转换后调用一次Store.Put，取消/依赖错误返回零Entry，但错误不能证明没有写入；不重试、不自动回读。
 
 不改Compressor.Generate/旧Agent/Run接口。需要保存的宿主显式Build一次→SaveSummary→可选Get核对→使用已构建视图调用Builder.Generate，不再次Compressor.Generate触发重复摘要。本日读取仅核对记录，不把读出Memory自动注入模型。[Day32课程](../docs/learning/agent-runtime-day-32.html) · [材料验证](../docs/learning/exercises/day32/verification.json)。学习者原实现、真实持久后端、摘要事实与权限未验证。
+
+## Day33 · Memory读取选择与模型输入
+新增 `examples/internal/memory/recall.go`、`recall_test.go`。复用 Day32 的 Key/SourceRef/Entry/Store 及 Day29 Builder，所有旧签名不变。Recall 按可信宿主精确键读取一次；只将 errors.Is(ErrNotFound) 视为未命中，其余依赖错误原链返回。命中须有合法 Entry、完全一致 Key/SourceRef，且原始 Summary 的 UTF-8 字节数不超过正数 MaxSummaryBytes。无截断、排序、权限、真实性、TTL、CAS 或重试保证。
+GenerateWithMemory 先 Builder.Build 验证并深拷贝完整历史，再 Recall；命中在可选 system 后、原始首条 user 前加入 user 背景文字及来源标签。未命中沿用原历史，错误不调用模型。最后由 Builder.Generate 执行一次主模型并复制响应。nil Builder 先报 ErrBuilderRequired；nil Model 在读取后由 Builder 报 ErrModelRequired。原 ctx 取消优先于依赖晚到结果/错误，错误返回零 RecallResult 或 nil Response。
+MaxSummaryBytes 仅预算原始摘要，不含标签、来源、历史、schema 或输出，不是 token/完整输入预算；来源相等只是对宿主声明的核对。Scope 不做认证授权。并发要求共享 Store/Model 可并发且调用中外部输入不被改写；typed-nil 依赖不支持。每次 GenerateWithMemory 最多 Get 一次/Generate 一次/Put 零次，独立 Recall 后再调用该函数会再读一次，没有联合快照。
+迁移：旧 Builder.Generate(ctx,next,history) 仍有效；选择 Memory 的宿主先绑定 next 的工具、配置 Store/RecallRequest/Builder，再显式改用 GenerateWithMemory(ctx,store,request,builder,next,history)。只把 Response 交回原宿主校验并 ModelReturned；失败由原宿主 Abort/Cancel。禁止把合成背景写回 Run、把压缩 View 充作完整历史，或假设 Agent.RunWithState/Week04Host 已接入。本日不自动组合 Window/Compressor。Day34继续更新/失效策略。
