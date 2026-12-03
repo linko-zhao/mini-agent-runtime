@@ -15,12 +15,13 @@
   }
   function render(){
     $("phase-track").replaceChildren(...phases.map(phase=>{
-      const item=document.createElement("span");item.textContent=phase;if(s.Phase===phase){item.className="active";item.setAttribute("aria-current","step");}return item;
+      const item=document.createElement("span");item.textContent=phase;if(s.Phase===phase){item.className="active";item.setAttribute("aria-current","step");if(["Failed","Cancelled"].includes(phase))item.dataset.tone="warning";}return item;
     }));
     $("state-json").textContent=JSON.stringify(s,null,2);
     $("last-event").textContent=event;
     $("effect-state").textContent=effect;
     $("state-note").textContent=note;
+    lab.querySelector(".state-display").dataset.tone=(["Failed","Cancelled"].includes(s.Phase)||event.includes("Err"))?"warning":"";
     const terminal=["Completed","Failed","Cancelled"].includes(s.Phase);
     $("state-next").disabled=terminal;
     $("state-next").textContent=({Ready:"StartModel",ModelRunning:"ModelReturned",ToolsPending:"StartTools",ToolsRunning:"ToolsReturned"})[s.Phase] || "已到终态";

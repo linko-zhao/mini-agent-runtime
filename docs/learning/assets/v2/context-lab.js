@@ -39,6 +39,7 @@
     $("view-json").textContent=view.length?JSON.stringify(view,null,2):"尚无模型输入";
     $("view-count").textContent=step>=2&&view.length?"HistoryMessages="+hist.length+"；视图="+view.length+" 条；模型调用 "+modelCalls+" 次":"历史="+hist.length+" 条；模型调用 "+modelCalls+" 次";
     $("view-note").textContent=message||"先选择原始历史中的异常，然后逐步预测构建器行为。";
+    $("view-note").dataset.tone=message.startsWith("ErrInvalidHistory")?"warning":"";
     $("context-next").disabled=step>=3;
     $("context-next").textContent=["验证完整历史","构建独立输入视图","调用模型（模拟）","完成"][step];
     $("mutate-view").disabled=step!==2;

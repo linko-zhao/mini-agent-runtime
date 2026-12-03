@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 496" role="img" aria-labelledby="map-title map-desc">
 <title id="map-title">Agent Runtime 目标概念地图</title><desc id="map-desc">请求经过控制循环、模型输入与模型适配，工具经注册与执行，结果关联回历史。状态、恢复及治理是相关能力，不代表已实现的调用链。</desc>
 <style>
-  .lane{fill:#f4f6f7;stroke:#d8dee2}.node rect{fill:#fff;stroke:#c4cdd4;stroke-width:1}.node text{font:13px system-ui,sans-serif;fill:#24323b;text-anchor:middle}.label{font:600 13px system-ui,sans-serif;fill:#52636e}.edge{fill:none;stroke:#7b8f9d;stroke-width:1.5;marker-end:url(#arrow)}.note{font:12px system-ui,sans-serif;fill:#60727e}
+  .lane{fill:var(--bg-subtle, #F4F4F4);stroke:var(--border-default, #E5E5E5)}.node rect{fill:var(--bg-surface, #FFFFFF);stroke:var(--border-strong, #D4D4D4);stroke-width:1}.node text{font:13px system-ui,sans-serif;fill:var(--text-heading, #383838);text-anchor:middle}.label{font:600 13px system-ui,sans-serif;fill:var(--text-primary, #525252)}.edge{fill:none;stroke:var(--text-secondary, #737373);stroke-width:1.5;marker-end:url(#arrow)}.note{font:12px system-ui,sans-serif;fill:var(--text-primary, #525252)}
 </style>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#7b8f9d"/></marker></defs>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--text-secondary, #737373)"/></marker></defs>
 <rect class="lane" x="6" y="6" width="628" height="212" rx="10"/><text class="label" x="20" y="27">请求主线 · 数据 / 控制依赖</text>
 <path class="edge" d="M114 69H145"/><path class="edge" d="M315 69H336"/><path class="edge" d="M500 69H520"/><path class="edge" d="M574 92V111H234V126"/><path class="edge" d="M166 147H185"/><path class="edge" d="M355 147H375"/><path class="edge" d="M270 169V180H578V169"/><path class="edge" d="M584 169V191H231V92"/>
 <g class="node" id="request"><rect x="20" y="48" width="94" height="44" rx="6"/><text x="67" y="74">Host / User</text></g>

@@ -108,7 +108,7 @@ go run ./cmd/demo
 
 ## 学习路径
 
-用浏览器打开根目录的 [课程导航](index.html)。V2 教学体系正在预览：[Day 15](docs/learning/agent-runtime-day-15-v2.html)、[Day 29](docs/learning/agent-runtime-day-29-v2.html)，先读核心讲义、推演机制，再选择 Go 实践。旧课程与定时任务保留，确认后再启用 V2。课程正文和代码可离线阅读，外部源码链接需要联网。
+用浏览器打开根目录的 [课程导航](index.html)。V2 教学体系正在预览：[Day 15](docs/learning/agent-runtime-day-15-v2.html)、[Day 29](docs/learning/agent-runtime-day-29-v2.html)，先读核心讲义、推演机制，再选择 Go 实践。视觉设计依据根目录 [DESIGN.md](DESIGN.md)。旧课程与定时任务保留，确认后再启用 V2。课程正文和代码可离线阅读，外部源码链接需要联网。
 
 | 章节 | 主题 |
 | --- | --- |

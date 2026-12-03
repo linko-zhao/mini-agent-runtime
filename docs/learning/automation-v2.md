@@ -8,11 +8,11 @@
 
 按以下步骤执行，任一步发现核心质量缺陷先修复再继续：
 
-1. 恢复状态：fetch main 核对完整 SHA，读取 AGENTS、schedule、teaching-guide、daily-lesson-standard、knowledge-map、STYLE、page-template、progress-review、前一天与相关先修页面、examples README/CONTRACTS、涉及 examples 源码、exercise manifest/README。核对正式页面与首页的连续日序以及任务保存序号；*-v2.html 预览不计发布。冲突先诊断，不猜测、不覆盖别人改动，不从 learner internal/cmd 判定学习进度或选题。必要时报告状态阻塞。
+1. 恢复状态：fetch main 核对完整 SHA，读取 AGENTS、schedule、teaching-guide、daily-lesson-standard、knowledge-map、根目录 DESIGN.md、page-template、progress-review、前一天与相关先修页面、examples README/CONTRACTS、涉及 examples 源码、exercise manifest/README。核对正式页面与首页的连续日序以及任务保存序号；*-v2.html 预览不计发布。冲突先诊断，不猜测、不覆盖别人改动，不从 learner internal/cmd 判定学习进度或选题。必要时报告状态阻塞。
 2. 围绕当天主题定教学大纲：一个核心工程问题、旧方案、失效约束、推导、机制、取舍、局限、前后联系；选理解验收，记录先修和地图 module ID。默认120分钟建议35/15/15/40/15，按复杂度调整。
 3. 先独立写核心讲义：不从代码和接口开始；用自然中文、具体输入和运行状态解释机制，合理替代方案与适用边界。默认展开，不设字数/段落/图数量；不能用卡片列表代替文章。
 4. 独立重读并用 teaching-guide 的审查清单检查；即使不写代码，也能解释为什么、怎样运行、为何这样设计、故障/新需求怎样分析。补齐不足，之后再生成图和练习。
 5. 图解和实验：复用同一全局 SVG 地图、高亮所学及关联模块；优先用既有 docs/architecture 生命周期画布。对合适的知识做可步进、重置、改决策或故障、观察状态/中间值的本地实验；对每种结果说明原因，标明确认的代码行为、模拟、未来设计。真实工程对照选择最相关成熟项目，实际核对官方源码路径/固定版本/符号，区分事实与分析，不虚构动机。
 6. Go 实践：先学习者设计判断，再固定兼容契约、增量范围与分步任务；复用累计 examples 类型和语义。附件提供可编译 TODO、完整测试/fixture/support、参考、下载/复制；默认折叠。通过 prepare/verify 或同等独立副本验证编译、预期 TODO 红灯、原断言参考绿灯/race、受影响累计回归；若测试执行不可用明确未执行，不虚构。不得写根 internal/cmd 或另建每日 module。每周第七天以知识整合、完整生命周期、正常/多故障、取舍、能力差距、综合题为核心，装配/回归为可选学习路径。
-7. 渲染：遵循 page-template 六个一级章节（课程导读、核心知识讲义、运行机制与交互实验、真实工程设计、Go 工程实践、理解验收与知识关联）。使用 assets/v2 本地共享资源，保持核心默认展开、附件/答案折叠、读者自评、导航、键盘、移动布局、无 CDN。用真实浏览器桌面/390px、离线、链接、复制下载、状态重置、刷新、自评/旧课件兼容验证；执行教学、连贯、架构、实践、页面、迁移审查，记录证据与限制。前一课、前三天、前一周相关回忆题有解释；工程、知识、发布进度分开。
+7. 渲染：遵循 page-template 六个一级章节（课程导读、核心知识讲义、运行机制与交互实验、真实工程设计、Go 工程实践、理解验收与知识关联）。遵循根 DESIGN.md，使用 assets/v2 本地共享资源，保持核心默认展开、附件/答案折叠、读者自评、导航、键盘、移动布局、无 CDN。用真实浏览器桌面/390px、离线、链接、复制下载、状态重置、刷新、自评/旧课件兼容验证；执行教学、连贯、架构、实践、页面、迁移审查，记录证据与限制。前一课、前三天、前一周相关回忆题有解释；工程、知识、发布进度分开。
 8. 发布：正式文件 docs/learning/agent-runtime-day-XX.html（不要写成预览名），更新 root index.html 八周入口、必要知识地图和明确授权的 examples/附件/契约/画布增量。已存在正式页先比较，不能重发或覆盖历史，历史迁移须单独授权。git diff --check、确认 learner 路径与旧资源未变；再次获取 main，保留并发改动，安全提交（不得 force push；冲突重读），提交信息 docs(learning): add day XX agent runtime plan。回读 main SHA、入口及页面。报告主题、链接、实际验证/未验证，勿将学习者状态当成已完成。若写权限或冲突阻塞，提供已生成材料及明确原因，不声称发布。Day56 完成后综合复盘并停止。
