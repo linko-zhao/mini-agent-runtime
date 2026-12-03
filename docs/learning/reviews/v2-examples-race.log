@@ -1,0 +1,19 @@
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/access	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/demo	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/knowledge	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/mcp	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/mcpagent	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/state	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/integration	1.721s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/agent	1.713s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/assembly	1.740s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/contextview	1.695s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/mcp	1.706s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/memory	1.699s
+?   	github.com/linko-zhao/mini-agent-runtime/examples/internal/model	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/model/openai	1.375s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/runstate	1.414s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool	1.343s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/calculator	1.342s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/knowledge	1.341s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/mcptool	1.348s

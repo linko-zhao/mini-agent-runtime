@@ -1,0 +1,87 @@
+go: downloading github.com/stretchr/testify v1.12.1
+go: downloading go.yaml.in/yaml/v3 v3.0.5
+ok  	github.com/linko-zhao/mini-agent-runtime/cmd/access	0.669s
+?   	github.com/linko-zhao/mini-agent-runtime/cmd/demo	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/cmd/knowledge	0.711s
+?   	github.com/linko-zhao/mini-agent-runtime/cmd/mcp	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/cmd/mcpagent	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/access	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/demo	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/knowledge	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/mcp	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/mcpagent	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/state	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/integration	0.564s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/agent	0.546s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/assembly	0.480s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/contextview	0.441s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/mcp	0.458s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/memory	0.445s
+?   	github.com/linko-zhao/mini-agent-runtime/examples/internal/model	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/model/openai	0.470s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/runstate	1.775s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool	1.763s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/calculator	1.915s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/knowledge	1.915s
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/mcptool	1.892s
+ok  	github.com/linko-zhao/mini-agent-runtime/internal/agent	1.745s
+ok  	github.com/linko-zhao/mini-agent-runtime/internal/assembly	1.706s
+--- FAIL: TestDay30WindowSelection (0.00s)
+    --- FAIL: TestDay30WindowSelection/all (0.00s)
+        window_test.go:86: view={View:{Messages:[] HistoryMessages:0} RetainedMessages:0 DroppedMessages:0} err=contextview: invalid complete history
+    --- FAIL: TestDay30WindowSelection/exact_latest (0.00s)
+        window_test.go:86: view={View:{Messages:[] HistoryMessages:0} RetainedMessages:0 DroppedMessages:0} err=contextview: invalid complete history
+    --- FAIL: TestDay30WindowSelection/unused_capacity (0.00s)
+        window_test.go:86: view={View:{Messages:[] HistoryMessages:0} RetainedMessages:0 DroppedMessages:0} err=contextview: invalid complete history
+    --- FAIL: TestDay30WindowSelection/no_instruction (0.00s)
+        window_test.go:86: view={View:{Messages:[] HistoryMessages:0} RetainedMessages:0 DroppedMessages:0} err=contextview: invalid complete history
+    --- FAIL: TestDay30WindowSelection/large_budget (0.00s)
+        window_test.go:86: view={View:{Messages:[] HistoryMessages:0} RetainedMessages:0 DroppedMessages:0} err=contextview: invalid complete history
+    window_test.go:105: noncontiguous selection
+--- FAIL: TestDay30WindowBudgetAndValidation (0.00s)
+    window_test.go:118: budget=1 view={View:{Messages:[] HistoryMessages:0} RetainedMessages:0 DroppedMessages:0} err=contextview: invalid complete history
+--- FAIL: TestDay30WindowOwnership (0.00s)
+    window_test.go:151: contextview: invalid complete history
+--- FAIL: TestDay30WindowGenerate (0.00s)
+    window_test.go:189: generate behavior contextview: invalid complete history
+panic: test timed out after 10m0s
+	running tests:
+		TestDay30WindowCancellation (10m0s)
+
+goroutine 65 [running]:
+testing.(*M).startAlarm.func1()
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/testing/testing.go:2682 +0x2cc
+created by time.goFunc
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/time/sleep.go:215 +0x38
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x140000828c0, {0x104357a60?, 0x2594069004302d44?}, 0x1043d7950)
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/testing/testing.go:2005 +0x378
+testing.runTests.func1(0x140000828c0)
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/testing/testing.go:2477 +0x40
+testing.tRunner(0x140000828c0, 0x140000a0c68)
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/testing/testing.go:1934 +0xc8
+testing.runTests(0x140000a6228, {0x1044d2220, 0xc, 0xc}, {0x140000921e0?, 0x7?, 0x1044d6f00?})
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/testing/testing.go:2475 +0x3bc
+testing.(*M).Run(0x140000a4780)
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/testing/testing.go:2337 +0x530
+main.main()
+	_testmain.go:69 +0x80
+
+goroutine 13 [chan receive]:
+github.com/linko-zhao/mini-agent-runtime/internal/contextview_test.TestDay30WindowCancellation(0x14000219180)
+	<repo>/internal/contextview/window_test.go:268 +0x788
+testing.tRunner(0x14000219180, 0x1043d7950)
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/testing/testing.go:1934 +0xc8
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go@1.25/1.25.14/libexec/src/testing/testing.go:1997 +0x364
+FAIL	github.com/linko-zhao/mini-agent-runtime/internal/contextview	601.708s
+ok  	github.com/linko-zhao/mini-agent-runtime/internal/mcp	1.932s
+?   	github.com/linko-zhao/mini-agent-runtime/internal/model	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/internal/model/openai	3.599s
+ok  	github.com/linko-zhao/mini-agent-runtime/internal/runstate	0.774s
+ok  	github.com/linko-zhao/mini-agent-runtime/internal/tool	0.761s
+?   	github.com/linko-zhao/mini-agent-runtime/internal/tool/calculator	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/internal/tool/knowledge	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/internal/tool/mcptool	0.718s
+FAIL

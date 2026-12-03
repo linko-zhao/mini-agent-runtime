@@ -1,27 +1,10 @@
-# 学习页面固定样式
+# HTML 设计系统 · V2（试点）
 
-所有学习页共用 [assets/learning.css](assets/learning.css)，页面中的样式规则统一维护在这一个文件里。页面内容可以采用各自需要的 HTML 结构；共享样式固定颜色、字号、行高、内容宽度、卡片、代码块、响应式布局和底部导航。
+V1 历史课程和根首页继续引用 `assets/learning.css`，不得更改其规则破坏历史。V2 新页统一引用 `assets/v2/lesson.css`、`assets/v2/lesson.js`，使用 class="lesson-v2" 和 data-version="2"；同目录 page-template.html 提供六章节。V2 资源为普通本地 CSS/JS，禁止 CDN、联网加载字体或框架；从 file:// 和本地 HTTP 都可阅读。同一全局地图使用 `assets/v2/knowledge-map.svg`，按今日模块内嵌同一份 SVG 的快照，在相同 ID 节点上添加 focus/related 类（模板参考；不使用跨文件 SVG use，以兼容离线读取），并提供文字等价说明，关联组件单独标明。不要绘制虚假的调用链。
 
-新建学习页时，从 [page-template.html](page-template.html) 开始，并在 `<head>` 中引用共享样式：
-
-```html
-<link rel="stylesheet" href="assets/learning.css">
-```
-
-不要在学习页中加入内嵌 `<style>` 或重复定义共享规则。需要新的通用视觉组件时，扩展共享样式表；正文只使用已有组件类名。
-
-页面底部使用统一导航类，并按日期填写相邻页面链接。创建 Day N 时，同时把 Day N-1 的“下一项”指向新页面，并把新页面的“下一项”设为 Day N+1，即使该文件尚未创建。不要仅因下一页文件暂不存在就禁用链接；只有整个计划的最后一天才禁用“下一项”。第一天没有上一项时，才将“上一项”换成灰色禁用项，例如：
-
-```html
-<nav class="page-navigation" aria-label="页面导航">
-  <a class="page-nav-button" href="上一项.html">上一项</a>
-  <a class="page-nav-button" href="../../index.html">返回主页</a>
-  <a class="page-nav-button" href="下一项.html">下一项</a>
-</nav>
-```
-
-```html
-<span class="page-nav-button is-disabled" aria-disabled="true">上一项</span>
-```
-
-首页位于仓库根目录，直接引用 `docs/learning/assets/learning.css`；首页本身不显示前后项导航。
+- 桌面：不拥挤的页头，左侧 sticky 章节目录，主栏最大 760px 左右、正文 17px/1.85；段落自然排列，h2/h3 层级、耐读间距。手机单列，目录移到正文前，图可自适应，代码内部滚动不撑破页面。
+- 使用 CSS 变量控制色彩、留白、字号、边框/圆角；低干扰、少色。卡片仅独立案例/操作区；普通段落裸排。图有标题和文字说明，不仅颜色表达语义。
+- 讲义直接在 section 中默认展开。用原生 details/summary 折叠完整代码、验证、答案；按钮/输入拥有可见标签和焦点，实验反馈 aria-live，支持键盘。无需悬停操作。交互一步一状态、可重置，不依赖网络。
+- 共享 JS 提供代码复制（Clipboard 不可用时尝试本地 fallback，失败提示手动复制）、命名空间化的 localStorage 学习自评（不可写时提示）；下载链接指向版本固定 .txt 附件。无 JS 时保留讲义、静态解释、原生折叠和附件链接。
+- 底部上一课/首页/下一课；预览链接到正式相邻日并标记原版，正式发布按原路径。第一/最后一日对应禁用，不把未发布页面称为可读。
+- 浏览器验收桌面及移动端，无正文横溢/文字裁剪，所有目标锚点正确，交互失败有解释，折叠默认关闭、复制内容一致、下载完整、记录刷新保存、离线加载；核对旧资源未变。

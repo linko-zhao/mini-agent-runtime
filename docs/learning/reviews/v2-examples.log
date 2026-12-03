@@ -1,0 +1,19 @@
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/access	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/demo	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/knowledge	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/mcp	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/mcpagent	[no test files]
+?   	github.com/linko-zhao/mini-agent-runtime/examples/cmd/state	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/integration	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/agent	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/assembly	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/contextview	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/mcp	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/memory	(cached)
+?   	github.com/linko-zhao/mini-agent-runtime/examples/internal/model	[no test files]
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/model/openai	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/runstate	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/calculator	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/knowledge	(cached)
+ok  	github.com/linko-zhao/mini-agent-runtime/examples/internal/tool/mcptool	(cached)
