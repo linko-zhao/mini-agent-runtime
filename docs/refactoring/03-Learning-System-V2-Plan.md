@@ -2,7 +2,7 @@
 
 **Project B｜Agent Runtime Architecture Engineering**
 
-版本：Greenfield 课程设计提案 / 2026-12-04  
+版本：Greenfield 课程设计基线 / 2026-12-04（代码及课件均从零重新构建）  
 依赖：Document 02 的 R0–R7 架构演进；正式课件须等待相应真实基线验收。
 
 > 课程不再以“今天把某个接口写出来、测试通过”为目标，而以学习者能从工程问题推导设计、解释完整运行机制、分析故障并迁移知识为核心。Go 代码是验证心智模型的一种实验，不是教材正文的替代品。
@@ -28,7 +28,7 @@ Linko 已有 Go/C++、后端/微服务、分布式系统和常用中间件经验
 
 ## 2. 独立知识体系：由问题和依赖决定，而非旧课件日序
 
-课程定义稳定知识 ID，支持跨课复习及迁移。以下地图来自领域问题与 R0–R7 设计，不复用历史页面章节、模板、卡片、CSS、知识组织或逐篇日序。
+课程定义稳定知识 ID，支持跨课复习及迁移。以下地图来自领域问题与 R0–R7 设计，不复用历史页面章节、模板、卡片、CSS、知识组织、原日序、旧代码实现或旧 API；历史审计不是新课程的设计来源。
 
 ~~~mermaid
 flowchart TD
@@ -73,7 +73,7 @@ flowchart TD
 
 ## 3. 核心学习场景：一个持续演进的 Agent 服务
 
-全课程使用“内部文档助理与发布工作流”作为讲解锚点。不是现有仓库中的业务代码重命名，而是以具体输入输出定义案例；实现时使用现有知识工具的可复用行为。
+全课程使用“内部文档助理与发布工作流”作为讲解锚点。不是现有仓库中的业务代码重命名，而是以具体输入输出定义案例；实现时按新场景独立定义文档领域工具及测试，不复用旧知识工具源码。
 
 场景：用户要求找《Agent 安全规范》，汇总差异；若满足条件，可在人工审核后发布修订摘要。运行要求：
 
@@ -86,7 +86,7 @@ flowchart TD
 
 ## 4. 学习结构：可弹性的 56 个单元，而非必须连续 56 个自然日
 
-保留 56 作为规划的教材规模上限与节奏参考，有利持续学习，但定义为 **56 个唯一 V2-Lxx 单元**，不是旧课时一一映射。按 8 个能力阶段，每阶段 6 个新知识/机制单元 + 1 个整合，既可按日发布，也能按实际复杂度拆分阅读；复盘可跨天。阶段并非必须机械按周，关键是先修和掌握验收。
+以当前提出的 **56 个 V2-Lxx 单元**作为可审查的候选课程路线，而非必须保留的课时数或旧日序映射。正式实施前可依据知识依赖、学习难度及阶段实验调整单元数量与顺序，不受旧 56 天计划约束。按 8 个能力阶段，每阶段 6 个新知识/机制单元 + 1 个整合，既可按日发布，也能按实际复杂度拆分阅读；复盘可跨天。阶段并非必须机械按周，关键是先修和掌握验收。
 
 3 层结构：
 
@@ -94,7 +94,7 @@ flowchart TD
 2. **每天一个工程问题**：明确该问题所属知识 ID、基线、真实可运行事实、下一依赖。避免“一节课一个文件/接口”。
 3. **每阶段整合**：复现累积架构、故障、跨模块设计和口述。代码增量不是强制任务。
 
-迁移不重置进度，见第 9 章。下面的 56 单元是提案；没有创建新的正式课件和编号发布记录，先待用户审查。每单元默认以前单元和所列域为依赖，阶段复盘验收后进入下一阶段；已有掌握证据可替代。每行包含基线、目标、验证/实践和知识联动。
+新课程发布进度从 0 开始，首单元为 L01；历史学习经验通过自评使用而不直接继承课时。见第 9 章。下面的 56 单元是提案；没有创建新的正式课件和编号发布记录，先待用户审查。每单元默认以前单元和所列域为依赖，阶段复盘验收后进入下一阶段；已有掌握证据可替代。每行包含基线、目标、验证/实践和知识联动。
 
 ### Stage 0｜R0 Minimal：从模型调用到受控 Agent
 
@@ -130,7 +130,7 @@ flowchart TD
 | L18 | Caller/CallKey/Attempt/Result；部分工具结果（K3/K5） | 第一个返回，第二个丢失，第三个 blocked |
 | L19 | 并发观察、单写者、快照深拷贝、revision（K5） | 改快照/传迟到结果，证明权威 state 不变 |
 | L20 | 终态与错误/未知状态的传播（K3/K5） | cancelled≠rollback，unknown hold，失败分类 |
-| L21 | R2 综合：State-driven vs graph/imperative（K1–K5） | 把旧循环手工推导成 transitions；画异常流程 |
+| L21 | R2 综合：State-driven vs graph/imperative（K1–K5） | 把 R1 的新同步循环手工推导成 transitions；画异常流程 |
 
 ### Stage 3｜R3 Interruptible：人工决策与控制
 
@@ -305,9 +305,9 @@ flowchart TD
 
 1. **阅读与预测**：读固定 SHA 的 1–2 个符号，在运行测试前预测输出；画实际调用链。
 2. **局部验证**：提供边界任务、编译 skeleton/fixture、显式测试和参考，仅修改受控 exercise 副本；红灯必须来自待实现逻辑而非编译错误，参考绿灯+race/回归。
-3. **架构演进**：在阶段末由用户自行实现或选择设计，使用完整 Demo 与跨模块故障验证。Reference 基线的更新独立于 learner root。
+3. **架构演进**：在阶段末由用户自行实现或选择设计，使用完整 Demo 与跨模块故障验证。Reference 基线的更新独立于学习者的个人分支或工作区。
 
-附件（未来）：unit manifest 包含基线 SHA、契约版本、需要源文件、验证命令、expected failure class，不把旧附件复制到新课程基础。通过临时隔离工作树或可重复脚本映射目录；禁止修改 learner internal/cmd。无需每个单元独立 go.mod。旧附件仍保存。
+附件（未来）：unit manifest 包含基线 SHA、契约版本、需要源文件、验证命令、expected failure class，不把旧附件复制到新课程基础。通过从已验收阶段 SHA 建立独立练习工作树、个人分支或可复现隔离脚本完成；禁止自动化修改学习者私有代码。main 只承载一套标准 Go Runtime，按阶段演进，不为每日另建模块或恢复旧 examples。旧附件只在归档中保存。
 
 ## 8. 理解验收与间隔复习
 
@@ -329,31 +329,21 @@ flowchart TD
 
 - **Publication:** unit ID / approved content version / source SHA / evidence status；只依据仓库新课程 manifest。
 - **Mastery:** knowledge ID / rubric / evidence / last review / next review；由学习者实际表现更新。
-- **Implementation:** learner 独立进度/验证（可未做、局部、完成）；不阻塞课程发布。
+- **Implementation:** 学习者个人工作区内的独立进度/验证（可未做、局部、完成）；不阻塞课程发布。
 
 复盘例：给一个带 tool result 的 transcript，要求讲为何不能把部分结果回填下一轮；把 Caller/Driver/State/Executor/Memory 画出来；再问 checkpoint 已保存但外部写 timeout 如何处理。若学习者只答“重新执行”，判定 K7 尚未掌握，回到 X06。
 
-## 9. 历史成果迁移：保存 Day34，不重新从 L01 开始
+## 9. 从零开始的发布、学习和实践进度
 
-审计确认旧轨发布至 Day34；这是发布事实，不代表所有已掌握或 learner 编码完成。历史知识覆盖仅依据实际源码和进度索引，不用旧课件编排做 design input。
+新课程与历史 Day01–34 不做迁移对应，不承接旧编号、发布日历或代码实现。历史课程及学习者/参考代码均已归档；其完成情况只作为个人知识经历，不算作新课已发布或新 Runtime 已实现。
 
-| 已发布范围 | 已有知识/练习成果候选 | 新 ID 覆盖 | 可能需要补齐的迁移差距 |
-|---|---|---|---|
-| Day01–07 | LLM/Model、同步 loop、事件、预算 | K0–K2 / L01–07 | finish reason、模型控制与真实用量 |
-| Day08–14 | registry/tools、policy、auth、MCP | K3/K4 / L08–14 | unified executor、typed Unknown、真正 tool attempt |
-| Day15–21 | 观察快照、纯 state、checkpoint/CAS/replay plan | K5/K7 / L15–21, L29–34 | 合并权威状态、真实 restore/claim/receipt |
-| Day22–28 | pause、decision、codec、resolve、outcome inspection | K6/K7 / L22–35 | 新 ctx、真实存储恢复与 stale authorization |
-| Day29–34 | context/history/window/summary/memory/conditional update | K8/K9 / L36–42 | 统一 runtime 主调用、真实预算、generation |
+- **发布起点**：新版本尚无任何正式课件，manifest 未来初始化为未发布，第一正式单元 L01；候选 56 单元也可在课程审查后再调整。
+- **实现起点**：历史 main 清理后没有 Go 文件、模块、参考工程和个人练习。R0 从新的最小模块/协议/Driver、脚本模型及测试实现开始，每个阶段建立可重复的 SHA/tag。
+- **学习起点**：先学习 L01 对新 Runtime 的整体心智模型、源码规范与验证方式；已有背景可以减少重复阅读深度，但不能仅因旧 Day34 跳过新知识依赖和正式发布顺序。
+- 在新课程入口可提供一次**非计分的入门诊断**：模型/工具边界、状态/副作用、Context/Memory 三组问题。它只决定讲解深度与个人复习分支，不生成旧→新课号映射，不把旧实现复制回新仓库。
+- 实践应重新设计新问题并在独立个人分支/worktree 完成；不会自动导入历史代码。个人掌握、代码完成与发布状态分别记录，新课发布节奏不因旧任务 COUNT 或自然日推移而跳过单元。
 
-迁移方案：
-
-1. 保留所有原链接、历史正式 Day01–34 和练习，不修改旧索引；历史状态“冻结于 Day34、下一历史档为 35（不继续旧轨）”。
-2. Project A R5 通过后，发布独立的 **Bridge** 导入课（不算 V2-Lxx 的正式新增知识），用新 Driver 的全链路图、结构变化和概念迁移表。用户先确认迁移位置；不要求复刷前 34 篇。
-3. 三个诊断任务：B1 从 request 到模型/工具/状态；B2 approve + crash + unknown effect；B3 context budget + source memory。每题用 rubric 标记知识 ID 0–4。依据能力确定补学 ID。
-4. 建议起点：若已有知识得分≥3，重点补 L15–20（新状态模型）、L29–35（可靠恢复）与 L36–42（Context/Memory 接线）；若全部验收，通过 L42 综合后进入 L43（需 R6 基线）。不能把这个建议当已验收，不自动跳过。
-5. 对原已完成代码保留旧 commit/历史引用，新习题明确差异；learner 可选择迁移自己代码，不自动改。记录迁移 mapping(version, legacy topics, V2 knowledge ID, actual mastery result)。自动化从明确的下一新 unit 或教材未发布 ID 开始，而不是按暂停自然日数扣掉课时。
-
-教材发布优先级可先制作桥接与当前缺口附近单元（例如 L31/L36），再补 L01–14 教材；教材逻辑依赖要完整，可发布必要前置；新课程全量 56 个单元不意味着学习者必须全部重学。
+两份历史备份：完整旧课件与代码在 archive/legacy-course-day34-2026-12-04；第一次清理后（仍保留两套代码与原规划）的状态在 archive/pre-greenfield-reset-2026-12-04。新课程的不变量、教学单元与工程验证全部从新需求独立推导。
 
 ## 10. 新课程实施路线（待 Project A）
 
@@ -363,33 +353,33 @@ flowchart TD
 docs/course-v2/
   index.html                 # 未来创建，新课程独立入口
   KNOWLEDGE-MAP.md           # 稳定 ID、依赖、学习目标、stage
-  CURRICULUM.md              # L01-L56 + bridge
+  CURRICULUM.md              # new unit IDs; proposed L01-L56
   TEACHING-GUIDE.md           # 叙事/证据/单元类型/验收
   DESIGN.md                   # 新阅读器与实验台 token/布局/可达性
   units/                      # v2-l01.html ... v2-l56.html
   labs/                       # offline experiment assets/fixtures
   exercises/                  # isolated practice and manifests
   sources/                    # stage/SHA/symbol/reference evidence
-  migration/                  # legacy Day34 freeze, mapping, bridge diagnostics
+  onboarding/                 # fresh learning orientation and diagnostics
   manifests/units.json        # publication + capabilities + verification
   reviews/                    # actual test / teaching acceptance records
   automation.md               # future prompt after approved samples
 ~~~
 
-旧 docs/learning 不改、不复用模板/资源；新入口初期独立，用户认可后单独批准新增首页入口（不改旧页面）。所有 new design 草案以上述新需求推导，而不是继承历史样板。
+历史 docs/learning 仅存在于归档；新入口初期独立，用户认可后单独批准建立首页入口。所有 new design 草案以上述新需求推导，而不是继承历史样板。
 
 | 阶段 | 交付/依赖 | 验收 |
 |---|---|---|
-| B0 | A 设计批准后锁定知识 ID、R0–R7 mapping、Bridge 概念，细化单元 goals | 依赖 DAG 可解析，无矛盾，无旧课件作为设计依据 |
+| B0 | A 设计批准后锁定知识 ID、R0–R7 mapping 与新单元顺序，细化单元 goals | 依赖 DAG 可解析，无矛盾，无旧课件作为设计依据 |
 | B1 | R0–R5 passed；新写 TEACHING-GUIDE、DESIGN 和内容 manifest/schema | 连续阅读主线、独立证据标签、无固定模板强绑 |
 | B2 | 三个样板：概念/机制（L16）、故障（L31）、数据/context（L36 或 L39），全新设计 | 学习者可以复述原理/机制；同场景 Go 与实验一致；桌面/移动/离线 |
-| B3 | 用户样板确认；完成 Bridge 及诊断迁移，确认下一单元 | 未重置已完成学习；三种进度独立；明确 next ID |
-| B4 | 生成剩余单元，优先依赖和迁移差距；R6+R7 实现作为对应内容 gate | 实际 SHA/contract + teaching checklist + integration evidence |
+| B3 | 用户样板确认；完成入门诊断、建立空发布 manifest | 新正式单元从 L01 开始，三种进度独立 |
+| B4 | 按知识依赖，从 L01 顺序生成新单元；R6+R7 实现作为对应内容 gate | 实际 SHA/contract + teaching checklist + integration evidence |
 | B5 | 新任务提示词审核；重启前预演一次 manual release，复核防重防漏 | A/B gate 同时达标，学习者确认，才可独立恢复 automation |
 
 ## 11. 内容生产与质量门禁（未来任务设计，不修改现任务）
 
-每次发布严格读新 ARCHITECTURE、CONTRACTS、EVOLUTION、ADR、KNOWLEDGE-MAP、CURRICULUM、TEACHING-GUIDE、DESIGN、新 manifest、对应 stage 源码/测试、真实框架固定版本/文档。旧 HTML/模板/设计规范禁止作事实或风格依据。输入一旦有冲突（例如目标设计与当前实现差异），标明 planned 与 implemented，缺阶段验收时暂停生成实际教学。
+每次发布严格读新 ARCHITECTURE、CONTRACTS、EVOLUTION、ADR、KNOWLEDGE-MAP、CURRICULUM、TEACHING-GUIDE、DESIGN、新 manifest、对应 stage 源码/测试、真实框架固定版本/文档。旧代码、HTML、模板和旧课程教学规范禁止作为事实、API 或教材结构依据；根 DESIGN.md 仅保留中性视觉规范，新课程样板独立验收。输入一旦有冲突（例如目标设计与当前实现差异），标明 planned 与 implemented，缺阶段验收时暂停生成实际教学。
 
 生产流水线：同步 latest main → 确认新 manifest next ID 与已验收 source SHA → 选择单元的核心工程问题、关键先修及实验证据 → 先写自然讲义（确保读者不读代码也理解） → 独立核对解释和框架事实/版本 → 实验由真实 fixture 生成/验证、必要时写 Go 实践 → 新设计渲染 → 内容与架构审查/静态与真实浏览器离线和移动测试 → 更新新索引与单一发布记录 → 安全提交并回读。不得并行生成不同核心 Runtime，日更不是实现架构改动的授权。
 

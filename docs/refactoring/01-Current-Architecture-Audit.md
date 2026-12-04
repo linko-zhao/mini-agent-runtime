@@ -1,5 +1,7 @@
 # 01 · Current Architecture Audit
 
+> **历史审计说明（Greenfield 决策后）**：以下原文记录旧 Day34 工程的实际事实与风险。main 已移除所有旧 Go 代码、模块及课件；原实现与审计时点保存在归档分支。本文不作为新 Runtime 的接口、实现、测试或课程设计依据；现行方案见 [02 新架构](02-Runtime-Architecture-V2-Plan.md)、[03 新课程](03-Learning-System-V2-Plan.md)、[04 从零实施路线](04-Refactoring-Roadmap.md)。
+
 **Mini Agent Runtime｜当前架构审计**
 
 审计日期：2026-12-04（北京时间）｜状态：已完成只读源码审计，待设计审查  
