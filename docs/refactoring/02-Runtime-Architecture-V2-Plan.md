@@ -2,7 +2,11 @@
 
 **Project A｜统一、可恢复、可渐进演进的 Go Agent Runtime**
 
-版本：Greenfield 设计基线 / 2026-12-04｜Document 01 是历史审计证据，不是新实现依据。main 已清除旧代码与模块配置；所有接口、目录、图、测试均为目标设计，不是实际实现。
+版本：Greenfield 设计收敛 / 2026-12-04｜Document 01 是历史审计证据，不是新实现依据。main 已清除旧代码与模块配置；所有接口、目录、图、测试均为目标设计，不是实际实现。
+
+## 0. 本文的规范边界
+
+本文描述 **目标架构与跨阶段不变量**，不是一次性交付的 Go 接口规范。第 3–7 章的图、类型和契约均为成熟阶段的候选设计；字段、命名、Phase、Store、ContextEngine 等不得直接作为 R0 实施要求。每个阶段启动前批准独立 stage spec；当前唯一详细规格是 [R0](../architecture/stages/R0.md)。决策状态见 [ADR 索引](../architecture/adr/README.md)，实施顺序与门禁见 [04 Roadmap](04-Refactoring-Roadmap.md)。目标设计与阶段事实冲突时记 Gap，不能宣称未实现能力已存在。
 
 ## 1. 设计目标和非目标
 
@@ -12,9 +16,9 @@
 
 ### 1.1 核心不变量
 
-1. 同一个 Run 只有一个权威 RunState；任何视图、checkpoint payload、事件、memory 或数据库记录都不是第二个在线状态。
+1. 同一个 Run 只有一份权威运行事实；R0/R1 由 Driver 私有局部历史及计数承载，R2 才物化为显式 RunState。任何视图、checkpoint payload、事件、memory 或数据库记录都不是第二个在线状态。
 2. 只有 Driver 能提交控制状态。模型、工具、scheduler、用户审批返回结果/命令；不能直接改 RunState。
-3. 业务副作用在 state transition 之外发生；外部 I/O 不持有状态锁，提交时验证 revision/owner/attempt。
+3. 外部 I/O 与控制事实的接纳分开；R0 同步调用后校验再接纳，R2+ reducer 不做 I/O，具备 revision/owner/attempt 的阶段才检查相应凭据。
 4. 每次主模型决策只有一个 Generate 入口；Context 只提供输入视图，Summary 的辅助模型调用单独标识、计费和审计。
 5. 工具定义可见 ≠ 授权 ≠ 审批 ≠ 实际执行结果。Default deny；审批不替代认证授权。
 6. 丢失结果时绝不虚构成功、失败或未执行。可重放的前提是证据和有效执行权，不承诺任意系统 exactly-once。
@@ -31,7 +35,7 @@
 | OpenAI Agents SDK | [run_state.py](https://github.com/openai/openai-agents-python/blob/050b5b2a93da8cd3f320cc9c9fc6fc2eceae42a0/src/agents/run_state.py#L854) RunState 保存可暂停运行快照，approve/reject、to_json/from_json；[HITL 指南](https://openai.github.io/openai-agents-python/human_in_the_loop/) 将 interruptions 暴露给 host 再 resume | 采用明确可序列化的暂停状态和外部控制命令。SDK 的序列化能力不等同于数据库提交、更不证明外部操作未重复；我们额外定义持久化/执行权 |
 | LangGraph | [types.py#L976-L1002](https://github.com/langchain-ai/langgraph/blob/6ebd394d4281792d71f4beee720aeb6ef206a9a1/libs/langgraph/langgraph/types.py#L976-L1002) interrupt 借 resumable exception，Command 提供恢复值；恢复可能从节点开始重新执行。 [Graph 设计官方指南](https://docs.langchain.com/oss/javascript/langgraph/thinking-in-langgraph) 使用 checkpointer + thread_id | 学习稳定边界和恢复重执行语义，不假设代码栈能自动恢复；不复用 interrupt 内任意代码重跑机制，使用显式 Next/Outcome 与保守恢复 |
 | Temporal | [Go SDK workflow.go](https://github.com/temporalio/sdk-go/blob/0f88bdffaa005297218fe6f8272fcc9d3722b554/workflow/workflow.go#L300) ExecuteActivity 返回 Future；[GetVersion](https://github.com/temporalio/sdk-go/blob/0f88bdffaa005297218fe6f8272fcc9d3722b554/workflow/workflow.go#L643) 处理工作流版本演进。[Workflow determinism](https://docs.temporal.io/workflow-definition)、[Activities](https://docs.temporal.io/activities) 将非确定性外部交互置于 activity 并强调幂等 | 采用纯状态转换、记录结果与重试隔离、schema/config 版本。暂不实现完整事件历史回放/Worker/Temporal server；V2 可接持久化 store 而不是副作用自动重放 |
-| MCP Go SDK | [protocol.go#L291-L377](https://github.com/modelcontextprotocol/go-sdk/blob/723d70e80d811b5fc528ab7f9b2cf125f5bf62f9/mcp/protocol.go#L291-L377) 区分 CallToolParams 和 CallToolResult、IsError 字段；[2025-06-18 tools 规范](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) 为现 examples 固定协议版本；[SDK 错误文档](https://ts.sdk.modelcontextprotocol.io/v2/servers/errors) 区分 tool/protocol error | MCP 属 Adapter，不承担 Runtime 调度、授权或审批。保留教学协议子集，真实 transport 后续通过官方 SDK 接入；协议版本不同不自动兼容 |
+| MCP Go SDK | [protocol.go#L291-L377](https://github.com/modelcontextprotocol/go-sdk/blob/723d70e80d811b5fc528ab7f9b2cf125f5bf62f9/mcp/protocol.go#L291-L377) 区分 CallToolParams 和 CallToolResult、IsError 字段；[2025-06-18 tools 规范](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) 作为候选研究协议版本（R1 再确认）；[SDK 错误文档](https://ts.sdk.modelcontextprotocol.io/v2/servers/errors) 区分 tool/protocol error | MCP 属 Adapter，不承担 Runtime 调度、授权或审批。保留教学协议子集，真实 transport 后续通过官方 SDK 接入；协议版本不同不自动兼容 |
 
 决策：同一框架可能载有多种架构模式，不从外部项目推断其作者动机。源码核对的只是上述机制；本项目选择下述最小可行形态。
 
@@ -39,13 +43,13 @@
 
 | 方案 | 优点 | 局限 | 选择 |
 |---|---|---|---|
-| 同步 imperative loop + 钩子 | 入门清晰、低成本、局部 IO 直观 | 暂停/跨进程无法基于调用栈恢复，钩子越来越多，权威状态容易分离 | R0/R1 的教学阶段保留；主线过渡到 state-driven |
+| 同步 imperative loop + 钩子 | 入门清晰、低成本、局部 IO 直观 | 暂停/跨进程无法基于调用栈恢复，钩子越来越多，权威状态容易分离 | R0/R1 的实际实现；R2 原位演进到 state-driven |
 | 显式状态驱动 Driver | reducer 可测试，阶段可持久化，step/decision/结果可解释，适合单请求串行演进 | 状态事件设计/持久化复杂度；需要区分程序控制与外部事实 | **选定**，纯函数 + 同步 driver，持久化按需 |
 | 通用事件驱动图/持久工作流 | 动态拓扑、高并发、异步编排/恢复更自然 | graph/runtime、事件路由、幂等、版本化复杂；过早妨碍教学 | 后续上层/对照，不成为当前必要依赖 |
 
 不把 reducer 当新的第二个 loop：Driver 读取 Phase，执行下一种明确的动作，再 commit event；reducer 从不调度，也不派发 I/O。同步调用可以从 R0 演化为这个 Driver，而不是永久并列。
 
-## 3. 系统上下文与模块职责
+## 3. 目标系统上下文与模块职责（非 R0 拓扑）
 
 ~~~mermaid
 flowchart LR
@@ -99,7 +103,7 @@ flowchart TD
 | memory | 业务长期数据及代际版本 | select/retrieve/summarize/update | 权威 RunState、把摘要当命令 |
 | observe | 尽力而为观察事件 | trace、metrics、redacted snapshot | 控制状态、保证业务副作用 |
 
-## 4. 核心契约（Go 草案）
+## 4. 成熟阶段核心契约（候选 Go 草案，不冻结早期实现）
 
 所有类型均为方案。命名可在 ADR 评审校正，不以代码片段替代实现。由新课程工程场景独立定义 model.Message、model.ToolCall 和 tool.Spec 等中立协议；组织共享复制和校验函数，禁止长期并行消息协议。历史模型不构成兼容契约。
 
@@ -321,7 +325,7 @@ flowchart TD
   Re --> T
 ~~~
 
-Interrupt 内保存 runID、requestID、revision、proposal digest、tool scope、policy/config version、expected action、可选 expiry。Decision 是来自已验证 actor 的命令，首次合法 decision CAS 持久保存；重复同 ID 可幂等读取，冲突拒绝。审批默认按整批，R4 后才考虑 per-call。当前决策采用拒绝则终态失败（当前设计候选）；未来可 ADR 选择可继续的拒绝结果，但不能悄悄更改行为。
+Interrupt 内保存 runID、requestID、revision、proposal digest、tool scope、policy/config version、expected action、可选 expiry。Decision 是来自已验证 actor 的命令，首次合法 decision CAS 持久保存；重复同 ID 可幂等读取，冲突拒绝。审批默认按整批，R4 后才考虑 per-call。候选决策采用拒绝则终态失败；未来可 ADR 选择可继续的拒绝结果，但不能悄悄更改行为。
 
 ### 6.2 持久化、恢复执行权及核验
 
@@ -349,9 +353,9 @@ sequenceDiagram
   D->>S: Release
 ~~~
 
-恢复必须区分四种事：快照（序列化）、可靠保存（durability ACK）、获得执行权（claim+fencing）、业务执行事实（外部 receipt 或去重）。CAS 版本只能阻止同一记录被旧写更新，不阻止旧 worker 已经打出的外部请求。claim 过期后旧 owner 可能仍运行；提交按 epoch 拒绝旧 worker；外部系统若不支持 fencing/idempotency，启动新 worker 先 hold/核验未知事实，不自动 invoke。先单进程本地持久化 + 重启验收；多 worker lease/renewal/失效的跨进程竞争作为 R6 阶段。不能以进程内 mutex 或 gob roundtrip 宣称 durable recovery。
+恢复必须区分四种事：快照（序列化）、可靠保存（durability ACK）、获得执行权（claim+fencing）、业务执行事实（外部 receipt 或去重）。CAS 版本只能阻止同一记录被旧写更新，不阻止旧 worker 已经打出的外部请求。claim 过期后旧 owner 可能仍运行；提交按 epoch 拒绝旧 worker；外部系统若不支持 fencing/idempotency，启动新 worker 先 hold/核验未知事实，不自动 invoke。R4a 先持久化稳定状态与重启；R4b 再记录外部 intent/receipt 与恢复核验（强制单进程单活、真实 kill 并确认旧进程退出后才恢复；不允许竞争接管）；R4c 验证单活接管、旧 owner 提交拒绝，以及无法证明旧 owner 已停时 hold。R6 才引入实际并行 worker lease/renewal/跨进程竞争。不能以进程内 mutex 或 gob roundtrip 宣称 durable recovery。
 
-持久化策略：R4 引入事务性的快照 + per-call attempt ledger（不是完整 event sourcing）。稳定边界保存+执行前意图；状态/ledger 合同 atomically committed；对两个提交之间的 crash 做 fault injection。Checkpoint 可定义 Ready/WaitingApproval/Terminal 与 active intent；active state 只能用于恢复核验，非自由恢复入口。schema version 与 config revision 在 migration ADR 中处理，未知版本不反序列化执行。
+持久化候选策略：R4a–R4c 逐步引入事务性的快照 + per-call attempt ledger（不是完整 event sourcing）。稳定边界保存+执行前意图；状态/ledger 合同 atomically committed；对两个提交之间的 crash 做 fault injection。Checkpoint 可定义 Ready/WaitingApproval/Terminal 与 active intent；active state 只能用于恢复核验，非自由恢复入口。schema version 与 config revision 在 migration ADR 中处理，未知版本不反序列化执行。
 
 | crash 点 | 已保存事实 | 合法恢复 |
 |---|---|---|
@@ -389,147 +393,39 @@ flowchart TD
 
 这里最重要的是短期上下文与长期记忆的事实边界。历史包含经过校验的对话协议；压缩摘要、MCP content、memory、retrieved documents 都是输入数据而不是系统指令。消息协议完整性规则：原始用户轮次优先，保留最新完整轮次与所有已接纳 assistant-call/tool-result groups；未完成的 pending 总是留在 state，不能发送给模型。Context Engine 在需要前置 summary I/O 之前先做不会改变的硬预算检查；选择后再统计 system、工具 schema、背景标识、输入与预留输出，总预算超限则 explicit fail。不能把 maxMessages 或 bytes 宣称为 token。
 
-策略组合固定顺序（不搞通用插件链）：读取可信 system / policy → validate source → select full turns → 必要时 summarize 被移除旧前缀 → select memory（去重、绑定 scope/来源/有效期，按余量裁剪可选 memory）→ 校验/计量最终 view → 主 Generate。Memory miss 是无记录；错误不能等同 miss，可按 ADR 选择可选 memory fail-open 但必须显式标记，默认失败不调用模型。重复构建可能重复摘要调用，R5 cache keyed by transcript revision+policy+model 可选；不将缓存当权威。
+策略组合固定顺序（不搞通用插件链）：读取可信 system / policy → validate source → select full turns → 必要时 summarize 被移除旧前缀 → select memory（去重、绑定 scope/来源/有效期，按余量裁剪可选 memory）→ 校验/计量最终 view → 主 Generate。Memory miss 是无记录；错误不能等同 miss，可按 ADR 选择可选 memory fail-open 但必须显式标记，默认失败不调用模型。重复构建可能重复摘要调用，R5a cache keyed by transcript revision+policy+model 可选；不将缓存当权威。
 
-Memory store 以租户/会话 scope + entry identity 管理，来源使用 transcript revision/range/digest、可信宿主 ACL、版本/TTL。简单存储在 R5 迁入，更新触发：只从 committed history 生成候选，保存/替换/失效用 store generation CAS，来源 revision 不充当存储 CAS token，普通 Put 需要策略约束。摘要内容不可自动成为永久用户事实；模型不能自行授予 scope，敏感字段需过滤。Memory 更新失败通过维护报告/metric，不篡改 Run 完成结果，重做按维护 operation ID 去重。
+Memory store 以租户/会话 scope + entry identity 管理，来源使用 transcript revision/range/digest、可信宿主 ACL、版本/TTL。简单存储在 R5b 引入，更新触发：只从 committed history 生成候选，保存/替换/失效用 store generation CAS，来源 revision 不充当存储 CAS token，普通 Put 需要策略约束。摘要内容不可自动成为永久用户事实；模型不能自行授予 scope，敏感字段需过滤。Memory 更新失败通过维护报告/metric，不篡改 Run 完成结果，重做按维护 operation ID 去重。
 
-## 8. 建议目录与依赖规则
+## 8. 阶段架构与能力依赖
 
-以下是未来的**单一标准 Runtime 仓库结构**，不是现在的文件树；待 R0 实施时才新建根 go.mod 和必要包。目录随能力演进，不为未来能力预建空包。
+阶段编号稳定，内部里程碑是各自可验证的演进增量，不是固定课程周。每个阶段从上一验收 SHA 演进同一 Runtime，只有实际需要才引入包、字段和依赖；不保留并列实现。
 
-~~~text
-mini-agent-runtime/
-  cmd/
-    runtime/main.go         # canonical offline runtime entry (R0 onward)
-    protocol/main.go        # optional thin MCP experiment (R1+)
-  internal/
-    runtime/                # one Driver, configuration, orchestration
-    runstate/               # State, event, reducer, invariants (R2+)
-    model/                  # neutral message protocol, model request/response
-      openai/               # provider adapter (R1 as needed)
-    tool/                   # registry, executor, authorization, typed outcome
-      calculator/
-      knowledge/
-      mcptool/              # protocol translation
-    mcp/                    # protocol, session and transport
-    lifecycle/              # storage, recovery, checkpoint (R3/R4)
-      memory/               # process-local RunStore (NOT long-term memory)
-      durable/              # R4, after ADR and actual restart gate
-    contextview/            # input pipeline (R5)
-    memory/                 # long-term data / source / generation (R5)
-    observe/                # events, tracing and metrics as stages require
-    host/                   # one composition root
-    testkit/                # newly authored scripted model, fake peer, faults
-  integration/              # newly authored end-to-end/fault/restart tests
-  docs/
-    architecture/           # future actual architecture, contracts, evolution, ADR
-    course-v2/              # future independent lessons and experiments
-    refactoring/            # design proposals and historical audit
-  go.mod                    # only at R0; fresh module/dependency decisions
-~~~
-
-~~~mermaid
-flowchart TD
-  CMD["cmd / integration"] --> Host
-  Host["host"] --> R["runtime"]
-  Host --> Adapters["provider & business adapters"]
-  R --> State["runstate"]
-  R --> Tool["tool"]
-  R --> Context["contextview"]
-  R --> Life["lifecycle"]
-  R --> Obs["observe"]
-  R --> Model["model"]
-  State --> Model
-  Tool --> Model
-  Context --> Model
-  Context --> Mem["memory"]
-  Life --> State
-  Obs --> State
-  Adapters --> Tool
-  Adapters --> Model
-  Adapters --> MCP["mcp"]
-  Store["lifecycle/memory or durable"] --> Life
-~~~
-
-只允许 runtime 依赖下层组件，反向不允许；lifecycle 依赖 state, state 不依赖 lifecycle；memory 不反向 import contextview；来源与 summary 通过明确数据契约传递。MCP 测试对端从零编写在 testkit（允许依赖 tool），协议 mcp 不 import tool。Tool Executor 依赖 ToolCall/Spec 中立协议，不 import runtime。UI/trace 只投影信息。Provider wire DTO 收敛；共享 model clone/validate 但不把所有业务逻辑搬入 model。
-
-### 8.1 从零构建原则与分阶段职责
-
-不存在旧实现迁移任务，也不将历史 Package 与函数名映射为必须复用的目标。每个新模块由能力阶段中的真实问题驱动。
-
-| 新职责 | 首次出现 | 独立设计与验证 |
+| 基线 | 新的工程约束 / 最小能力 | 验收边界与下一问题 |
 |---|---|---|
-| Model 与消息协议、Driver | R0 | 新定义 Request/Response、脚本模型、结束条件及预算；无 ToolBinder 或旧 Agent facade |
-| Registry、Executor、授权、MCP | R1 | 批预检零效果、typed outcome、模型 CallID 与协议 ID 分离；新 fixtures |
-| Canonical State / reducer / attempt ledger | R2 | 由最小 Driver 自然演进；一个 writer、可验证的 transition、部分结果 |
-| Interrupt / Approval | R3 | 将等待和决策纳入同一 State，resume 重新核权；无独立 Gate 宿主 |
-| Durable RunStore / Recovery | R4 | 事务状态、intent、receipt、claim、真实重启与 unknown hold；独立设计，不迁移旧 snapshot |
-| Context engine / Memory | R5 | 一处 Build、独立主模型调用、预算与来源/租户边界；不复用旧 Generate wrappers |
-| 观察、并发、部署与评估 | R6/R7 | 有具体工程需求、已验收前置能力时才增加 |
+| R0 Minimal | 一个同步 Driver、中立角色/调用 ID 协议、确定性 Model、一个固定只读本地文档读取 Tool、有限调用预算 | user→model→tool→model→final，可直接回答，非法提案零工具调用；无 Registry/MCP、显式状态或恢复 |
+| R1 Tool-capable | R1a 多能力发现、Registry/Executor、全批预检、授权、结果分类；R1b MCP 与真实 Model adapter 按需 | 本地/远端同一入口，完整有序组、拒绝零效果；未知远端结果停止，不伪造回填；尚无可恢复 ledger |
+| R2 State-driven | R2a 物化 RunState/纯 reducer/单 writer；R2b per-call attempt、部分结果、不确定性与观察投影 | 同一 Driver，非法转移无变化，已知/未知/未开始分离，无持久化 |
+| R3 Interruptible | pause/approval/resume，内存状态存取、决策绑定与权限重新检查 | 等待释放执行资源；重复、撤销、拒绝/取消；进程丢失无法恢复 |
+| R4a Durable state | 本地事务存储、schema、revision、ACK，稳定边界真实重启 | 不执行不确定外部写；恢复稳定状态、损坏/不兼容拒绝 |
+| R4b Effect recovery | 强制单活的持久 intent/receipt/ledger、核验与 replay plan、partial batch | 确认旧进程退出的 kill/restart 多 crash window、已知结果复用、未知 hold、失败事实不等于未执行 |
+| R4c Ownership | 可信单活接管、claim/CAS/epoch 与 stale commit；旧 owner 不确定时阻止新派发 | 新旧执行权/外部 fencing 区别；不假称多 worker 已实现。R4a/b/c 全通过才 R4 完整 |
+| R5a Context | owned ModelInputView、完整 turn/组、输入预算、可选摘要 | 与历史分离、超限零主模型、来源标识、辅助 I/O 独立 |
+| R5b Memory | 独立长期数据、scope/source/TTL、维护及 generation | 污染/失效/跨租户拒绝，维护失败不反转完成；R5a/b 全通过才 R5 完整 |
+| R6 concurrent/observable | bounded queue、worker lease/renewal/fencing、并行工具和稳定归并、trace/metrics | 多 run/背压/失效/隔离，低基数指标；按需求细化里程碑 |
+| R7 production-oriented | 评价、可靠性、部署与综合安全验证 | fixture 评估、故障/版本回退演练、SLO/威胁模型；不承诺企业级平台 |
 
-**标准实现与个人实践分离：** main 只承载一套 canonical Go Runtime；学习者可从固定阶段 tag 创建自己的分支、fork 或独立 worktree 进行实现。新课程提供独立隔离练习包，不把 learner 私有代码、多个完整 Runtime 或每日模块放回 main。AI 日更和工程自动化不得操作个人实践分支；确需共享练习模板时使用带来源的 fixture、测试与约束，而不是提交第二套 Runtime。
+安全不是 R7 才引入：R0 固定 allowlist/严格参数/无凭据，R1 权限与协议不可信，R2 不确定事实与状态隔离，R3 再授权，R4 副作用与执行权，R5 provenance/tenant，R6 资源隔离与敏感观测，R7 综合威胁模型及回归。后阶段基线均要求前阶段回归通过。
 
-归档中的旧代码仅供历史回顾，禁止直接拷贝、恢复兼容层、Cherry-pick 原实现或从旧课件生成新 API。新测试由需求和失败场景推导，不照搬旧测试断言以锁定历史行为。确有必要借鉴旧机制，先以独立 ADR 说明通用问题与新选择，不能把旧代码作为实现起点。
+### 8.1 包与实现边界
 
-## 9. 渐进式架构演进（课程共用标识）
+R0 仅按照 [R0 spec](../architecture/stages/R0.md) 建根 module、入口、必要 model/runtime/local tool 与测试；不先建未来目录。目标职责图（第 3 章）不是文件树。演进时 runtime 调用下层组件，reducer 无 IO，lifecycle 不驱动 runtime，memory 不 import contextview，provider wire DTO 不渗透中立协议；Host 组合依赖，UI/trace 只观察。早期调用链不需要独立 host 包、通用 tool 接口或 adapter 工厂。
 
-以下 R0–R7 是**能力基线而非同时存在的目录/运行实例**；R0/R1 由同一新核心逐步实现/复现，不要求主分支长期保存早期版本。
+单一 canonical Runtime 由 main 持续演进；阶段独立可重现指冻结 commit SHA 与不可变 tag，不指维护多个 module/分支实现。个人练习单独分支/fork/worktree，禁止自动化操作。见 ADR-004。阶段规格通过测试事实校正，目标不变量的变化须新 ADR。
 
-| 基线 | 工程问题、新模块/变化 | 阶段末运行与验证 | 尚未解决/下一阶段原因 |
-|---|---|---|---|
-| R0 Minimal | stateless API 不是 agent，建立 Message/Mock/单 loop | 单模型两种输出、终止预算、协议错误 | 无工具，无法产生外部动作 |
-| R1 Tool-capable | 统一 spec/registry/model adapter、executor、ACL、MCP | 同一入口本地+MCP，拒绝零效果，结果有序 | 内嵌控制栈不能可靠定位恢复 |
-| R2 State-driven | 纯 reducer、单 writer、per-call state/attempt | 同一 demo 正常/部分失败/unknown hold，Snapshot 只投影 | 仍进程内，状态不可跨进程 |
-| R3 Interruptible | interruption/decision 进入权威 state；可返回/继续，内存 store | auth→pause→approve/reject, stale command, cancel | 进程丢失则无恢复 |
-| R4 Recoverable | durable snapshot + intent/receipt/CAS, 单 owner 重启、evidence | 真实重启恢复，未知不重发、已知复用、claim/conflict | 未计上下文与记忆、无多 worker |
-| R5 Context-aware | ContextEngine/Memory/预算与 main Model 接入 | 长历史、工具组、摘要、准确来源、读取/维护、更换策略 | 单 worker/串行，无生产扩展 |
-| R6 Concurrent/Observable | bounded scheduler、worker ownership/fencing、并发工具策略、trace/metric | 多 run/取消/隔离/限流、稳定排序、trace + queue metrics | 尚缺真实上线评估与部署 |
-| R7 Production-oriented | security threat model、evaluation、reliability、deployment | 故障恢复演练、评估集、滚动发布、SLO/资源控制 | 教学缩小版，不承诺企业级平台 |
+## 9. 设计与验收治理
 
-R0–R5 是本次 Project A 后续正式实施门禁范围；R6–R7 只设计扩展位置，若未来课程涉及实际能力必须先独立实现验收相应基线。项目 A 可以先完成 R0–R5，然后按课程需要继续演进。
-
-可复现实现：历史审计与整理快照由归档分支固定，绝不把旧提交标为新 R0/R1。批准后从空代码基线首次实现 R0；逐阶段验收再建立 runtime-v2-r0…r7 的不可变 tag（实际创建需授权）。每个 tag 记录完整 Git SHA、Go 版本、依赖、测试、demo、fixture 与能力缺口；新课件只引用实际存在且通过验收的阶段 SHA。main 只保留最新一套 Runtime；每个阶段可从 tag 重现，不按日复制整个工程。后续 schema 演进需 ADR。
-
-## 10. 全新构建实施阶段与回退
-
-采用“最小可运行→工具能力→显式状态→中断→持久恢复→上下文与记忆→验收”的顺序。每阶段先明确要解决的问题、设计契约与故障场景，再实现最小可运行代码并独立验收。Document 04 提供任务清单。没有旧 API 迁移、旧依赖兼容或旧测试恢复任务。
-
-| 阶段 | 前置/新增 | 验收/风险 | 回退 |
-|---|---|---|---|
-| A0 设计冻结 | 空代码基线、目标 ADR、独立 Go 工具链与目录选择 | 所有能力标记 planned；先定义新行为与测试，不运行已删除工程 | 保持纯文档，归档分支不动 |
-| A1 R0/R1 | 新 go.mod、最小 Driver、Model、Tool、Registry/Executor、MCP | R0 最小离线闭环与停止/错误；R1 local/MCP、preflight、授权/typed outcomes | 每能力独立小提交；R0/R1 tag 可重现 |
-| A2 R2 | 从新 Driver 的实际局限推导 reducer、per-call 状态、唯一 writer | 单模型调用入口、partial/unknown/cancel、transition/clone | 回到已验收 R1；不保留并行 loop |
-| A3 R3 | 新 State 中增加 interrupt/decision、内存 store/claim 与 resume | WaitingApproval 释放执行权；重复/撤权/拒绝/取消 | 只关闭新能力；不假称跨进程恢复 |
-| A4 R4 | durable store、atomic intent/receipt、ownership、evidence | 真实 kill/restart、stale worker、version/unknown/commit-ACK 丢失 | schema version 和未决效果先核验；不盲重试 |
-| A5 R5 | 新建 Context Engine、Memory、预算；唯一模型输出/接受路径 | 完整消息组、budget、来源、维护不改变权威 state | 用已验证的简单输入策略降级，保留 history |
-| A6 R0–R5 总验收 | 唯一 host/driver、集成场景、新架构文档和固定 tags | 全 E2E、race、vet、依赖门禁与源码证据一致 | 回到经过验证的阶段；不得移动归档或历史 tag |
-
-Rollback 对新 Runtime 仍须区别代码版本与真实运行状态。存在未决外部效果时停止调度、保留 ledger、先核验，不能盲恢复到不支持其 schema 的版本。禁止 force push，实施使用小提交/PR、审查后合并。
-
-## 11. 验收矩阵与架构回退门禁
-
-| Gate | 可重复验证 | 失败说明 |
-|---|---|---|
-| G1 单执行路径 | static Go AST/import rule：唯一 Driver 调主 Model.Generate；adapter/tests 允许明确入口；全部 cmd route 同 Driver（MCP 专项例外） | 不允许 week runtime/独立 context Generate 主调用 |
-| G2 权威 state | reduce transition table/property test；非法 event 不变；Snapshot deep copy；history append-only；bounded rounds | 不以两个 state 同步“修复” |
-| G3 工具安全 | matrix normal, unknown tool/duplicate ID/forbidden later call→0 IO, read retry/no write retry, timeout/malformed/oversize; partial ledger | 返回安全错误与 unknown hold 分开 |
-| G4 lifecycle | real process restart fixture, pause/approve/reject, stale/duplicate, state/config mismatches, dropped ACK, claim CAS, known/unknown receipt | 锁/序列化不替代重启；写效果次数断言 |
-| G5 context/memory | complete tool group, latest turn, summary once, miss/failure, bytes/token reservation, memory tenant/source mismatch, expiry/ABA generation, post-commit | main history unchanged; 不把来源文本当系统命令 |
-| G6 integrated demo | one offline scenario read local & MCP, approval for write, simulated backend receipt, interruption/resume, context/memory and final, failure toggle | 测试明确 fake 范围；no real Provider required |
-| G7 correctness | go test -count=1 ./...; go test -race -count=1 ./...; go vet ./...; ADR 选定的 Go 工具链与 C compiler; verified tags/demos | 当前没有 Go 工程；R0 起配置实际测试和 CI |
-| G8 docs & scope | source symbol/SHA snapshots match architecture, dependency graph; git diff restricted paths; learner 独立分支与历史归档不动 | 未实现 capability explicitly planned |
-
-需要补充实验/验收：1) 两个工具第一个成功、第二个响应损坏，重启后第一个绝不再次执行；2) 已审批后权限撤销，resume 不产生任何新的 effect；3) 并行版本竞争，仅新 owner 提交，旧 owner 不能派发已知重复 effect；4) Context budget 超限，不调用主模型；5) Memory 版本变更且 scope 错误，不能注入。他们须以同一个 Driver 而非 hand-driven simulation 验证。
-
-## 12. 后续扩展边界（仅规划）
-
-- **Scheduler**：持有 queue/lease，调 Runtime.Start/Resume，不控制 reducer；处理背压、优先级公平与幂等提交。
-- **Concurrency**：每 Run single writer，多个 run 并行；工具 workers 产生 tagged result，Driver 按 key 归并，输出按模型 call order。默认串行，仅已证明可并行、无相依冲突的工具批启用并发；限额和取消合作。
-- **Isolation**：Host 绑定 tenant/principal、resource budget，工具权限和网络/文件沙箱由实际执行环境 enforce；ctx 不是沙箱。
-- **Tracing/Metrics**：runID/step/callKey/attempt 贯穿，span 及 redaction；metrics 无高基数 ID label；日志不承担事实存储。
-- **Evaluation**：固定 transcript/fixture、任务级成功、工具正确性/安全违例、成本延迟、policy regression；不以模型输出文本完全相等为唯一指标。
-- **Reliability/Deployment**：明确定义 failure domain、SLO、重试/断路、worker draining、snapshot schema 版本、release gates；先单机再多 worker。工作流/多 Agent 仅在真实场景证明需要时建立上层编排。
-
-## 13. 需确认的 ADR 决策
-
-建议用户先确认 ADR-A01 单 Driver + pure reduce；A02 per-call ledger 和 Unknown 默认 hold；A03 durable store 选型（先 SQLite 或同等事务本地）；A04 interrupt/approval 绑定及拒绝策略；A05 Context 构建顺序、预算单位和 Memory 更新边界；A06 新建目录、工具链与阶段 tag。确认前本提案不执行任何代码变更。
+- [ADR 索引](../architecture/adr/README.md) 记录当前提案、确认与后续决策点；未确认的成熟阶段接口只用于讨论。
+- 每个阶段的行为规格、测试矩阵与事实证据独立发布；R0 不能用 R2 的 RunState、R4 的 ledger、R5 的 ContextEngine 等作为验收要求。
+- 唯一主模型调用路径、消息组完整、权限先于效果、停止不等于撤销、未知不作失败事实等不变量按阶段能力验证。R0 的无写 tool 不承诺恢复、持久性或 exactly-once。
+- 阶段门禁、工程/课程并行、回退和发布授权均以 [04 Roadmap](04-Refactoring-Roadmap.md) 为准。所有阶段现为 planned，未实现、未测试。
