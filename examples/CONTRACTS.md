@@ -542,3 +542,13 @@ Continue(decision,queryCtx,source)(Week04Report,error)：Decide→PauseSnapshot�
 GenerateWithMemory 先 Builder.Build 验证并深拷贝完整历史，再 Recall；命中在可选 system 后、原始首条 user 前加入 user 背景文字及来源标签。未命中沿用原历史，错误不调用模型。最后由 Builder.Generate 执行一次主模型并复制响应。nil Builder 先报 ErrBuilderRequired；nil Model 在读取后由 Builder 报 ErrModelRequired。原 ctx 取消优先于依赖晚到结果/错误，错误返回零 RecallResult 或 nil Response。
 MaxSummaryBytes 仅预算原始摘要，不含标签、来源、历史、schema 或输出，不是 token/完整输入预算；来源相等只是对宿主声明的核对。Scope 不做认证授权。并发要求共享 Store/Model 可并发且调用中外部输入不被改写；typed-nil 依赖不支持。每次 GenerateWithMemory 最多 Get 一次/Generate 一次/Put 零次，独立 Recall 后再调用该函数会再读一次，没有联合快照。
 迁移：旧 Builder.Generate(ctx,next,history) 仍有效；选择 Memory 的宿主先绑定 next 的工具、配置 Store/RecallRequest/Builder，再显式改用 GenerateWithMemory(ctx,store,request,builder,next,history)。只把 Response 交回原宿主校验并 ModelReturned；失败由原宿主 Abort/Cancel。禁止把合成背景写回 Run、把压缩 View 充作完整历史，或假设 Agent.RunWithState/Week04Host 已接入。本日不自动组合 Window/Compressor。Day34继续更新/失效策略。
+
+## Day34 · Memory 条件更新与失效
+
+新增 `examples/internal/memory/update.go`、`update_test.go`。复用 Day32 的 Key/SourceRef/Entry/Store/MemoryStore、Day33 的 Recall/GenerateWithMemory；旧签名、Put 无条件替换语义、读取来源校验和根 module 均保持不变。新增可选 `ConditionalStore` 嵌入 Store，MemoryStore 实现之；宿主应按可信 key 先 Get 并保留观察值，再明确选择维护操作。
+
+- `ReplaceIfCurrent(ctx, expected, replacement Entry) (bool,error)`：两条 Entry 均合法，Key（包括 Scope）和 ConversationID 完全相等，replacement.Source.Revision 必须严格大于 expected 的来源修订。来源范围可合法变化。先检查 ctx，再验证输入；不合法返回 false/ErrInvalidEntry。不要求内容为真或来源授权。失效操作 `InvalidateIfCurrent(ctx, expected Entry) (bool,error)` 只要求 expected 合法。
+- 两操作在 MemoryStore 同一锁下重新检查 ctx、比较当前记录的全部值字段（包括摘要、来源修订和范围）、原子替换或删除；缺键或不同记录返回 false/nil，无副作用；成功 true/nil。取消优先于输入错误，预取消/锁内取消不写，nil ctx 返回 ErrContextRequired。设置后不做第二次取消检查；最后采样后可能与取消同时完成。零值可用、nil 接收者不支持、使用后不可复制。结果冲突不自动重试、重建或覆盖新记录。
+- 完整比较防止过时刷新或失效误覆盖/删除一个不同记录；相同记录被删后原样重建（ABA）仍可能通过。来源修订绝非存储 generation、CAS token、租约或 fencing。旧 Put 仍可无条件写入（也可写旧 revision）；调用者须统一选择维护策略，不做全局单调、永久删除、TTL 或多进程保证。
+- Day33 Recall 原语义不变：失效后缺键为 miss，替换后旧 ExpectedSource 返回 ErrRecallEntry，新来源可命中；不会撤回已生成的模型输入，亦不修改 Run/State/Checkpoint/已发生工具副作用。记忆维护是显式宿主操作，不自动接入 Agent.RunWithState、Week04Host 或生命周期画布执行路径。
+- 练习目标 internal/memory/update.go，支持复用 Day32/33 及 Day29–31/model，参考和测试同根 module；验证包含替换、精确比较、范围、作用域、非法输入、取消和竞争；隔离原样测试与兼容参考见 day34/verification.json。

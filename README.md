@@ -2,7 +2,7 @@
 
 一个用 Go 学习和实现 Agent Runtime 的项目，从最小的「模型 → 工具 → 模型」循环出发，逐步加入工具注册、执行策略、授权、MCP 和运行状态。
 
-仓库同时提供可运行代码、累计参考示例，以及配套的中文图解与 TDD 练习。学习路线共 8 周、56 天，正式课程页面已覆盖 Day 01–33（以首页实际入口为准）；后续主题以路线文档为准。
+仓库同时提供可运行代码、累计参考示例，以及配套的中文图解与 TDD 练习。学习路线共 8 周、56 天，正式课程页面已覆盖 Day 01–34（以首页实际入口为准）；后续主题以路线文档为准。
 
 ## 核心能力
 
@@ -108,7 +108,7 @@ go run ./cmd/demo
 
 ## 学习路径
 
-用浏览器打开根目录的 [课程导航](index.html)。已验收的 V2 样板为 [Day 15](docs/learning/agent-runtime-day-15-v2.html) 和 [Day 29](docs/learning/agent-runtime-day-29-v2.html)，可先读核心讲义、推演机制，再选择 Go 实践。两日原版仍可从对应周目录打开。视觉设计见 [DESIGN.md](DESIGN.md)，版本与验收见[发布检查](docs/learning/release-readiness.md)。每日 V2 生成流程待单独授权启用。课程正文和代码可离线阅读，外部源码链接需要联网。
+用浏览器打开根目录的 [课程导航](index.html)。已验收的 V2 样板为 [Day 15](docs/learning/agent-runtime-day-15-v2.html) 和 [Day 29](docs/learning/agent-runtime-day-29-v2.html)，可先读核心讲义、推演机制，再选择 Go 实践。两日原版仍可从对应周目录打开。视觉设计见 [DESIGN.md](DESIGN.md)，版本与验收见[发布检查](docs/learning/release-readiness.md)。既有每日生成任务已经切换到 V2，首个新正式日 [Day34](docs/learning/agent-runtime-day-34.html) 已验收；[后续流程](docs/learning/automation-v2.md) 按实际连续日序推进。课程正文和代码可离线阅读，外部源码链接需要联网。
 
 | 章节 | 主题 |
 | --- | --- |

@@ -364,6 +364,19 @@
     "verification": null,
     "mapFocus": [],
     "previous": "agent-runtime-day-32.html",
+    "next": "agent-runtime-day-34.html"
+  },
+  {
+    "day": 34,
+    "canonical": "agent-runtime-day-34.html",
+    "v2": "agent-runtime-day-34.html",
+    "preferred": "agent-runtime-day-34.html",
+    "migration": "native-v2",
+    "verification": "reviews/day34-v2-release.md",
+    "mapFocus": [
+      "memory"
+    ],
+    "previous": "agent-runtime-day-33.html",
     "next": null
   }
 ]

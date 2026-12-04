@@ -227,3 +227,7 @@ main 在本批讲义准备期间新增了 agent.RunWithState、RunSnapshot 与�
 
 ## Day33
 Memory读取选择与模型输入：`python3 docs/learning/exercises/prepare.py 33`。目标为 internal/memory/recall.go；复用5份support及原模块，完整附件/测试在 day33/，参考实现仍在 examples/internal/memory。
+
+## Day34 · Memory 条件更新与失效
+
+运行 `python3 docs/learning/exercises/prepare.py 34`，进入打印的隔离副本；新增目标 `internal/memory/update.go`，支持 Day29–33 六份参考文件，沿用 module。先运行 `go test ./internal/memory -run '^$'`，再运行 `go test ./internal/memory -run '^TestDay34' -count=1 -v`，实现后运行 `go test -race ./internal/memory -run '^TestDay34' -count=1 -v`。生成者使用 `python3 docs/learning/exercises/verify.py --days 34`；[实际记录](day34/verification.json)。学习者原实现不变。

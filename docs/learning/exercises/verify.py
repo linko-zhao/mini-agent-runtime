@@ -20,12 +20,13 @@ def run(command, cwd, env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    supported = sorted(map(int, json.loads((BASE / "manifest.json").read_text(encoding="utf-8"))))
     parser.add_argument("--go", default="go")
-    parser.add_argument("--days", type=int, nargs="+", default=[*range(1, 8), *range(9, 34)])
+    parser.add_argument("--days", type=int, nargs="+", default=supported)
     parser.add_argument("--report", help="可选：写入 JSON 验证记录")
     args = parser.parse_args()
-    if not args.days or any(day not in [*range(1, 8), *range(9, 34)] for day in args.days):
-        parser.error("days must be 1–7 or 9–33")
+    if not args.days or any(day not in supported for day in args.days):
+        parser.error("days must be present in manifest.json")
     go = str(Path(args.go).resolve()) if "/" in args.go else args.go
     work = Path(tempfile.mkdtemp(prefix="learning-verify-"))
     env = dict(os.environ)

@@ -20,4 +20,4 @@ git diff --check
 
 浏览器用桌面与 390px 分别检查页面无横向溢出、章节与实验及键盘折叠。通过真实复制再粘贴到空白输入框，和仓库附件逐字比较。下载文件比较字节。在独立浏览器中打开 `file://`，断开网络后刷新，重复检查实验、折叠、复制下载以及同一文件的进度恢复。在相邻 V2 尚未迁移时点击原版回退入口。记录任何未验证项和确切原因。
 
-Day 15/29 样板已获学习者确认。启用定时任务的 V2 生成流程由 [Issue #3](https://github.com/linko-zhao/mini-agent-runtime/issues/3) 单独处理。
+Day 15/29 样板已获学习者确认；[Issue #3](https://github.com/linko-zhao/mini-agent-runtime/issues/3) 已获授权切换既有定时任务到 V2。首个新正式日 Day34 的实际验收见 [Day34 报告](reviews/day34-v2-release.md)。
