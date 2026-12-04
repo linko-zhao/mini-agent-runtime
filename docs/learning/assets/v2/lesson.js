@@ -25,6 +25,26 @@
     }
   };
   document.querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", () => copy(button)));
+  if (location.protocol === "file:") {
+    // Chrome can open the text file instead of honoring download on a file:// link.
+    for (const action of document.querySelectorAll(".code-actions")) {
+      const link = action.querySelector("a[download]");
+      const copyButton = action.querySelector("[data-copy]");
+      const code = copyButton && document.getElementById(copyButton.dataset.copy);
+      if (!link || !code) continue;
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        const url = URL.createObjectURL(new Blob([code.textContent], { type: "text/plain;charset=utf-8" }));
+        const download = document.createElement("a");
+        download.href = url;
+        download.download = link.download;
+        document.body.append(download);
+        download.click();
+        download.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+  }
   const checks = [...document.querySelectorAll("[data-check]")];
   const progress = document.querySelector("#learning-progress");
   const label = document.querySelector("#progress-label");

@@ -1,0 +1,369 @@
+[
+  {
+    "day": 1,
+    "canonical": "agent-runtime-day-01.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-01.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": null,
+    "next": "agent-runtime-day-02.html"
+  },
+  {
+    "day": 2,
+    "canonical": "agent-runtime-day-02.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-02.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-01.html",
+    "next": "agent-runtime-day-03.html"
+  },
+  {
+    "day": 3,
+    "canonical": "agent-runtime-day-03.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-03.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-02.html",
+    "next": "agent-runtime-day-04.html"
+  },
+  {
+    "day": 4,
+    "canonical": "agent-runtime-day-04.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-04.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-03.html",
+    "next": "agent-runtime-day-05.html"
+  },
+  {
+    "day": 5,
+    "canonical": "agent-runtime-day-05.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-05.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-04.html",
+    "next": "agent-runtime-day-06.html"
+  },
+  {
+    "day": 6,
+    "canonical": "agent-runtime-day-06.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-06.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-05.html",
+    "next": "agent-runtime-day-07.html"
+  },
+  {
+    "day": 7,
+    "canonical": "agent-runtime-day-07.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-07.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-06.html",
+    "next": "agent-runtime-day-08.html"
+  },
+  {
+    "day": 8,
+    "canonical": "agent-runtime-day-08.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-08.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-07.html",
+    "next": "agent-runtime-day-09.html"
+  },
+  {
+    "day": 9,
+    "canonical": "agent-runtime-day-09.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-09.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-08.html",
+    "next": "agent-runtime-day-10.html"
+  },
+  {
+    "day": 10,
+    "canonical": "agent-runtime-day-10.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-10.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-09.html",
+    "next": "agent-runtime-day-11.html"
+  },
+  {
+    "day": 11,
+    "canonical": "agent-runtime-day-11.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-11.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-10.html",
+    "next": "agent-runtime-day-12.html"
+  },
+  {
+    "day": 12,
+    "canonical": "agent-runtime-day-12.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-12.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-11.html",
+    "next": "agent-runtime-day-13.html"
+  },
+  {
+    "day": 13,
+    "canonical": "agent-runtime-day-13.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-13.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-12.html",
+    "next": "agent-runtime-day-14.html"
+  },
+  {
+    "day": 14,
+    "canonical": "agent-runtime-day-14.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-14.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-13.html",
+    "next": "agent-runtime-day-15-v2.html"
+  },
+  {
+    "day": 15,
+    "canonical": "agent-runtime-day-15.html",
+    "v2": "agent-runtime-day-15-v2.html",
+    "preferred": "agent-runtime-day-15-v2.html",
+    "migration": "migrated",
+    "verification": "reviews/v2-release-readiness.md",
+    "mapFocus": [
+      "state"
+    ],
+    "previous": "agent-runtime-day-14.html",
+    "next": "agent-runtime-day-16.html"
+  },
+  {
+    "day": 16,
+    "canonical": "agent-runtime-day-16.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-16.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-15-v2.html",
+    "next": "agent-runtime-day-17.html"
+  },
+  {
+    "day": 17,
+    "canonical": "agent-runtime-day-17.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-17.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-16.html",
+    "next": "agent-runtime-day-18.html"
+  },
+  {
+    "day": 18,
+    "canonical": "agent-runtime-day-18.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-18.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-17.html",
+    "next": "agent-runtime-day-19.html"
+  },
+  {
+    "day": 19,
+    "canonical": "agent-runtime-day-19.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-19.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-18.html",
+    "next": "agent-runtime-day-20.html"
+  },
+  {
+    "day": 20,
+    "canonical": "agent-runtime-day-20.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-20.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-19.html",
+    "next": "agent-runtime-day-21.html"
+  },
+  {
+    "day": 21,
+    "canonical": "agent-runtime-day-21.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-21.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-20.html",
+    "next": "agent-runtime-day-22.html"
+  },
+  {
+    "day": 22,
+    "canonical": "agent-runtime-day-22.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-22.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-21.html",
+    "next": "agent-runtime-day-23.html"
+  },
+  {
+    "day": 23,
+    "canonical": "agent-runtime-day-23.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-23.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-22.html",
+    "next": "agent-runtime-day-24.html"
+  },
+  {
+    "day": 24,
+    "canonical": "agent-runtime-day-24.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-24.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-23.html",
+    "next": "agent-runtime-day-25.html"
+  },
+  {
+    "day": 25,
+    "canonical": "agent-runtime-day-25.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-25.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-24.html",
+    "next": "agent-runtime-day-26.html"
+  },
+  {
+    "day": 26,
+    "canonical": "agent-runtime-day-26.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-26.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-25.html",
+    "next": "agent-runtime-day-27.html"
+  },
+  {
+    "day": 27,
+    "canonical": "agent-runtime-day-27.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-27.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-26.html",
+    "next": "agent-runtime-day-28.html"
+  },
+  {
+    "day": 28,
+    "canonical": "agent-runtime-day-28.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-28.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-27.html",
+    "next": "agent-runtime-day-29-v2.html"
+  },
+  {
+    "day": 29,
+    "canonical": "agent-runtime-day-29.html",
+    "v2": "agent-runtime-day-29-v2.html",
+    "preferred": "agent-runtime-day-29-v2.html",
+    "migration": "migrated",
+    "verification": "reviews/v2-release-readiness.md",
+    "mapFocus": [
+      "context"
+    ],
+    "previous": "agent-runtime-day-28.html",
+    "next": "agent-runtime-day-30.html"
+  },
+  {
+    "day": 30,
+    "canonical": "agent-runtime-day-30.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-30.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-29-v2.html",
+    "next": "agent-runtime-day-31.html"
+  },
+  {
+    "day": 31,
+    "canonical": "agent-runtime-day-31.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-31.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-30.html",
+    "next": "agent-runtime-day-32.html"
+  },
+  {
+    "day": 32,
+    "canonical": "agent-runtime-day-32.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-32.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-31.html",
+    "next": "agent-runtime-day-33.html"
+  },
+  {
+    "day": 33,
+    "canonical": "agent-runtime-day-33.html",
+    "v2": null,
+    "preferred": "agent-runtime-day-33.html",
+    "migration": "v1",
+    "verification": null,
+    "mapFocus": [],
+    "previous": "agent-runtime-day-32.html",
+    "next": null
+  }
+]
