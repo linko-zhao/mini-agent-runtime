@@ -1,6 +1,6 @@
-# Day14 · 第二周跨组件集成验收
+# 当前跨组件集成验证
 
-本目录是累计课程的集成练习，不定义新的Runtime公共API。入口为 week02_test.go / TestWeek02EndToEndMatrix；共享根go.mod，复用 examples/internal 下的模型、工具、授权、MCP会话和适配器。测试私有计数器/脚本模型只是夹具，不是另一套业务工具或推理引擎。
+本目录是 Day34 冻结基线的现有跨组件集成测试，不定义新的Runtime公共API。入口为 week02_test.go / TestWeek02EndToEndMatrix；共享根go.mod，复用 examples/internal 下的模型、工具、授权、MCP会话和适配器。测试私有计数器/脚本模型只是夹具，不是另一套业务工具或推理引擎。
 
 ## 场景与装配
 
@@ -10,7 +10,7 @@
 
 模型第二轮必须收到原assistant.ToolCalls与两条正确ID的tool消息。本地结果继续是Document JSON，远端结果继续是Day13 ResultEnvelope；不为了集成静默改变旧接口或输出格式。
 
-## 先预测，再运行
+## 运行与验证
 
 从仓库根执行：
 
@@ -48,8 +48,8 @@ go test -race ./examples/...
 
 按“需求变化 → 改动层 → 保持的契约 → 新断言”写三条设计记录，例如：新增第二个MCP Server、按租户限制文档、要求远端失败就终止Run。不得用修改提示词代替执行边界的改动，也不假定Eino默认错误/并行策略等于本课程。
 
-下一周从Run状态与恢复边界开始：目前messages是Run局部状态；若进程在外部请求后丢失响应，单纯重跑Loop可能重复操作。Checkpoint需描述可恢复状态和不确定调用，不是事务回滚或exactly-once开关。本日不新增状态机/Checkpoint代码。
+当前实现的状态与恢复边界：目前messages是Run局部状态；若进程在外部请求后丢失响应，单纯重跑Loop可能重复操作。Checkpoint需描述可恢复状态和不确定调用，不是事务回滚或exactly-once开关。该集成测试不验证状态机/Checkpoint 的完整生命周期。
 
-## 本日真实结果
+## 历史验证结果
 
 官方Go1.22.2 linux/amd64下，目标矩阵7个子场景全部通过；go test ./examples/... 与 go test -race ./examples/... 均退出码0。结果覆盖内存JSON-RPC、FakeStore与脚本模型，不代表生产HTTP/stdio、OAuth、真实LLM、持久审计或跨进程恢复已验证。

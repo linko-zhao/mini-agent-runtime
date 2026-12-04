@@ -1,12 +1,38 @@
-# Mini Agent Runtime · AI 协作入口
+# Mini Agent Runtime · AI 协作规范
 
-本项目以 Go 自研 Runtime 学习 Agent 架构。根 `internal/`、`cmd/` 是学习者成果，未经明确授权不可自动修改；`examples/` 是独立累计参考，共用根 go.mod，禁止跨包混用类型。
+## 当前状态（2026-12-04）
 
-## 课程生成必读与优先级
+用户已确认 Runtime Architecture V2 与 Learning System V2 规划方向。本阶段仅执行历史归档、main 清理、规划文档入库、文档结构调整和过期 Issue 收尾。**尚未授权开始工程实施、正式课件制作或恢复课程自动化。**
 
-1. 先 fetch 并核对 main 完整 SHA、实际正式课件、[版本索引](docs/learning/lesson-index.json)、首页和任务日序；不能从学习者实现推断发布进度。
-2. [课程路线](docs/learning/agent-runtime-56-day-schedule.md) 决定日序/主题和发布门禁；[教学指南](docs/learning/teaching-guide.md) 决定解释深度与质量；[每日标准](docs/learning/daily-lesson-standard.md) 决定六章节和交付；[知识地图](docs/learning/knowledge-map.md) 决定概念命名、依赖及事实标签；[正式设计系统](DESIGN.md) 与 [模板](docs/learning/page-template.html) 决定页面；[复盘规范](docs/learning/progress-review.md) 决定三种独立进度。读取前一日与相关章、[示例 README](examples/README.md)、[工程契约](examples/CONTRACTS.md)、有关 examples 源码和 [练习说明](docs/learning/exercises/README.md)、manifest。
-3. 工程事实以该日固定附件、对应版本契约及实际源码/测试为准（冲突时标出先后版本；不得为页面改接口）。教学目标不覆盖代码事实；页面不是修改契约的授权。生成者发现冲突必须定位、修正职责所在文档并记录原因，不能叠加规则。
-4. [V2 生成流程与任务提示词](docs/learning/automation-v2.md) 已经由 Issue #3 获授权切换到现有每日任务；Day34 为首个正式 V2 新日。每次从 main 连续正式页、索引及首页的实际一致状态继续下一日，历史 V2 迁移不计新日。保留原调度、任务和 Day56 停止条件；版本与门禁依[发布检查](docs/learning/release-readiness.md)，切换验收见[Day34 报告](docs/learning/reviews/day34-v2-release.md)。
-5. 经既有自动发布授权，只在当日范围内更新 docs/learning（课件、附件和必要索引）、examples（仅必要增量及契约）、docs/architecture（有真实增量时）、根 index.html。除非用户另外授权，不修改根 learner 代码、依赖或无关文档。每周复盘不强制新增代码。
-6. 先写讲义并审查，再做图解/实验/练习；实际执行验证并记录失败。提交前检查 diff，保护历史页、学习者实现和并发修改；严禁强推。发布不受学习者编码/知识掌握进度阻塞。
+- 历史归档：archive/legacy-course-day34-2026-12-04，固定 SHA e3feaadaa0d013dc5e2785ab384a87a526ff6c8e。
+- 当前 examples 为 Day34 参考实现基线，并非目标 V2 Runtime。已有独立 runstate、Checkpoint/Recovery、HITL、Context/Memory 能力不得被描述为已接通。
+- 原自动化任务「Agent Runtime 56 天学习」保持暂停；不得修改、删除、恢复或触发执行，除非用户以后明确授权。
+
+## 必读与优先级
+
+每项后续工作先核对最新 main SHA、实际源码/测试及相关范围，按下列规范处理：
+
+1. 已确认架构决策及 [Runtime Architecture V2 Plan](docs/refactoring/02-Runtime-Architecture-V2-Plan.md)；重大变更须先以 ADR 明确原因和适用边界。
+2. 当前真实源码、已验证行为与 [现有接口契约](examples/CONTRACTS.md)、[架构审计](docs/refactoring/01-Current-Architecture-Audit.md)。设计与实现有差距时明确标注，不以目标设计替代事实。
+3. [Refactoring Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) 的实施依赖、架构演进与验收门禁；未来正式实施后以经批准的 ADR/ARCHITECTURE/CONTRACTS/EVOLUTION 与验收证据为准。
+4. [Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) 的独立知识体系、课程与阶段映射；在相应架构基线通过验收后，才生成实际能力教学。
+5. [DESIGN.md](DESIGN.md) 保留视觉和交互基线；新教材组织、章节结构、HTML、CSS/JS 不继承旧课件设计，正式样板待另行实施及审查。
+
+详细文档及状态见 [规划入口](docs/refactoring/README.md)。规划原文描述编写时的审计状态；用户本次批准的归档、清理动作及阶段状态由 README 和本文件记录。
+
+## 代码与文档工作边界
+
+- 根 internal/、cmd/ 是学习者成果，未经独立明确授权不得修改。examples/ 是参考实现，禁止两套实现混用类型。当前归档阶段不改变 Go 源码、测试、go.mod 或 go.sum。
+- 后续 Project A 需用户另行授权启动；按 A00–A63 逐步进行，先建立测试基线、确认 ADR，再迁移执行控制。不得一次性重写或增加并行 Agent Loop、权威状态、独立主模型调用入口。
+- Project B 采用 Greenfield。旧课件和附件在归档分支，只能用于核对历史覆盖和学习迁移，不能用于新设计或新课架构事实。新课程绝不重新使用旧日更任务提示词。
+- 禁止把课程生成当作架构改动授权；未实现能力只能标注为规划/模拟，不能以空接口、纯函数单测或临时宿主宣称主链路已集成。
+- 代码或教材交付必须记录实际 SHA、命令、测试结果和未验证项；普通/race 及适用集成场景是后续架构验收条件。竞态环境不足不得报告通过。
+- 变更前读取最新 main 与相关文件，限制范围，保留并发修改；禁止强推、改写历史或自行移动归档分支。提交前检查 diff 与受保护路径。
+
+## 项目依赖与暂停条件
+
+Project A：审计 → 执行边界 → 单一 Driver/RunState → HITL/恢复 → Context/Memory → R0–R5 验收。R6/R7 按后续阶段演进。
+
+Project B：独立课程知识体系 → 对应已验收源码 → 新样板 → 学习者确认 → Bridge/进度迁移 → 审核新自动化方案。
+
+每日任务仅能在 Roadmap 的联合恢复门禁全部满足且用户明确授权后恢复。发布、掌握和工程实现三种进度必须独立；历史 Day34 保留，不按暂停日历跳跃，不重置学习进度。

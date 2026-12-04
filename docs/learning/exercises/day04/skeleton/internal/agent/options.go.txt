@@ -1,7 +1,0 @@
-package agent
-
-import "time"
-
-type Option func(*Agent)
-
-func WithToolTimeout(d time.Duration) Option { panic("TODO: WithToolTimeout") }

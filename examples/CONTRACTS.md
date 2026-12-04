@@ -1,4 +1,6 @@
-# 累计示例契约与自动化约定
+# 当前参考实现契约（Day34 冻结基线）
+
+> 本文记录当前实际 Go 实现和历史增量的行为契约；不代表目标 Runtime V2 已接通。历史日序与附件引用仅用于追溯，原文件位于 [固定归档提交](https://github.com/linko-zhao/mini-agent-runtime/tree/e3feaadaa0d013dc5e2785ab384a87a526ff6c8e/docs/learning)。旧课程及日更规范已退出 main；当前工作边界以 [AGENTS.md](../AGENTS.md)、[架构计划](../docs/refactoring/02-Runtime-Architecture-V2-Plan.md) 和 [实施路线](../docs/refactoring/04-Refactoring-Roadmap.md) 为准。
 
 ## 目录和稳定接口
 
@@ -32,15 +34,9 @@ Module：`github.com/linko-zhao/mini-agent-runtime`，示例包前缀：`github.
 - 早期页面对工具错误允许 fail-fast 或回填。本基线统一采用上面的终止/回填策略，调用方用 errors.Is/As 判断，不匹配原始字符串。取消绝不当普通工具结果回填。
 - 早期文档中没有完整构造函数及注册算法；本基线补齐 New、可选配置、注册表复制与批次预校验。Day 08 新增 Registry，通过 Tools() 适配当前 New 调用；未来新增 Executor 若必须改签名，列明旧→新接口和所有调用方修改。
 
-## 后续自动化的执行规则
+## 现行工作约束
 
-生成前读取 README、本契约、前一天 HTML、相关基础章节，以及当天涉及的 examples 文件。根据固定 56 天路线推进，不能以根 internal 的实现状态选题或补课。
-
-每页遵守适用版本的教学标准（V2 预览见 `docs/learning/teaching-guide.md`，启用门禁见根 AGENTS.md）：先说明具体问题、完整 Agent 数据流与设计取舍，每项练习写明“为什么做 → 操作与观察 → 完成证据”，分别验收搭建思路和实作结果。
-
-每页必须给出“承接前序设计”“本日增量”，明确新增/修改/复用的 examples 文件、接口、数据流、错误策略、验收与次日衔接。新增功能复用现有类型，不能每天重建工程、无说明更名或只留下无法组合的伪代码。确需破坏性调整时先提供完整迁移步骤并同步本文件。
-
-当天新增可运行示例应同步更新 examples、相关测试和本契约，连同当天 HTML 和根 index.html 一起提交；根 internal/cmd 是学习者练习，自动化不修改。测试命令从仓库根执行 `go test ./examples/...`、`go test -race ./examples/...`，只记录真实运行结果。伪代码必须标明，缺少运行环境时注明未验证。GitHub 写入前检查最新 main 和涉及路径，基于最新父提交更新，冲突先回读，禁止覆盖无关文件。
+当前重构仅完成规划，未授权工程实施或课程生成。后续变更须先核对实际源码、测试、ADR 与实施门禁；不从历史课件日序推断能力或进度。根 internal/cmd 保持独立且未经授权不得修改。接口迁移需写明旧→新语义、调用方影响、技术风险和测试证据。普通、race 及跨组件集成结果分别记录，未验证不宣称通过。
 
 ## Day 08 修订版工具契约（后续以此增量扩展）
 
@@ -194,11 +190,9 @@ Snapshot.Clone复制Messages、嵌套ToolCalls参数与Calls.Result指针；调�
 
 state_test.go覆盖迁移守卫、受控工具错误与Run完成并存、协议/授权/模型/取消/步数终止、部分批次结果保留、快照深拷贝和同一Agent的8个并发Run隔离。官方Go1.22.2下目标测试与累计普通/race测试通过；cmd/state实际运行成功。所有旧7场景集成测试保持通过。真实模型、持久Checkpoint、跨进程恢复及exactly-once不在本日验证范围。
 
-## 易读与 TDD 教学交付
+## 历史练习交付说明
 
-后续页面同时遵守 [每日教学交付规范](../docs/learning/daily-lesson-standard.md) （按版本适用，V2 预览先讲义、再实践）。参考基线继续累计演进；练习面向学习者根 internal/cmd，测试必须指向实际练习目标。页面先给可编译 TODO 骨架、完整测试及分步命令，参考实现最后默认折叠。自动生成不得覆盖学习者代码。新契约需同步说明两套路径与类型的映射，不混用 model.Message；测试、夹具和前置依赖须一并交付并验证红/绿行为。
-
-Day 08 已提供 [图解与 TDD 正式课程](../docs/learning/agent-runtime-day-08.html) 和 [完整附件及验证记录](../docs/learning/exercises/day08/README.md)。本次只改教学交付，不更换稳定接口或修改学习者实现；后续页面按这一结构增量演进。
+兼容练习骨架、测试、参考及历史验证记录已归档；新课程必须依据 Project A 已验收基线独立设计。历史参考仍用于理解接口演进和回归范围，不是当前课程实施指令。
 
 ## Day 09–15 易读 TDD 版增量（2026-11-09）
 

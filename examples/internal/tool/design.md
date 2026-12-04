@@ -1,4 +1,4 @@
-# Day 08 · 工具契约与 Eino 对照
+# 现有工具契约与 Eino 对照
 
 | 课程接口 | Eino 阅读符号 | 职责 |
 | --- | --- | --- |
@@ -21,6 +21,6 @@ Day 01 的 `Tool.Execute` 和 Day 03 的 `DescribedTool.Definition` 继续供现
 ## 责任边界
 
 - Store 适配层持有真实后端访问与鉴权逻辑，凭据不放进 Spec。FakeStore 仅供演示，不提供生产鉴权。
-- Runtime 管理超时、取消和调用关联；工具/Store 必须合作式遵守 context。结果预算留给 Day 10；当前示例不承诺生产结果大小限制。
-- 模型可见集合用于选择能力，不授予或撤销执行权限。隐藏能力仍在 Registry 中；Day 11 将新增执行授权检查，不能把过滤描述当作权限边界。
+- Runtime 管理超时、取消和调用关联；工具/Store 必须合作式遵守 context。现有 WithPolicy 支持显式结果字节预算，但不承诺生产级资源隔离。
+- 模型可见集合用于选择能力，不授予或撤销执行权限。隐藏能力仍在 Registry 中；当前 Agent 可配置 WithAuthorizer 进行执行授权检查，不能把过滤描述当作权限边界。
 - 目前 Registry 使用同步调用，不提供流式结果；不为尚未实现的能力放置空壳接口。
