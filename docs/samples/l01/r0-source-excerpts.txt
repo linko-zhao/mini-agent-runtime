@@ -1,0 +1,143 @@
+R0 源码摘录 · 78be98ad43752c007767bf1e66d4d8bd3e09ab59
+
+cmd/runtime/main.go · run · L27–29
+
+	script := model.Scripted{ToolName: document.ToolName, DocumentID: document.SecurityID}
+	driver := runtime.New(script, document.Read, runtime.DefaultLimits())
+	result, err := driver.Run(ctx, args[0])
+
+internal/runtime/driver.go · (*Driver).Run · L72–94
+
+		request := newRequest(result.History)
+		if err := checkJSONSize(request, limits.MaxRequestBytes, "request"); err != nil {
+			return result, err
+		}
+		request.Messages = make([]model.Message, len(result.History))
+		for i, message := range result.History {
+			request.Messages[i] = cloneMessage(message)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ModelAttempts++
+		response, modelErr := d.model.Generate(ctx, request)
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if modelErr != nil {
+			return result, fmt.Errorf("%w: %w", ErrModelFailure, modelErr)
+		}
+		if err := validateResponse(response, limits.MaxResponseBytes); err != nil {
+			return result, err
+		}
+		message := cloneMessage(response.Message)
+
+internal/model/model.go · Model · L44–58
+
+type Request struct {
+	Messages []Message        `json:"messages"`
+	Tools    []ToolDefinition `json:"tools"`
+}
+
+type Response struct {
+	Finish  Finish  `json:"finish"`
+	Message Message `json:"message"`
+}
+
+type Model interface {
+	// Generate is synchronous. The response must remain readable while the
+	// caller validates and copies it. Implementations should honor ctx.
+	Generate(ctx context.Context, request Request) (Response, error)
+}
+
+internal/runtime/protocol.go · validateResponse · L66–83
+
+	if message.Role != model.Assistant || message.ToolCallID != "" {
+		return fmt.Errorf("%w: invalid assistant message", ErrProtocol)
+	}
+	switch response.Finish {
+	case model.Final:
+		if message.Call != nil || message.Content == "" || !utf8.ValidString(message.Content) {
+			return fmt.Errorf("%w: invalid final message", ErrProtocol)
+		}
+	case model.ToolCall:
+		if message.Call == nil || message.Call.ID == "" || message.Call.Name != document.ToolName ||
+			message.Content != "" {
+			return fmt.Errorf("%w: invalid tool proposal", ErrProtocol)
+		}
+	default:
+		return fmt.Errorf("%w: unsupported finish %q", ErrProtocol, response.Finish)
+	}
+	return nil
+}
+
+internal/runtime/driver.go · (*Driver).Run · L104–119
+
+		call := message.Call
+		if _, exists := seen[call.ID]; exists {
+			return result, fmt.Errorf("%w: duplicate call ID %q", ErrProtocol, call.ID)
+		}
+		id, err := documentID(call.Arguments)
+		if err != nil {
+			return result, err
+		}
+		if result.ToolAttempts >= limits.MaxToolCalls || result.ModelAttempts >= limits.MaxModelCalls {
+			return result, fmt.Errorf("%w: tool call requires tool budget and a remaining model call", ErrBudget)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ToolAttempts++
+		content, toolErr := d.read(ctx, id)
+
+internal/document/document.go · Read · L16–24
+
+func Read(ctx context.Context, id string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if id != SecurityID {
+		return "", errors.New("unknown document")
+	}
+	return SecurityText, nil
+}
+
+internal/runtime/driver.go · (*Driver).Run · L126–140
+
+		if len(content) > limits.MaxToolResultBytes {
+			return result, fmt.Errorf("%w: tool result exceeds %d bytes", ErrBudget, limits.MaxToolResultBytes)
+		}
+		if !utf8.ValidString(content) {
+			return result, fmt.Errorf("%w: tool result contains invalid UTF-8", ErrProtocol)
+		}
+		history := append(result.History, message, model.Message{Role: model.Tool, ToolCallID: call.ID, Content: content})
+		if err := checkJSONSize(newRequest(history), limits.MaxRequestBytes, "next request"); err != nil {
+			return result, err
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.History = history
+		seen[call.ID] = struct{}{}
+
+internal/model/scripted.go · Scripted.Generate · L32–39
+
+	case 3:
+		proposal, result := request.Messages[1], request.Messages[2]
+		if proposal.Role == Assistant && proposal.Call != nil && result.Role == Tool &&
+			result.ToolCallID == proposal.Call.ID {
+			return Response{Finish: Final, Message: Message{
+				Role: Assistant, Content: "安全规范要求：" + result.Content,
+			}}, nil
+		}
+
+internal/runtime/driver.go · (*Driver).Run · L95–102
+
+		if response.Finish == model.Final {
+			if err := contextError(ctx); err != nil {
+				return result, err
+			}
+			result.History = append(result.History, message)
+			result.Final = message.Content
+			return result, nil
+		}

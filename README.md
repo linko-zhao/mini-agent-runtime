@@ -9,7 +9,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | Project A · Runtime Architecture V2 | R0 已通过 Gate A，工程基线已固定 |
-| Project B · Learning System V2 | 弹性知识体系与 L01 样板规格，未发布 |
+| Project B · Learning System V2 | 弹性知识体系与 L01 v0.2 样板，等待读者确认 |
 | 新课程 | 0 个正式单元，计划由 L01 开始 |
 | 个人学习实践 | 后续独立分支或工作区，从新基线开始 |
 | 原课程自动化 | 基线记录为暂停，本轮不触发、不恢复 |
@@ -25,7 +25,7 @@
 | [R0 详细规格](docs/architecture/stages/R0.md) | 最小调用链、契约、边界、测试/课程与任务拆解 |
 | [04 · Greenfield Implementation Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) | 从零实施顺序、前置条件、安全与教学门禁 |
 
-[规划入口](docs/refactoring/README.md) · [AI 协作规范](AGENTS.md) · [视觉与交互规范](DESIGN.md)
+[规划入口](docs/refactoring/README.md) · [AI 协作规范](AGENTS.md) · [视觉与交互规范](DESIGN.md) · [教学规范](TEACHING-GUIDE.md) · [L01 样板](docs/samples/l01/index.html)
 
 ## 运行 R0
 

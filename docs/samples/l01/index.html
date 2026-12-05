@@ -12,192 +12,412 @@
 <body>
   <a class="skip-link" href="#content">跳到讲义</a>
   <div class="layout">
+    <header class="lesson-header" id="top">
+      <p class="unit">L01 · R0 模型与工具闭环</p>
+      <h1>模型不会读文档，Agent 为什么能回答？</h1>
+      <p class="intro">从一次本地文档问答出发，推导程序如何把模型提案变成受控操作，再把读取结果变成下一轮的输入。</p>
+      <ul class="metadata" aria-label="学习信息"><li>约 35–45 分钟</li><li>前置　Go 接口调用与 JSON</li><li>样板 v0.2 · 待确认</li></ul>
+      <h2 class="objectives-heading">完成后，你可以</h2>
+      <ul class="objectives">
+        <li>画出最小闭环，指出 Model、Driver 和 Tool 各自能决定什么。</li>
+        <li>比较单次模型调用、固定工作流与 Runtime，推导第二轮模型输入。</li>
+        <li>给出合法提案仍不执行的条件，并用历史和计数解释停止原因。</li>
+      </ul>
+    </header>
     <aside class="sidebar">
       <p class="project">Mini Agent Runtime</p>
-      <p class="unit">L01 教学样板</p>
-      <nav aria-label="本课目录">
-        <a href="#question" aria-current="location">从问题出发</a>
-        <a href="#mechanism">请求如何往返</a>
-        <a href="#playback">预测与回放</a>
-        <a href="#understanding">检验理解</a>
-        <a href="#evidence">源码与证据</a>
-      </nav>
-      <p class="sidebar-note">先用自己的话预测下一步，再对照轨迹。</p>
+      <details id="toc">
+        <summary>本课目录</summary>
+        <nav aria-label="本课目录">
+          <a href="#question" aria-current="location">导读与架构位置</a>
+          <a href="#mechanism">从固定流程到闭环</a>
+          <a href="#playback">运行机制实验</a>
+          <a href="#evidence">Go 源码解读</a>
+          <a href="#practice">隔离实践</a>
+          <a href="#understanding">理解验收</a>
+        </nav>
+      </details>
     </aside>
-
     <main id="content" tabindex="-1">
-      <header class="lesson-header">
-        <p class="unit">R0 · 模型与工具闭环</p>
-        <h1>模型不会读文档，Agent 为什么能回答？</h1>
-        <p class="intro">追踪一个问题从模型提案到本地读取，再回到模型的过程。每一步都问两个问题：谁能行动？谁知道了新的事实？</p>
-        <ul class="metadata" aria-label="学习信息">
-          <li>约 15 分钟</li>
-          <li>可独立阅读</li>
-          <li>样板 v0.1 · 待确认</li>
-        </ul>
-      </header>
-
       <section id="question" aria-labelledby="question-heading">
-        <h2 id="question-heading">从问题出发</h2>
+        <h2 id="question-heading">导读与架构位置</h2>
         <blockquote id="user-question">Agent 安全规范要求什么？</blockquote>
-        <p>这份规范只存在于程序的本地文档中。如果第一次请求只交给模型这个问题和工具定义，它能确定文档写了什么吗？先想一想，再顺着请求往下读。</p>
-        <p>工具定义告诉模型有哪些能力可以提议，以及如何描述参数。模型可以直接交回一段 <code>final</code> 文本，也可以提出读取文档的请求。直接回答适用于已经有足够信息的问题。面对这份本地文档，第一次请求里还缺少正文。</p>
+        <p>团队将安全规范放在应用能读取的本地文档里。文档可能更新，用户问题却不会随每次发布改写。我们要做的是给出当前规范中的事实，并且能解释程序为什么有权读取它、读取何时发生、读取失败后如何结束。</p>
+        <p>R0 先解决一次请求内的最小闭环。这里的 <strong>LLM</strong> 指在输入上生成输出的模型。<strong>Agent</strong> 指响应用户任务、能借助工具推进任务的应用行为。<strong>Runtime</strong> 是托管这次执行的软件层，负责准备输入、接纳响应、调用工具和停止。R0 用确定性脚本替代真实 LLM 来验证后两者的工程契约。切换真实模型会改变提案质量，执行边界仍由程序维护。</p>
+        <figure class="knowledge-map">
+          <div class="scroll-region" tabindex="0" role="region" aria-label="知识地图，可横向滚动">
+          <svg viewBox="0 0 700 204" role="img" aria-labelledby="map-title map-desc">
+            <title id="map-title">L01 在 Runtime 知识体系中的位置</title>
+            <desc id="map-desc">R0 当前学习 K0/K1 模型与循环、K3 固定工具边界。后续规划包括 R1 的 K2/K3 Provider 与多工具，以及 R2 的 K5 状态及 R4 的 K7 恢复。</desc>
+            <g class="map-current">
+              <rect x="10" y="12" width="680" height="86" rx="8"/>
+              <text x="27" y="43">R0 已验收 · L01 当前范围</text>
+              <g data-knowledge="K0 K1"><text x="27" y="77">K0/K1 · Model 与 Driver 循环</text></g>
+              <g data-knowledge="K3"><text x="399" y="77">K3 · 固定只读工具</text></g>
+            </g>
+            <path class="map-edge" d="M350 98v22m-6-6 6 6 6-6"/>
+            <g class="map-planned">
+              <rect x="10" y="125" width="680" height="67" rx="8"/>
+              <g data-knowledge="K2 K3"><text x="27" y="166">R1 规划 · K2/K3 Provider、多工具</text></g>
+              <g data-knowledge="K5 K7"><text x="399" y="166">R2/R4 规划 · K5/K7 状态、恢复</text></g>
+            </g>
+          </svg>
+          </div>
+          <figcaption>知识关系沿用课程计划中的 K ID。R0 的控制闭环支撑后续扩展；图中规划节点表示学习依赖，源码关系见本课后面的调用图。<a href="https://github.com/linko-zhao/mini-agent-runtime/blob/main/docs/refactoring/03-Learning-System-V2-Plan.md#2-独立知识体系由问题和依赖决定而非旧课件日序">知识体系</a></figcaption>
+        </figure>
       </section>
 
       <section id="mechanism" aria-labelledby="mechanism-heading">
-        <h2 id="mechanism-heading">请求如何往返</h2>
+        <h2 id="mechanism-heading">从固定流程到闭环</h2>
+        <h3>三种方案如何处理同一个问题</h3>
+        <p>把问题发给模型，得到的是基于已有输入生成的文本。单次调用适合原文已在输入里的摘要或问答。若原文留在应用里，模型即使能生成一个可信的答案，也无法凭这次调用证明答案来自当前文档。重复传递相同问题也不会增加外部事实。</p>
+        <p>如果所有请求都只针对同一份规范，普通函数先读文件，再把正文交给模型就能解决问题。读取顺序由程序规定，是否读取无需由模型判断。固定工作流可以在统一的读取点校验权限，成本和故障路径都更易预估。即使没有模型，直接返回原文有时也已经足够。</p>
+        <p>当同一入口既要回答不需要外部数据的问题，也要按请求决定是否查阅，程序可以让模型提出下一步所需的能力，再由 Driver 检查可执行条件。这样编排方式更灵活，同时多出协议、往返、状态所有权和停止规则。R0 用一项只读能力验证这种选择，场景中的脚本是可控的测试替代。</p>
+        <div class="scroll-region" tabindex="0" role="region" aria-label="三种方案对比，可横向滚动">
+          <table>
+            <caption>同一个文档问答问题下的工程取舍</caption>
+            <thead><tr><th scope="col">比较维度</th><th scope="col">A · 单次调用</th><th scope="col">B · 固定工作流</th><th scope="col">C · Agent Runtime</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">控制权与决策</th><td>应用发起调用，模型生成回答</td><td>程序固定先读再生成</td><td>模型提议下一步，Driver 决定执行</td></tr>
+              <tr><th scope="row">外部事实</th><td>仅使用请求已经携带的内容</td><td>预定的读取步骤获取正文</td><td>提案通过检查后读取，结果进入下一轮</td></tr>
+              <tr><th scope="row">灵活性与可预测性</th><td>步骤最少，外部数据需预先准备</td><td>路径固定，编排与成本容易预估</td><td>路径随提案变化，轮次与动作受限额约束</td></tr>
+              <tr><th scope="row">复杂度与安全边界</th><td>接口少，仍需验证输出用途</td><td>固定读取入口校验身份和目标</td><td>每个提案校验协议、许可范围与预算，维护历史</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Driver 把提案变成受控操作</h3>
+        <p>工具定义随请求发给模型，说明能提议的能力及参数形状。模型的 <code>tool_call</code> 响应带有工具名、参数和调用 ID；即使响应看起来像一个函数调用，它仍由应用接收。让 Driver 成为唯一执行点可以用同一套规则判断模型输出，并在调用前检查取消、允许的工具和文档、剩余预算。仅靠提示词约定工具权限，会把执行条件留给无法承诺守约的输出。</p>
+        <h3>再调用一次时，输入已经改变</h3>
         <figure class="mechanism">
-          <div class="flow" aria-hidden="true">
-            <span class="node">User</span><span class="arrow">→</span>
-            <strong class="node core">Driver</strong><span class="arrow">⇄</span><span class="node">Model</span>
-            <span class="tool-arrow arrow">⇅</span>
-            <code class="node tool">read_document</code>
+          <div class="requests" aria-label="两轮请求对比">
+            <div><h4>第一次 Generate</h4><ol><li><code>user</code> 用户的问题</li></ol></div>
+            <div><h4>第二次 Generate</h4><ol><li><code>user</code> 同一个问题</li><li><code>assistant</code> 提案 <code>c1</code></li><li><code>tool</code> 结果 <code>c1</code> 和正文</li></ol></div>
           </div>
-          <figcaption>用户把问题交给 Driver。Driver 调用 Model，符合条件时调用 <code>read_document</code>，随后把新增事实送回 Model。</figcaption>
+          <figcaption>工具定义两轮都提供。R0 接纳的工具结果与提案用同一 ID 关联，消息组完整后才能用于下一轮。</figcaption>
         </figure>
-        <p><strong>第一轮发出提案。</strong>Driver 是控制运行顺序的 Go 代码。它调用模型，得到带调用 ID <code>c1</code> 的提案，指定 <code>read_document</code> 和文档 <code>security-policy</code>。提案只描述希望做的动作。Driver 检查调用形态、工具名、参数和剩余额度，检查通过才读取。</p>
-        <p><strong>读取结果补上缺少的事实。</strong>固定只读工具返回正文。Driver 把提案和标有 <code>c1</code> 的工具结果作为一组接纳到历史。相同的 ID 让第二轮看得出哪条结果属于这次提案。错配或不完整的消息无法说明这次读取返回了什么。</p>
-        <div class="requests" aria-label="两轮请求的消息历史">
-          <div>
-            <h3>第一轮 · 请求读取</h3>
-            <ol><li><code>user</code> 用户的问题</li></ol>
-          </div>
-          <div>
-            <h3>第二轮 · 根据结果作答</h3>
-            <ol>
-              <li><code>user</code> 同一个问题</li>
-              <li><code>assistant</code> 提案 <code>c1</code></li>
-              <li><code>tool</code> 结果 <code>c1</code> 和文档正文</li>
-            </ol>
-          </div>
-        </div>
-        <p>两轮请求都带有固定工具定义。第二轮多出来的是读取所得的正文，模型可以据此返回 <code>final</code>。如果省略工具结果，重复问一遍依旧缺少原文。正文进入模型请求时是供回答使用的数据，即使正文里出现命令，执行权也仍在 Driver。</p>
-        <div class="callout" data-tone="warning">
-          <p><strong>两种停止条件。</strong>未知工具在协议检查时被拒绝。已知工具即使参数正确，模型额度只够第一轮时也会被拦截，因为已经没有后续模型调用来使用读取结果。两种情况都在读取之前结束。</p>
-        </div>
+        <p>第一次模型调用拿到问题和工具定义。Driver 验证提案后，固定工具读取正文。读取尝试发生时，历史还只有用户消息。Driver 检查结果以及下一轮请求大小后，才同时接纳提案和工具结果。这样下一轮能知道正文从哪里来，也不会碰到缺少结果的提案。工具正文是输入数据，其中出现的字句无法给程序授予执行能力。</p>
+        <p>如果模型已经有足够信息，合法 <code>final</code> 会被接纳并结束。非法响应返回 <code>protocol</code>。合法提案也可能遇到 <code>budget</code>：R0 在读取前要求工具额度和至少一次后续模型调用。取消可以在动作之间结束运行，依赖失败会终止当前路径。R0 同步执行，没有持久化或跨运行恢复。更复杂的选择、授权与状态所有权，要等实际需求引出后续阶段。</p>
       </section>
 
       <section id="playback" aria-labelledby="playback-heading">
-        <h2 id="playback-heading">预测与回放</h2>
-        <p>选择一条轨迹，先预测 Driver 会不会读取，以及运行会怎样结束。实验为浏览器模拟，计数以实际 Go 测试为依据。</p>
+        <h2 id="playback-heading">运行机制实验</h2>
+        <p>先读输入条件，再提交预测。判断 Tool 是否会开始、是否还有第二次模型调用、最终历史长度与结果。下方用浏览器做确定性模拟，每条输入组合对应已核验的 R0 行为。可先运行配置 D，再重置并只调整模型额度，比较哪一步开始出现差异。</p>
         <div class="lab" id="lab" hidden>
-          <label for="scenario">场景</label>
-          <select id="scenario">
-            <option value="read">有效文档读取</option>
-            <option value="direct">直接 final</option>
-            <option value="unknown">未知工具</option>
-            <option value="budget">模型额度仅 1</option>
-          </select>
-          <fieldset id="prediction">
-            <legend>预测接下来会发生什么？</legend>
-            <label><input type="radio" name="prediction" value="read"> 读取，再调用模型</label>
-            <label><input type="radio" name="prediction" value="direct"> 直接交回 final</label>
-            <label><input type="radio" name="prediction" value="unknown"> 拒绝未知工具</label>
-            <label><input type="radio" name="prediction" value="budget"> 因预算不足停止</label>
-          </fieldset>
-          <div class="controls" aria-label="回放操作">
-            <button id="next" class="primary" type="button" disabled>下一步</button>
-            <button id="back" type="button" disabled>上一步</button>
-            <button id="finish" type="button" disabled>运行到结束</button>
-            <button id="reset" type="button">重置</button>
+          <form id="experiment">
+            <h3>输入与控制</h3>
+            <label for="scenario">选择输入配置</label>
+            <select id="scenario">
+              <option value="a">配置 A</option><option value="b">配置 B</option><option value="c">配置 C</option><option value="d">配置 D</option>
+            </select>
+            <fieldset id="conditions" aria-label="运行条件">
+              <div class="input-grid">
+                <p>首轮模型响应 <code id="first-response"></code></p>
+                <label for="limit">最多模型调用 <select id="limit"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
+                <label for="tool-name">提案的工具名 <select id="tool-name"><option>read_document</option><option>other</option></select></label>
+                <label for="fixture">文档 fixture <select id="fixture"><option value="actual">基线正文</option><option value="changed">测试替换正文</option></select></label>
+              </div>
+              <p id="conditions-note"></p>
+            </fieldset>
+            <fieldset id="prediction">
+              <legend>预测最终状态</legend>
+              <div class="input-grid">
+                <label for="guess-model">模型调用次数 <select id="guess-model" required><option value="">请选择</option><option>1</option><option>2</option></select></label>
+                <label for="guess-tool">工具调用次数 <select id="guess-tool" required><option value="">请选择</option><option>0</option><option>1</option></select></label>
+                <label for="guess-history">历史中的消息数 <select id="guess-history" required><option value="">请选择</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+                <label for="guess-end">停止类型 <select id="guess-end" required><option value="">请选择</option><option>protocol</option><option>budget</option><option>final</option></select></label>
+              </div>
+            </fieldset>
+            <div class="controls">
+              <button id="start" class="primary" type="submit">提交预测并开始</button>
+              <button id="next" type="button" disabled>下一步</button>
+              <button id="back" type="button" disabled>上一步</button>
+              <button id="finish" type="button" disabled>运行到结束</button>
+              <button id="reset" type="button">重置</button>
+            </div>
+            <p class="caption">重置保留当前输入，清空预测与轨迹。回退只移动模拟快照。</p>
+          </form>
+
+          <div id="run" hidden>
+            <div class="canvas">
+              <h3>运行画布</h3>
+              <div class="flow" id="flow" aria-hidden="true">
+                <span class="node" data-node="User">User</span><span class="arrow" data-link="user"></span>
+                <span class="node" data-node="Driver">Driver</span><span class="arrow" data-link="model"></span>
+                <span class="node" data-node="Model">Model</span>
+                <span class="arrow tool-arrow" data-link="tool"></span>
+                <span class="node tool" data-node="Tool">Tool</span>
+              </div>
+              <p id="edge" class="edge"></p>
+              <p id="event"></p>
+            </div>
+            <div class="state-display" id="state">
+              <h3>运行证据</h3>
+              <p class="scenario-label"><span id="scenario-code"></span><span id="position"></span></p>
+              <dl class="counts">
+                <div><dt>模型调用</dt><dd id="model-count">0</dd></div>
+                <div><dt>工具调用</dt><dd id="tool-count">0</dd></div>
+              </dl>
+              <h4 id="payload-title">在途数据</h4>
+              <pre tabindex="0" aria-labelledby="payload-title"><code id="payload"></code></pre>
+              <h4 id="history-title">已接纳的消息</h4>
+              <ol id="history" aria-labelledby="history-title"></ol>
+              <div id="prediction-feedback" class="feedback" hidden></div>
+            </div>
           </div>
-          <div class="state-display" id="state">
-            <p class="scenario-label"><span id="scenario-code"></span><span id="position"></span></p>
-            <p id="edge" class="edge"></p>
-            <p id="event"></p>
-            <dl class="counts">
-              <div><dt>模型调用</dt><dd id="model-count">0</dd></div>
-              <div><dt>工具调用</dt><dd id="tool-count">0</dd></div>
-            </dl>
-            <h3>已接纳的消息</h3>
-            <ol id="history"></ol>
-            <p id="prediction-feedback" class="feedback" hidden></p>
-          </div>
-          <p class="caption">上一步只回退显示。重置清空本次预测和轨迹，保留所选场景。</p>
           <div class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
         </div>
-        <noscript><p>下方文字轨迹包含每一步、调用计数和结果。先做预测，再展开对应场景。</p></noscript>
-
-        <div class="transcripts" aria-label="文字轨迹与答案">
-          <details id="trace-read" data-code="R0-X01A">
-            <summary>有效文档读取 · 文字轨迹</summary>
-            <ol>
-              <li data-edge="Driver → Model" data-model="1" data-tool="0" data-history="user">首次模型调用。请求带有用户问题和固定工具定义。</li>
-              <li data-edge="Model → Driver" data-model="1" data-tool="0" data-history="user">模型返回 assistant 提案 c1：read_document，参数 {"document_id":"security-policy"}。提案尚未进入历史。</li>
-              <li data-edge="Driver → read_document" data-model="1" data-tool="1" data-history="user">工具名和参数合法，且还剩模型额度。Driver 发起一次读取。</li>
-              <li data-edge="read_document → Driver" data-model="1" data-tool="1" data-history="pair">工具返回正文。Driver 将提案与对应结果一并加入历史。</li>
-              <li data-edge="Driver → Model" data-model="2" data-tool="1" data-history="pair">第二次模型调用，输入包含完整的提案与结果。</li>
-              <li data-edge="Model → Driver → User" data-model="2" data-tool="1" data-history="final-pair" data-terminal="final">模型根据结果返回 final，Driver 接纳并结束运行。</li>
-            </ol>
-            <p>结果 <strong>2 次模型 / 1 次工具</strong>。文档正文为「<span id="fixture-text">发布前必须由人工审核；工具建议不是执行授权。</span>」最终输出为「<span id="read-final">安全规范要求：发布前必须由人工审核；工具建议不是执行授权。</span>」</p>
+        <noscript><p>JavaScript 关闭时，可先用下方输入条件做预测，再展开对应时序、消息与结果。</p></noscript>
+        <div class="transcripts">
+          <p>文字练习条件：A 提出 <code>read_document</code>，最多 4 次模型调用；B 首轮返回 <code>final</code>；C 提出 <code>other</code>，最多 4 次；D 提出 <code>read_document</code>，最多 1 次。提案的文档参数均为 <code>security-policy</code>。</p>
+          <details id="trace-a" data-code="R0-X01A">
+            <summary>揭示配置 A 的时序</summary>
+            <ol><li>User → Driver，历史初始化为用户问题，计数 0 / 0。</li><li>Driver → Model，首轮请求附带工具定义，计数 1 / 0。</li><li>Model → Driver，提案 <code>c1</code> 等待验证，历史不变。</li><li>Driver → Tool，参数合法且额度足够，计数 1 / 1，历史仍只有用户消息。</li><li>Tool → Driver，返回「<span id="fixture-text">发布前必须由人工审核；工具建议不是执行授权。</span>」。Driver 校验并把提案和结果一同接纳。</li><li>Driver → Model，新请求携带三条消息，计数 2 / 1。</li><li>Model → Driver → User，接纳 <code>final</code>「安全规范要求：发布前必须由人工审核；工具建议不是执行授权。」历史共四条。</li></ol>
+            <p>替换 fixture 为「<span id="changed-text">仅允许从受控环境发布。</span>」时，计数和消息结构保持一致，最终答案引用替换后的正文。</p>
           </details>
-          <details id="trace-direct" data-code="R0-X01B">
-            <summary>直接 final · 文字轨迹</summary>
-            <ol>
-              <li data-edge="Driver → Model" data-model="1" data-tool="0" data-history="user">Driver 发起第一次模型调用。这个场景由 Go 测试中的替代模型提供直接回答。</li>
-              <li data-edge="Model → Driver → User" data-model="1" data-tool="0" data-history="final" data-terminal="final">Driver 接纳合法 final，立即停止。</li>
-            </ol>
-            <p>结果 <strong>1 次模型 / 0 次工具</strong>。返回测试文本 <code id="direct-final">direct answer</code>。</p>
+          <details id="trace-b" data-code="R0-X01B">
+            <summary>揭示配置 B 的时序</summary>
+            <p>Driver → Model 一次。Model 返回测试文本 <code id="direct-final">direct answer</code>，Driver 将它接纳为 <code>assistant</code> 消息并返回。模型 / 工具为 1 / 0，历史两条。</p>
           </details>
-          <details id="trace-unknown" data-code="R0-X02">
-            <summary>未知工具 · 文字轨迹</summary>
-            <ol>
-              <li data-edge="Driver → Model" data-model="1" data-tool="0" data-history="user">Driver 发起第一次模型调用。</li>
-              <li data-edge="Model → Driver" data-model="1" data-tool="0" data-history="user" data-terminal="protocol">模型提案指定工具 other。Driver 拒绝未知工具，返回 protocol 错误，历史只保留 user 消息。</li>
-            </ol>
-            <p>结果 <strong>1 次模型 / 0 次工具</strong>。工具没有执行，运行未返回 final。</p>
+          <details id="trace-c" data-code="R0-X02">
+            <summary>揭示配置 C 的时序</summary>
+            <p>Driver → Model 一次。Model → Driver 返回工具 <code>other</code>。Driver 在响应验证时拒绝，未派发工具，以 <code>protocol</code> 停止。模型 / 工具为 1 / 0，历史只保留用户问题。</p>
           </details>
-          <details id="trace-budget" data-code="R0-X03">
-            <summary>模型额度仅 1 · 文字轨迹</summary>
-            <ol>
-              <li data-edge="Driver → Model" data-model="1" data-tool="0" data-history="user">Driver 发起唯一允许的模型调用。</li>
-              <li data-edge="Model → Driver" data-model="1" data-tool="0" data-history="user" data-terminal="budget">模型返回合法的读取提案。Driver 发现无法再调用模型，读取前返回 budget 错误，历史只保留 user 消息。</li>
-            </ol>
-            <p>结果 <strong>1 次模型 / 0 次工具</strong>。拒绝是因为额度，而提案本身合法。</p>
+          <details id="trace-d" data-code="R0-X03">
+            <summary>揭示配置 D 的时序</summary>
+            <p>Driver → Model 一次。Model → Driver 返回合法读取提案。剩余模型调用数为零，Driver 在执行前以 <code>budget</code> 停止。模型 / 工具为 1 / 0，历史只保留用户问题。</p>
           </details>
         </div>
-      </section>
-
-      <section id="understanding" aria-labelledby="understanding-heading">
-        <h2 id="understanding-heading">检验理解</h2>
-        <p>不看源码，向别人复述一次正常运行。先说谁提出读取、谁验证并执行，再说哪条消息让第二次模型调用有了新的事实。最后预测直接回答、未知工具和只剩一次模型调用时的计数和停止原因。</p>
-        <details>
-          <summary>对照口述答案</summary>
-          <p>模型第一次只提出读取建议。Driver 验证并调用工具，把带相同 ID 的提案与正文一起留在历史，然后再次调用模型。第二次调用拥有原文，能够据此回答。正常是 2 / 1。直接回答是 1 / 0。未知工具和预算不足也是 1 / 0，但前者拒绝提案的工具名，后者拒绝没有后续模型额度的动作。</p>
-          <p>如果删去工具结果，模型便失去回答所依据的正文。如果出现未知工具，Driver 在读取之前停止。口述时需要把这两种缺失分别归到信息不足和控制边界。</p>
-        </details>
-        <fieldset id="progress" hidden>
-          <legend>个人学习记录</legend>
-          <label><input type="checkbox" id="understood"> 我能解释闭环并预测四种结果</label>
-          <label><input type="checkbox" id="practiced"> 我已在自己的工作区复现（可选）</label>
-          <p class="caption" id="storage-status" role="status">两项独立记录，仅保存在当前浏览器。</p>
-        </fieldset>
-        <p class="conclusion">R0 的 Go 程序使用脚本模型，真实执行的是本地只读函数。浏览器回放展示同一因果顺序。接下来可以想一想：一次提案和结果已经需要用 ID 配对，若有多个工具结果，历史又该如何表达？</p>
       </section>
 
       <section id="evidence" aria-labelledby="evidence-heading">
-        <h2 id="evidence-heading">源码与证据</h2>
-        <p>以下证据对应 Gate A 固定基线 <code class="sha">78be98ad43752c007767bf1e66d4d8bd3e09ab59</code>。</p>
+        <h2 id="evidence-heading">Go 源码解读</h2>
+        <p>沿固定 R0 基线 <code class="sha">78be98ad43752c007767bf1e66d4d8bd3e09ab59</code> 的一次读取追踪控制权。以下代码块从该提交逐字摘录，片段各自独立，未包含周边分支。</p>
+        <figure class="mechanism">
+          <div class="scroll-region call-sequence" tabindex="0" role="region" aria-label="Go 源码调用顺序，可横向滚动">
+            <ol><li><code>main.run</code></li><li><code>Driver.Run</code></li><li><code>Model.Generate</code></li><li><code>document.Read</code></li><li><code>History</code> 接纳</li><li><code>Model.Generate</code></li><li><code>Result</code></li></ol>
+          </div>
+          <figcaption>源码调用与数据变化的顺序。两个 <code>Generate</code> 事件来自循环里的同一个调用点。<code>History</code> 表示数据变化，工具和模型返回后均由 Driver 继续推进。</figcaption>
+        </figure>
+        <h3>第一层 · 原理伪代码</h3>
+        <p>下面用教学伪代码表达机制，略去错误传播、具体类型、字节上限和取消校验。</p>
+        <pre tabindex="0" aria-label="教学伪代码"><code>history ← [user(question)]
+loop:
+    response ← call_model(copy(history), tool_definition)
+    validate(response)
+    if response is final: return accept_final(history, response)
+    require_allowed_tool_and_remaining_budget(response)
+    content ← read_document(response.document_id)
+    history ← accept_together(history, response.proposal, result(content))</code></pre>
+        <h3>第二层 · 真实核心代码</h3>
+        <h4>先组装能力，再运行</h4>
+        <p>CLI 传入问题、脚本模型、只读函数和额度。它接收 <code>Result</code> 与错误，但不选择工具也不接纳历史。把依赖以值或函数注入，能用替代模型复现直接返回和非法提案；若让 CLI 自己读取，就会跳过 Driver 的前置判断。</p>
+        <div class="source-block" data-path="cmd/runtime/main.go" data-start="27" data-end="29">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/cmd/runtime/main.go#L27-L29">cmd/runtime/main.go · run · L27–29</a><button type="button" data-copy="cli-code" aria-label="复制源码：run L27–29" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="run 源码摘录"><code id="cli-code">	script := model.Scripted{ToolName: document.ToolName, DocumentID: document.SecurityID}
+	driver := runtime.New(script, document.Read, runtime.DefaultLimits())
+	result, err := driver.Run(ctx, args[0])
+</code></pre>
+        </div>
+        <h4>请求是历史的副本，响应要先验证</h4>
+        <p><code>Generate</code> 只接收 <code>Request</code>，返回结构化 <code>Response</code> 或错误。调用前 Driver 复制已接纳的消息并计数，防止模型修改权威历史；调用后先处理取消、依赖错误，再验证响应大小和结构。若直接采信输出，未知工具、格式无效的 final 或随意构造的参数就可能越过边界。</p>
+        <div class="source-block" data-path="internal/runtime/driver.go" data-start="72" data-end="94">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L72-L94">internal/runtime/driver.go · (*Driver).Run · L72–94</a><button type="button" data-copy="generate-code" aria-label="复制源码：(*Driver).Run L72–94" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="(*Driver).Run 源码摘录"><code id="generate-code">		request := newRequest(result.History)
+		if err := checkJSONSize(request, limits.MaxRequestBytes, &quot;request&quot;); err != nil {
+			return result, err
+		}
+		request.Messages = make([]model.Message, len(result.History))
+		for i, message := range result.History {
+			request.Messages[i] = cloneMessage(message)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ModelAttempts++
+		response, modelErr := d.model.Generate(ctx, request)
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if modelErr != nil {
+			return result, fmt.Errorf(&quot;%w: %w&quot;, ErrModelFailure, modelErr)
+		}
+		if err := validateResponse(response, limits.MaxResponseBytes); err != nil {
+			return result, err
+		}
+		message := cloneMessage(response.Message)
+</code></pre>
+        </div>
+        <div class="source-block" data-path="internal/model/model.go" data-start="44" data-end="58">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/model.go#L44-L58">internal/model/model.go · Model · L44–58</a><button type="button" data-copy="contract-code" aria-label="复制源码：Model L44–58" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="Model 源码摘录"><code id="contract-code">type Request struct {
+	Messages []Message        `json:&quot;messages&quot;`
+	Tools    []ToolDefinition `json:&quot;tools&quot;`
+}
+
+type Response struct {
+	Finish  Finish  `json:&quot;finish&quot;`
+	Message Message `json:&quot;message&quot;`
+}
+
+type Model interface {
+	// Generate is synchronous. The response must remain readable while the
+	// caller validates and copies it. Implementations should honor ctx.
+	Generate(ctx context.Context, request Request) (Response, error)
+}
+</code></pre>
+        </div>
+        <div class="source-block" data-path="internal/runtime/protocol.go" data-start="66" data-end="83">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L66-L83">internal/runtime/protocol.go · validateResponse · L66–83</a><button type="button" data-copy="validation-code" aria-label="复制源码：validateResponse L66–83" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="validateResponse 源码摘录"><code id="validation-code">	if message.Role != model.Assistant || message.ToolCallID != &quot;&quot; {
+		return fmt.Errorf(&quot;%w: invalid assistant message&quot;, ErrProtocol)
+	}
+	switch response.Finish {
+	case model.Final:
+		if message.Call != nil || message.Content == &quot;&quot; || !utf8.ValidString(message.Content) {
+			return fmt.Errorf(&quot;%w: invalid final message&quot;, ErrProtocol)
+		}
+	case model.ToolCall:
+		if message.Call == nil || message.Call.ID == &quot;&quot; || message.Call.Name != document.ToolName ||
+			message.Content != &quot;&quot; {
+			return fmt.Errorf(&quot;%w: invalid tool proposal&quot;, ErrProtocol)
+		}
+	default:
+		return fmt.Errorf(&quot;%w: unsupported finish %q&quot;, ErrProtocol, response.Finish)
+	}
+	return nil
+}
+</code></pre>
+        </div>
+        <h4>合法提案必须有执行和继续的条件</h4>
+        <p>响应校验核对工具名。Driver 再用 <code>documentID</code> 严格解析允许的参数，同时检查两项额度和上下文。读函数只接收上下文与已校验的 ID，返回文本或错误。计数位于实际调用之前，所以合法提案在预算不足时保持 0 次读取。把预算检查移到调用之后，外部动作已经发生。</p>
+        <div class="source-block" data-path="internal/runtime/driver.go" data-start="104" data-end="119">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L104-L119">internal/runtime/driver.go · (*Driver).Run · L104–119</a><button type="button" data-copy="budget-code" aria-label="复制源码：(*Driver).Run L104–119" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="(*Driver).Run 源码摘录"><code id="budget-code">		call := message.Call
+		if _, exists := seen[call.ID]; exists {
+			return result, fmt.Errorf(&quot;%w: duplicate call ID %q&quot;, ErrProtocol, call.ID)
+		}
+		id, err := documentID(call.Arguments)
+		if err != nil {
+			return result, err
+		}
+		if result.ToolAttempts &gt;= limits.MaxToolCalls || result.ModelAttempts &gt;= limits.MaxModelCalls {
+			return result, fmt.Errorf(&quot;%w: tool call requires tool budget and a remaining model call&quot;, ErrBudget)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ToolAttempts++
+		content, toolErr := d.read(ctx, id)
+</code></pre>
+        </div>
+        <div class="source-block" data-path="internal/document/document.go" data-start="16" data-end="24">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/document/document.go#L16-L24">internal/document/document.go · Read · L16–24</a><button type="button" data-copy="tool-code" aria-label="复制源码：Read L16–24" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="Read 源码摘录"><code id="tool-code">func Read(ctx context.Context, id string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return &quot;&quot;, err
+	}
+	if id != SecurityID {
+		return &quot;&quot;, errors.New(&quot;unknown document&quot;)
+	}
+	return SecurityText, nil
+}
+</code></pre>
+        </div>
+        <h4>从读取结果到第二轮，再接纳 final</h4>
+        <p>工具返回后，Driver 先验证返回值，再构建含 <code>ToolCallID</code> 的完整消息组。它在确认下一轮请求大小并检查取消后才写回 <code>result.History</code>。若只追加其中一条，下一轮无法从一致的历史理解这次读取。循环继续调用模型，脚本保留相同 ID 的工具结果并据此生成正文。Driver 校验合法 final 后设置 <code>Final</code> 和历史并结束，CLI 只负责输出或报错。</p>
+        <div class="source-block" data-path="internal/runtime/driver.go" data-start="126" data-end="140">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L126-L140">internal/runtime/driver.go · (*Driver).Run · L126–140</a><button type="button" data-copy="history-code" aria-label="复制源码：(*Driver).Run L126–140" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="(*Driver).Run 源码摘录"><code id="history-code">		if len(content) &gt; limits.MaxToolResultBytes {
+			return result, fmt.Errorf(&quot;%w: tool result exceeds %d bytes&quot;, ErrBudget, limits.MaxToolResultBytes)
+		}
+		if !utf8.ValidString(content) {
+			return result, fmt.Errorf(&quot;%w: tool result contains invalid UTF-8&quot;, ErrProtocol)
+		}
+		history := append(result.History, message, model.Message{Role: model.Tool, ToolCallID: call.ID, Content: content})
+		if err := checkJSONSize(newRequest(history), limits.MaxRequestBytes, &quot;next request&quot;); err != nil {
+			return result, err
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.History = history
+		seen[call.ID] = struct{}{}
+</code></pre>
+        </div>
+        <div class="source-block" data-path="internal/model/scripted.go" data-start="32" data-end="39">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L32-L39">internal/model/scripted.go · Scripted.Generate · L32–39</a><button type="button" data-copy="scripted-code" aria-label="复制源码：Scripted.Generate L32–39" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="Scripted.Generate 源码摘录"><code id="scripted-code">	case 3:
+		proposal, result := request.Messages[1], request.Messages[2]
+		if proposal.Role == Assistant &amp;&amp; proposal.Call != nil &amp;&amp; result.Role == Tool &amp;&amp;
+			result.ToolCallID == proposal.Call.ID {
+			return Response{Finish: Final, Message: Message{
+				Role: Assistant, Content: &quot;安全规范要求：&quot; + result.Content,
+			}}, nil
+		}
+</code></pre>
+        </div>
+        <div class="source-block" data-path="internal/runtime/driver.go" data-start="95" data-end="102">
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L95-L102">internal/runtime/driver.go · (*Driver).Run · L95–102</a><button type="button" data-copy="final-code" aria-label="复制源码：(*Driver).Run L95–102" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="(*Driver).Run 源码摘录"><code id="final-code">		if response.Finish == model.Final {
+			if err := contextError(ctx); err != nil {
+				return result, err
+			}
+			result.History = append(result.History, message)
+			result.Final = message.Content
+			return result, nil
+		}
+</code></pre>
+        </div>
+        <h3>第三层 · 完整源码与工程验证</h3>
         <details>
-          <summary>查看源码路径、测试与本地复现命令</summary>
+          <summary>获取基线、下载源码摘录并重跑测试</summary>
           <ul class="source-list">
-            <li>CLI 组装运行依赖和输出结果。<a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/cmd/runtime/main.go#L22"><code>cmd/runtime/main.go · run</code></a></li>
-            <li>Driver 管理校验、额度、历史和唯一一次生产调用点。<a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L47"><code>internal/runtime/driver.go · (*Driver).Run</code></a></li>
-            <li>脚本模型根据消息历史给出提案或回答。<a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L16"><code>internal/model/scripted.go · Scripted.Generate</code></a></li>
-            <li>只读函数访问固定进程内文档。<a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/document/document.go#L16"><code>internal/document/document.go · Read</code></a></li>
-            <li><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L52">四条轨迹的集成测试</a>与<a href="https://github.com/linko-zhao/mini-agent-runtime/actions/runs/47476998051">基线 CI 结果</a>。</li>
+            <li><a href="https://github.com/linko-zhao/mini-agent-runtime/tree/78be98ad43752c007767bf1e66d4d8bd3e09ab59">完整阶段源码</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L48">validateResponse</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L16">Scripted.Generate</a></li>
+            <li><a href="r0-source-excerpts.txt" download>下载本页 Go 源码摘录</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L52">真实 Go 场景</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/actions/runs/47476998051">基线 CI</a></li>
           </ul>
-          <p>可选实践：在固定提交的独立工作区，使用 Go 1.27.4 运行以下命令。复现工程测试和完成无代码口述是两项独立的学习记录。</p>
-          <pre tabindex="0" aria-label="本地复现命令"><code>GOTOOLCHAIN=local GOPROXY=off go test -count=1 -v ./integration -run 'TestR0X(01A|01B|02|03)'
+          <p>在已有仓库中建立个人练习 worktree，再进入该目录。以下验证命令在 Go 1.27.4 下已经执行通过。</p>
+          <pre tabindex="0" aria-label="基线和验证命令"><code>git worktree add -b practice/l01 ../mini-agent-l01 78be98ad43752c007767bf1e66d4d8bd3e09ab59
+cd ../mini-agent-l01
+GOTOOLCHAIN=local GOPROXY=off go test -count=1 -v ./integration -run 'TestR0X(01A|01B|02|03)'
 GOTOOLCHAIN=local GOPROXY=off go run ./cmd/runtime 'Agent 安全规范要求什么？'</code></pre>
         </details>
       </section>
 
-      <footer>
-        <span>L01 样板 v0.1</span>
-        <a href="#content">返回开头</a>
-        <span>L02 待发布</span>
-      </footer>
+      <section id="practice" aria-labelledby="practice-heading">
+        <h2 id="practice-heading">隔离实践</h2>
+        <h3>A · 修改工具返回的事实</h3>
+        <p>先预测调用次数、最后一条工具消息和最终回答。进入上节建立的个人 worktree，先运行下面命令记录原始结果，再仅修改 <code>internal/document/document.go</code> 中的 <code>SecurityText</code> 为「仅允许从受控环境发布。」并重跑 CLI。输出应随正文改变，闭环仍需要 2 次模型调用和 1 次读取。基线测试的 <code>changed</code> 子场景替换工具返回值，验证同一因果关系；修改常量后，原始文案断言会故意显示差异。</p>
+        <pre tabindex="0" aria-label="修改 fixture 后的验证命令"><code>GOTOOLCHAIN=local GOPROXY=off go run ./cmd/runtime 'Agent 安全规范要求什么？'</code></pre>
+        <h3>B · 限制可继续的模型调用</h3>
+        <p>先预测合法提案是否启动读取以及历史会保留几条消息。在个人 worktree 的 <code>cmd/runtime/main.go</code> 为 <code>runtime.DefaultLimits()</code> 结果单独定义变量，将 <code>MaxModelCalls</code> 改为 <code>1</code> 再传给 <code>runtime.New</code>。重跑同一 CLI，预期返回 <code>budget</code> 和非零退出码。真实集成子场景 <code>no_next_model</code> 进一步断言 1 / 0 和仅一条用户历史。首次调用已经耗尽额度，因此读取的结果无法进入后续模型轮次。</p>
+        <pre tabindex="0" aria-label="预算验证命令"><code>GOTOOLCHAIN=local GOPROXY=off go test -count=1 -v ./integration -run 'TestR0X03_CallBudgets/no_next_model'</code></pre>
+      </section>
+
+      <section id="understanding" aria-labelledby="understanding-heading">
+        <h2 id="understanding-heading">理解验收</h2>
+        <ol class="questions">
+          <li>不看源码，画出两轮请求与一次读取，标注每条消息在什么时候被接纳。删去 Tool Result 后，第二轮还知道什么？</li>
+          <li>模型生成合法提案之后，哪个组件拥有执行权？分别解释未知工具和额度只剩首轮时的停止点。</li>
+          <li>如果工具已经启动却返回无效正文，尝试计数和历史是否必须同时变化？为什么？</li>
+          <li>如果每个请求都必须读同一份文档，你会如何简化设计？当增加第二个允许的工具，Driver 最先遇到哪种新的设计压力？</li>
+        </ol>
+        <details>
+          <summary>对照参考答案</summary>
+          <ol>
+            <li>历史从用户问题开始。第一轮产生提案，读取结果验证后才与提案一起接纳。第二轮看到带同一 ID 的正文。少了结果便无法依靠本次读取回答。</li>
+            <li>Driver 判断执行条件。未知工具在协议检查时被拦截；合法提案在没有下一次模型调用额度时被预算拦截。两者都没有启动 Tool，也没有接纳提案。</li>
+            <li>次数已经增加，因为动作确实开始了。无效正文无法通过结果检查，提案与工具结果都留在已接纳历史之外。</li>
+            <li>可以固定先读取、再生成，单独保护读取入口。加入第二个工具后，需要让工具定义、参数检查、许可范围和具体派发保持一致，这才是扩展编排机制的理由。</li>
+          </ol>
+        </details>
+        <fieldset id="progress" hidden>
+          <legend>个人学习记录</legend>
+          <label><input type="checkbox" id="understood"> 我能独立推演闭环、故障和方案取舍</label>
+          <label><input type="checkbox" id="practiced"> 我已在隔离工作区完成复现（可选）</label>
+          <p class="caption" id="storage-status" role="status">两项独立记录，仅保存在当前浏览器。</p>
+        </fieldset>
+      </section>
+      <footer><span>L01 样板 v0.2</span><a href="#top">返回开头</a><span>L02 待发布</span></footer>
     </main>
   </div>
 </body>
