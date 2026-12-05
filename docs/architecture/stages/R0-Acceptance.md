@@ -1,10 +1,11 @@
 # R0 · Gate A 验收记录
 
-验证日期：2026-12-05（北京时间）。本地验证通过，GitHub Actions 与最终 Gate A 审查待完成。
+验收日期：2026-12-05（北京时间）。R0 通过 Gate A，以下完整 SHA 作为后续课程的工程基线。
 
 | 项目 | 值 |
 | --- | --- |
-| 验证的实现提交 | `c2eb890e549a39911880942c13b2cfb328b670f2` |
+| 已验收基线 | `78be98ad43752c007767bf1e66d4d8bd3e09ab59` |
+| 本地验证的源码提交 | `c2eb890e549a39911880942c13b2cfb328b670f2` |
 | 开工时远端 main | `b9e879d1bfd5b1c9a91aa9d0d9f37cd6dca1e78d` |
 | 平台 | Linux amd64，GCC 14.2.0，glibc 2.41 |
 | Go 工具链 | `go1.27.4`，`GOTOOLCHAIN=local`，race 使用 `CGO_ENABLED=1` |
@@ -32,6 +33,12 @@
 
 空查询的标准错误为 `invalid_input: expected a non-empty UTF-8 input`。
 
+## GitHub Actions
+
+远端 `main` 的已验收基线在 `ubuntu-24.04` 上通过了工具链、格式、普通测试、race、vet 和构建检查。该基线与本地验证提交相比只有文档变更。[R0 工作流运行](https://github.com/linko-zhao/mini-agent-runtime/actions/runs/47476998051)
+
+核验了唯一 Driver 和固定只读工具的源码，与 R0-X01A/B、X02–07 的实际结果一致。两个远端归档引用与开工记录一致，原个人工作区保持隔离。验收未发现阻断项。
+
 ## 行为证据
 
 | 场景 | 测试断言 |
@@ -44,6 +51,6 @@
 | R0-X07 | CLI 返回真实 fixture 内容、空输入退出 1、缺少参数退出 2。 |
 | AST/import 审查 | 生产代码只有一个 `Generate` 调用点，位于 Driver。Model 和文档实现无 Runtime 依赖。 |
 
-R0 的模型为确定性脚本，调用的是固定进程内只读文档。真实 Provider、MCP、持久化和显式状态由后续阶段规格覆盖。GitHub Actions 工作流已配置，远端运行结果仍待验证。macOS 与 Windows 未运行验证。最终 Gate A 审查、阶段标签授权、课程 Gate B 均待完成。
+R0 的模型为确定性脚本，调用的是固定进程内只读文档。真实 Provider、MCP、持久化和显式状态由后续阶段规格覆盖。macOS 与 Windows 未运行验证。阶段标签和课程 Gate B 仍需各自授权。
 
 [R0 规格](R0.md) · [设计与启动授权](R0-T0.md)

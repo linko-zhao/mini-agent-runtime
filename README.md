@@ -8,7 +8,7 @@
 
 | 项目 | 状态 |
 | --- | --- |
-| Project A · Runtime Architecture V2 | R0 实现与测试已就绪，等待 Gate A 最终验收 |
+| Project A · Runtime Architecture V2 | R0 已通过 Gate A，工程基线已固定 |
 | Project B · Learning System V2 | 弹性知识体系与 L01 样板规格，未发布 |
 | 新课程 | 0 个正式单元，计划由 L01 开始 |
 | 个人学习实践 | 后续独立分支或工作区，从新基线开始 |
