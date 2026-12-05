@@ -1,0 +1,41 @@
+name: R0
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    env:
+      GOTOOLCHAIN: local
+      GOPROXY: 'off'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Toolchain
+        run: |
+          go version
+          go env GOOS GOARCH CC GOTOOLCHAIN
+          gcc --version
+          test "$(go list -m all)" = github.com/linko-zhao/mini-agent-runtime
+      - name: Format
+        run: test -z "$(gofmt -l cmd internal integration)"
+      - name: Test
+        run: go test -count=1 ./...
+      - name: Race
+        run: CGO_ENABLED=1 go test -race -count=1 ./...
+      - name: Vet and build
+        run: |
+          go vet ./...
+          go build -o "$RUNNER_TEMP/runtime" ./cmd/runtime

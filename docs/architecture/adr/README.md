@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-本目录管理具有长远影响的设计决定，不重复 stage spec 中一般实现细节。当前日期 2026-12-04；四项启动前决定均为 **Proposed（建议采纳，未经用户确认）**。用户批准本轮设计提交不等同于启动工程，R0 启动前确认接受或修改。
+本目录管理具有长远影响的设计决定。2026-12-05（北京时间），用户确认了四项启动前决定。工程启动待独立授权。见 [R0-T0 确认记录](../stages/R0-T0.md)。
 
 ## 规范
 
@@ -8,10 +8,10 @@
 
 | ID | 决策 | 状态 |
 |---|---|---|
-| [001](001-single-driver.md) | 唯一执行核心与阶段性权威事实 | Proposed |
-| [002](002-neutral-model-protocol.md) | 中立消息与 Model 边界 | Proposed |
-| [003](003-go-toolchain.md) | Go 版本、工具链与依赖 | Proposed |
-| [004](004-stage-baselines.md) | 源码基线、个人实践隔离 | Proposed |
+| [001](001-single-driver.md) | 唯一执行核心与阶段性权威事实 | Accepted |
+| [002](002-neutral-model-protocol.md) | 中立消息与 Model 边界 | Accepted |
+| [003](003-go-toolchain.md) | Go 版本、工具链与依赖 | Accepted |
+| [004](004-stage-baselines.md) | 源码基线、个人实践隔离 | Accepted |
 
 ## 后续决策点（仅计划，不冻结 ID/接口/存储选型）
 
