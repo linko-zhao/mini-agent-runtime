@@ -9,7 +9,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | Project A · Runtime Architecture V2 | R0 已通过 Gate A，工程基线已固定 |
-| Project B · Learning System V2 | 弹性知识体系与 L01 v0.2 样板，等待读者确认 |
+| Project B · Learning System V2 | 弹性知识体系与 L01 v0.2 样板已获确认，正式首发待授权 |
 | 新课程 | 0 个正式单元，计划由 L01 开始 |
 | 个人学习实践 | 后续独立分支或工作区，从新基线开始 |
 | 原课程自动化 | 基线记录为暂停，本轮不触发、不恢复 |

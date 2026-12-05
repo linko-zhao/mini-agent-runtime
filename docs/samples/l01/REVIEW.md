@@ -1,6 +1,6 @@
 # L01 教学样板 · 实施与验收记录
 
-2026-12-05（北京时间）。技术检查通过，等待读者实际阅读并交互确认。[Issue #18](https://github.com/linko-zhao/mini-agent-runtime/issues/18)
+2026-12-05（北京时间）。技术检查通过，用户已确认样板可作为后续推进基准。[Issue #18](https://github.com/linko-zhao/mini-agent-runtime/issues/18)
 
 样板入口为 [index.html](index.html)。HTML、CSS、JS 和源码附件应放在同一目录。浏览器允许本地文件访问时可直接打开。也可在该目录运行 `python3 -m http.server 8765 --bind 127.0.0.1`，访问 `http://127.0.0.1:8765/`。完成主讲义、回放、核心源码阅读和下载都只需这些本地资源。
 
@@ -58,4 +58,4 @@
 
 ## 读者确认与发布边界
 
-样板仍等待读者确认。请先回放一条轨迹，再用自己的话说明校验为何位于外部动作之前、为什么第二轮输入有新事实，以及同一个问题在固定工作流中如何取舍。正式发布与发布进度由 Issue #19 另行处理。
+2026-12-05（北京时间），用户在 Codex 对话中确认「可以以此L01教学样板继续推进」。本次确认覆盖工程设计讲解、就近折叠源码的版本（`f549fadb5252cbeacec3b8460e0b70cdbe183ee9`）。正式首发与课程发布进度由 #19 在取得独立授权后处理。[Issue #19](https://github.com/linko-zhao/mini-agent-runtime/issues/19)
