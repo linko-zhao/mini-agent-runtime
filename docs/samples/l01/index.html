@@ -32,7 +32,7 @@
           <a href="#question" aria-current="location">导读与架构位置</a>
           <a href="#mechanism">从固定流程到闭环</a>
           <a href="#playback">运行机制实验</a>
-          <a href="#evidence">Go 源码解读</a>
+          <a href="#evidence">工程实现与代码设计</a>
           <a href="#practice">隔离实践</a>
           <a href="#understanding">理解验收</a>
         </nav>
@@ -63,7 +63,7 @@
             </g>
           </svg>
           </div>
-          <figcaption>知识关系沿用课程计划中的 K ID。R0 的控制闭环支撑后续扩展；图中规划节点表示学习依赖，源码关系见本课后面的调用图。<a href="https://github.com/linko-zhao/mini-agent-runtime/blob/main/docs/refactoring/03-Learning-System-V2-Plan.md#2-独立知识体系由问题和依赖决定而非旧课件日序">知识体系</a></figcaption>
+          <figcaption>知识关系沿用课程计划中的 K ID。R0 的控制闭环支撑后续扩展；图中规划节点表示学习依赖，Go 包的依赖关系见后面的工程实现章节。<a href="https://github.com/linko-zhao/mini-agent-runtime/blob/main/docs/refactoring/03-Learning-System-V2-Plan.md#2-独立知识体系由问题和依赖决定而非旧课件日序">知识体系</a></figcaption>
         </figure>
       </section>
 
@@ -190,39 +190,183 @@
       </section>
 
       <section id="evidence" aria-labelledby="evidence-heading">
-        <h2 id="evidence-heading">Go 源码解读</h2>
-        <p>沿固定 R0 基线 <code class="sha">78be98ad43752c007767bf1e66d4d8bd3e09ab59</code> 的一次读取追踪控制权。以下代码块从该提交逐字摘录，片段各自独立，未包含周边分支。</p>
+        <h2 id="evidence-heading">工程实现与代码设计</h2>
+        <p>同一个 <code>Driver</code> 可以反复回答文档问题。每次运行都要能说明哪条回复来自模型、哪次读取已经发生、哪些消息已成为下一轮输入。R0 将这些责任分给组装入口、执行控制、消息协议和只读能力。以下设计和可展开源码均对应已验收的 R0 基线 <code class="sha">78be98ad43752c007767bf1e66d4d8bd3e09ab59</code>。</p>
+
+        <h3>模块边界在哪里</h3>
+        <p><code>cmd/runtime</code> 是组装入口。它从命令行取出问题，将 <code>model.Scripted</code>、<code>document.Read</code> 和默认额度交给 <code>runtime.New</code>，再把 Run 的结果转成输出或退出状态。CLI 知道具体用哪套依赖，判断能否执行提案则由 <code>internal/runtime</code> 统一负责。调用方换成集成测试时，可以换一个模型来复现非法提案，仍会经过同一套检查。</p>
         <figure class="mechanism">
-          <div class="scroll-region call-sequence" tabindex="0" role="region" aria-label="Go 源码调用顺序，可横向滚动">
-            <ol><li><code>main.run</code></li><li><code>Driver.Run</code></li><li><code>Model.Generate</code></li><li><code>document.Read</code></li><li><code>History</code> 接纳</li><li><code>Model.Generate</code></li><li><code>Result</code></li></ol>
-          </div>
-          <figcaption>源码调用与数据变化的顺序。两个 <code>Generate</code> 事件来自循环里的同一个调用点。<code>History</code> 表示数据变化，工具和模型返回后均由 Driver 继续推进。</figcaption>
+          <ul class="package-map" aria-label="R0 的 Go 包依赖">
+            <li><code>cmd/runtime</code><span aria-hidden="true">→</span><span><code>internal/runtime</code> · 入口组装并启动 Run</span></li>
+            <li><code>cmd/runtime</code><span aria-hidden="true">→</span><span><code>internal/model</code>、<code>internal/document</code> · 选择具体依赖</span></li>
+            <li><code>internal/runtime</code><span aria-hidden="true">→</span><span><code>internal/model</code>、<code>internal/document</code> · 使用协议与固定文档约束</span></li>
+          </ul>
+          <figcaption>箭头表示 Go 包的导入方向。Model 和 document 各自独立，执行时由 Driver 调用已注入的模型和读取函数。</figcaption>
         </figure>
-        <h3>第一层 · 原理伪代码</h3>
-        <p>下面用教学伪代码表达机制，略去错误传播、具体类型、字节上限和取消校验。</p>
-        <pre tabindex="0" aria-label="教学伪代码"><code>history ← [user(question)]
-loop:
-    response ← call_model(copy(history), tool_definition)
-    validate(response)
-    if response is final: return accept_final(history, response)
-    require_allowed_tool_and_remaining_budget(response)
-    content ← read_document(response.document_id)
-    history ← accept_together(history, response.proposal, result(content))</code></pre>
-        <h3>第二层 · 真实核心代码</h3>
-        <h4>先组装能力，再运行</h4>
-        <p>CLI 传入问题、脚本模型、只读函数和额度。它接收 <code>Result</code> 与错误，但不选择工具也不接纳历史。把依赖以值或函数注入，能用替代模型复现直接返回和非法提案；若让 CLI 自己读取，就会跳过 Driver 的前置判断。</p>
-        <div class="source-block" data-path="cmd/runtime/main.go" data-start="27" data-end="29">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/cmd/runtime/main.go#L27-L29">cmd/runtime/main.go · run · L27–29</a><button type="button" data-copy="cli-code" aria-label="复制源码：run L27–29" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="run 源码摘录"><code id="cli-code">	script := model.Scripted{ToolName: document.ToolName, DocumentID: document.SecurityID}
+        <p><code>internal/model</code> 定义与供应商无关的消息和模型契约，脚本模型也在这个包里。<code>internal/document</code> 提供固定正文、文档 ID 和读取函数，返回文本或错误。两个包都能在没有 Driver 的情况下实现自己的职责。R0 的耦合点也很明确：Runtime 在校验时仍使用 document 的固定工具名和参数约束，一条读取函数足以覆盖这个场景。新增工具将改变定义、校验和派发，这超出了当前设计。</p>
+        <details class="source-evidence">
+          <summary>查阅 CLI 组装与固定读取实现</summary>
+          <div class="source-block" data-path="cmd/runtime/main.go" data-start="22" data-end="39">
+            <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/cmd/runtime/main.go#L22-L39">cmd/runtime/main.go · run · L22–39</a><button type="button" data-copy="cli-code" aria-label="复制源码：run L22–39" hidden>复制</button></div>
+            <pre tabindex="0" aria-label="run 源码"><code id="cli-code">func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) != 1 {
+		fmt.Fprintln(stderr, &quot;usage: runtime &#x27;&lt;question&gt;&#x27;&quot;)
+		return 2
+	}
+	script := model.Scripted{ToolName: document.ToolName, DocumentID: document.SecurityID}
 	driver := runtime.New(script, document.Read, runtime.DefaultLimits())
 	result, err := driver.Run(ctx, args[0])
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if _, err := fmt.Fprintln(stdout, result.Final); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
+}
 </code></pre>
-        </div>
-        <h4>请求是历史的副本，响应要先验证</h4>
-        <p><code>Generate</code> 只接收 <code>Request</code>，返回结构化 <code>Response</code> 或错误。调用前 Driver 复制已接纳的消息并计数，防止模型修改权威历史；调用后先处理取消、依赖错误，再验证响应大小和结构。若直接采信输出，未知工具、格式无效的 final 或随意构造的参数就可能越过边界。</p>
-        <div class="source-block" data-path="internal/runtime/driver.go" data-start="72" data-end="94">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L72-L94">internal/runtime/driver.go · (*Driver).Run · L72–94</a><button type="button" data-copy="generate-code" aria-label="复制源码：(*Driver).Run L72–94" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="(*Driver).Run 源码摘录"><code id="generate-code">		request := newRequest(result.History)
+          </div>
+          <div class="source-block" data-path="internal/document/document.go" data-start="16" data-end="24">
+            <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/document/document.go#L16-L24">internal/document/document.go · Read · L16–24</a><button type="button" data-copy="document-code" aria-label="复制源码：Read L16–24" hidden>复制</button></div>
+            <pre tabindex="0" aria-label="Read 源码"><code id="document-code">func Read(ctx context.Context, id string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return &quot;&quot;, err
+	}
+	if id != SecurityID {
+		return &quot;&quot;, errors.New(&quot;unknown document&quot;)
+	}
+	return SecurityText, nil
+}
+</code></pre>
+          </div>
+        </details>
+
+        <h3>类型如何表达所有权</h3>
+        <p><code>Driver</code> 持有 <code>Model</code> 接口、读取函数和 <code>Limits</code>。模型接口只承诺一次同步 <code>Generate(ctx, request)</code>，传入请求，返回响应或错误。读取函数只接收上下文和文档 ID。两者都没有直接写入 Run 历史的入口。<code>Limits</code> 将模型与工具的次数上限、请求与结果的字节上限、运行超时集中在一起；Driver 每次运行使用这份配置，计数则从零开始。次数限制约束调用数量，字节限制阻止超大输入或输出，超时通过上下文传递，模型和读取函数需要配合取消。</p>
+        <p>单次运行的 <code>Result</code>、已见调用 ID 和上下文都在 <code>Run</code> 内创建。两个 Run 可以使用同一个 Driver，各自更新自己的 <code>History</code>、<code>Final</code> 和 <code>ModelAttempts</code>、<code>ToolAttempts</code>，不会共用这些运行数据。若注入的模型或读取函数自己保留可变状态，并发安全仍由该依赖负责。<code>Result</code> 连同 <code>error</code> 返回，出错时也能看到当时已接纳的历史和已经尝试的调用次数。R0 的这些数据随一次 Run 存在，没有持久化或恢复能力。</p>
+        <p><code>Request</code> 用 <code>Messages</code> 传递已接纳历史的副本，用 <code>Tools</code> 传递工具定义。模型返回的 <code>Response</code> 则由 <code>Finish</code> 指示结束类型，<code>Message</code> 承载候选消息。<code>Message.Role</code> 区分用户、模型和工具。待执行的模型消息使用 <code>Call</code>，其中 <code>ID</code> 用于关联结果，<code>Name</code> 指定工具，<code>Arguments</code> 携带待解析的 JSON。工具消息用 <code>ToolCallID</code> 引用同一个 ID，并把正文放进 <code>Content</code>。这些字段的组合由 Driver 校验，例如合法的 <code>final</code> 有文本且没有 <code>Call</code>。</p>
+        <details class="source-evidence">
+          <summary>查阅 Driver、Limits、Result 与消息协议声明</summary>
+          <div class="source-block" data-path="internal/runtime/driver.go" data-start="13" data-end="45">
+            <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L13-L45">internal/runtime/driver.go · Limits、Result、Driver、New · L13–45</a><button type="button" data-copy="runtime-types-code" aria-label="复制源码：Limits、Result、Driver、New L13–45" hidden>复制</button></div>
+            <pre tabindex="0" aria-label="Limits、Result、Driver、New 源码"><code id="runtime-types-code">type Limits struct {
+	MaxModelCalls      int
+	MaxToolCalls       int
+	MaxRequestBytes    int
+	MaxResponseBytes   int
+	MaxToolResultBytes int
+	Timeout            time.Duration
+}
+
+func DefaultLimits() Limits {
+	return Limits{
+		MaxModelCalls: 4, MaxToolCalls: 2, MaxRequestBytes: 32 &lt;&lt; 10,
+		MaxResponseBytes: 8 &lt;&lt; 10, MaxToolResultBytes: 4 &lt;&lt; 10, Timeout: 5 * time.Second,
+	}
+}
+
+type Result struct {
+	Final         string
+	History       []model.Message
+	ModelAttempts int
+	ToolAttempts  int
+}
+
+type Driver struct {
+	model model.Model
+	read  func(context.Context, string) (string, error)
+
+	limits Limits
+}
+
+func New(m model.Model, read func(context.Context, string) (string, error), limits Limits) *Driver {
+	return &amp;Driver{model: m, read: read, limits: limits}
+}
+</code></pre>
+          </div>
+          <div class="source-block" data-path="internal/model/model.go" data-start="25" data-end="58">
+            <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/model.go#L25-L58">internal/model/model.go · Call、Message、ToolDefinition、Request、Response、Model · L25–58</a><button type="button" data-copy="model-types-code" aria-label="复制源码：Call、Message、ToolDefinition、Request、Response、Model L25–58" hidden>复制</button></div>
+            <pre tabindex="0" aria-label="Call、Message、ToolDefinition、Request、Response、Model 源码"><code id="model-types-code">type Call struct {
+	ID        string          `json:&quot;id&quot;`
+	Name      string          `json:&quot;name&quot;`
+	Arguments json.RawMessage `json:&quot;arguments&quot;`
+}
+
+type Message struct {
+	Role       Role   `json:&quot;role&quot;`
+	Content    string `json:&quot;content,omitempty&quot;`
+	Call       *Call  `json:&quot;call,omitempty&quot;`
+	ToolCallID string `json:&quot;tool_call_id,omitempty&quot;`
+}
+
+type ToolDefinition struct {
+	Name        string          `json:&quot;name&quot;`
+	Description string          `json:&quot;description&quot;`
+	Parameters  json.RawMessage `json:&quot;parameters&quot;`
+}
+
+type Request struct {
+	Messages []Message        `json:&quot;messages&quot;`
+	Tools    []ToolDefinition `json:&quot;tools&quot;`
+}
+
+type Response struct {
+	Finish  Finish  `json:&quot;finish&quot;`
+	Message Message `json:&quot;message&quot;`
+}
+
+type Model interface {
+	// Generate is synchronous. The response must remain readable while the
+	// caller validates and copies it. Implementations should honor ctx.
+	Generate(ctx context.Context, request Request) (Response, error)
+}
+</code></pre>
+          </div>
+        </details>
+
+        <h3>Driver.Run 如何推进一次请求</h3>
+        <p><code>Run(ctx, input)</code> 接收父上下文和问题，用已组装的模型及读取函数同步完成这一轮执行，最后返回 <code>Result</code> 和 <code>error</code>。它在单个循环中管理进度，正常读取前后的两次 <code>Generate</code> 使用同一个调用点。</p>
+        <figure class="mechanism">
+          <div class="scroll-region call-sequence" tabindex="0" role="region" aria-label="Driver.Run 的正常读取路径，可横向滚动">
+            <ol><li>初始化</li><li>构建请求并调用模型</li><li>检查提案</li><li>启动读取</li><li>接纳消息组</li><li>回到模型调用点</li></ol>
+          </div>
+          <figcaption>收到合法 final 时，Driver 接纳最终消息并退出。失败分支提前返回当前 Result 和错误。</figcaption>
+        </figure>
+        <p><strong>初始化并构建请求。</strong>Driver 验证输入和配置，从父上下文派生超时上下文，再用用户问题初始化历史。每次调用模型前检查取消和额度，用当前历史和固定工具定义构建请求，并计算其大小。<code>cloneMessage</code> 复制消息以及其中的 <code>Call</code> 和参数字节，避免模型修改 Run 的历史。只有真正发起调用时，<code>ModelAttempts</code> 才增加。</p>
+        <p><strong>根据返回内容分流。</strong>模型返回后，Driver 先处理取消和调用错误，再用 <code>validateResponse</code> 检查字节上限和消息形态。收到合法 final 时，Driver 将最终消息追加到 <code>History</code>、把正文写入 <code>Final</code>，随后返回。对工具提案，它还检查 ID 是否已用过，用 <code>documentID</code> 将 JSON 参数解析成允许读取的文档 ID，并确认工具额度充足、还剩至少一次模型调用。通过这些检查与取消检查后，才增加 <code>ToolAttempts</code> 并传入文档 ID。工具无需理解模型协议。</p>
+        <p><strong>用结果决定是否继续。</strong>读取返回后，Driver 检查取消、读取错误、结果大小和 UTF-8。它先构造候选历史，加入提案及同 ID 的工具消息，再检查下一份请求是否超限。两条消息只有在检查通过后才写回 <code>Result.History</code>，此时 ID 才登记为已见。下一次循环把完整消息组交给模型。这个接纳点确保模型能够把每条工具结果与对应提案一起理解。</p>
+        <details class="source-evidence">
+          <summary>查阅完整 Driver.Run 实现</summary>
+          <div class="source-block" data-path="internal/runtime/driver.go" data-start="47" data-end="142">
+            <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L47-L142">internal/runtime/driver.go · (*Driver).Run · L47–142</a><button type="button" data-copy="run-code" aria-label="复制源码：(*Driver).Run L47–142" hidden>复制</button></div>
+            <pre tabindex="0" aria-label="(*Driver).Run 源码"><code id="run-code">func (d *Driver) Run(ctx context.Context, input string) (Result, error) {
+	var result Result
+	limits := d.limits
+	if input == &quot;&quot; || !utf8.ValidString(input) {
+		return result, fmt.Errorf(&quot;%w: expected a non-empty UTF-8 input&quot;, ErrInvalidInput)
+	}
+	if ctx == nil || d.model == nil || d.read == nil || limits.MaxModelCalls &lt;= 0 || limits.MaxToolCalls &lt;= 0 || limits.MaxRequestBytes &lt;= 0 ||
+		limits.MaxResponseBytes &lt;= 0 || limits.MaxToolResultBytes &lt;= 0 || limits.Timeout &lt;= 0 {
+		return result, fmt.Errorf(&quot;%w: expected a context, model, document reader and positive limits&quot;, ErrInvalidInput)
+	}
+	ctx, cancel := context.WithTimeout(ctx, limits.Timeout)
+	defer cancel()
+
+	result.History = []model.Message{{Role: model.User, Content: input}}
+	seen := make(map[string]struct{})
+	for {
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if result.ModelAttempts &gt;= limits.MaxModelCalls {
+			return result, fmt.Errorf(&quot;%w: model call limit reached&quot;, ErrBudget)
+		}
+		if len(input) &gt; limits.MaxRequestBytes {
+			return result, fmt.Errorf(&quot;%w: request exceeds %d bytes&quot;, ErrBudget, limits.MaxRequestBytes)
+		}
+		request := newRequest(result.History)
 		if err := checkJSONSize(request, limits.MaxRequestBytes, &quot;request&quot;); err != nil {
 			return result, err
 		}
@@ -245,30 +389,123 @@ loop:
 			return result, err
 		}
 		message := cloneMessage(response.Message)
+		if response.Finish == model.Final {
+			if err := contextError(ctx); err != nil {
+				return result, err
+			}
+			result.History = append(result.History, message)
+			result.Final = message.Content
+			return result, nil
+		}
+
+		call := message.Call
+		if _, exists := seen[call.ID]; exists {
+			return result, fmt.Errorf(&quot;%w: duplicate call ID %q&quot;, ErrProtocol, call.ID)
+		}
+		id, err := documentID(call.Arguments)
+		if err != nil {
+			return result, err
+		}
+		if result.ToolAttempts &gt;= limits.MaxToolCalls || result.ModelAttempts &gt;= limits.MaxModelCalls {
+			return result, fmt.Errorf(&quot;%w: tool call requires tool budget and a remaining model call&quot;, ErrBudget)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ToolAttempts++
+		content, toolErr := d.read(ctx, id)
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if toolErr != nil {
+			return result, fmt.Errorf(&quot;%w: %w&quot;, ErrToolFailure, toolErr)
+		}
+		if len(content) &gt; limits.MaxToolResultBytes {
+			return result, fmt.Errorf(&quot;%w: tool result exceeds %d bytes&quot;, ErrBudget, limits.MaxToolResultBytes)
+		}
+		if !utf8.ValidString(content) {
+			return result, fmt.Errorf(&quot;%w: tool result contains invalid UTF-8&quot;, ErrProtocol)
+		}
+		history := append(result.History, message, model.Message{Role: model.Tool, ToolCallID: call.ID, Content: content})
+		if err := checkJSONSize(newRequest(history), limits.MaxRequestBytes, &quot;next request&quot;); err != nil {
+			return result, err
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.History = history
+		seen[call.ID] = struct{}{}
+	}
+}
 </code></pre>
-        </div>
-        <div class="source-block" data-path="internal/model/model.go" data-start="44" data-end="58">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/model.go#L44-L58">internal/model/model.go · Model · L44–58</a><button type="button" data-copy="contract-code" aria-label="复制源码：Model L44–58" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="Model 源码摘录"><code id="contract-code">type Request struct {
-	Messages []Message        `json:&quot;messages&quot;`
-	Tools    []ToolDefinition `json:&quot;tools&quot;`
+          </div>
+        </details>
+        <details class="source-evidence">
+          <summary>查阅控制流伪代码与辅助方法</summary>
+          <p>教学伪代码仅保留调用、接纳和分流，略去具体错误值、取消检查和字节限制。</p>
+          <pre tabindex="0" aria-label="教学伪代码"><code>history ← [user(input)]
+loop:
+    response ← generate(request_from_copy(history))
+    validate_response(response)
+    if response is final: return accept_final(history, response)
+    id ← validate_proposal_and_remaining_budget(response)
+    content ← read_document(id)
+    history ← validate_and_accept_pair(history, response.proposal, result(content))</code></pre>
+          <div class="source-block" data-path="internal/runtime/protocol.go" data-start="14" data-end="103">
+            <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L14-L103">internal/runtime/protocol.go · documentID、checkJSONSize、validateResponse、cloneMessage、newRequest · L14–103</a><button type="button" data-copy="protocol-code" aria-label="复制源码：documentID、checkJSONSize、validateResponse、cloneMessage、newRequest L14–103" hidden>复制</button></div>
+            <pre tabindex="0" aria-label="documentID、checkJSONSize、validateResponse、cloneMessage、newRequest 源码"><code id="protocol-code">func documentID(args json.RawMessage) (string, error) {
+	d := json.NewDecoder(bytes.NewReader(args))
+	malformed := fmt.Errorf(&quot;%w: expected a JSON object with exactly one document_id field&quot;, ErrProtocol)
+	if token, err := d.Token(); err != nil || token != json.Delim(&#x27;{&#x27;) {
+		return &quot;&quot;, malformed
+	}
+	if field, err := d.Token(); err != nil || field != &quot;document_id&quot; {
+		return &quot;&quot;, malformed
+	}
+	value, err := d.Token()
+	id, ok := value.(string)
+	if err != nil || !ok || id != document.SecurityID {
+		return &quot;&quot;, fmt.Errorf(&quot;%w: invalid document_id&quot;, ErrProtocol)
+	}
+	if token, err := d.Token(); err != nil || token != json.Delim(&#x27;}&#x27;) {
+		return &quot;&quot;, malformed
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return &quot;&quot;, malformed
+	}
+	return id, nil
 }
 
-type Response struct {
-	Finish  Finish  `json:&quot;finish&quot;`
-	Message Message `json:&quot;message&quot;`
+func checkJSONSize(value any, maxBytes int, name string) error {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Errorf(&quot;%w: encode %s: %w&quot;, ErrProtocol, name, err)
+	}
+	if len(encoded) &gt; maxBytes {
+		return fmt.Errorf(&quot;%w: %s exceeds %d bytes&quot;, ErrBudget, name, maxBytes)
+	}
+	return nil
 }
 
-type Model interface {
-	// Generate is synchronous. The response must remain readable while the
-	// caller validates and copies it. Implementations should honor ctx.
-	Generate(ctx context.Context, request Request) (Response, error)
-}
-</code></pre>
-        </div>
-        <div class="source-block" data-path="internal/runtime/protocol.go" data-start="66" data-end="83">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L66-L83">internal/runtime/protocol.go · validateResponse · L66–83</a><button type="button" data-copy="validation-code" aria-label="复制源码：validateResponse L66–83" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="validateResponse 源码摘录"><code id="validation-code">	if message.Role != model.Assistant || message.ToolCallID != &quot;&quot; {
+func validateResponse(response model.Response, limit int) error {
+	message := response.Message
+	// Bound content and raw arguments before JSON encoding or parsing.
+	if len(message.Content) &gt; limit || len(message.Role) &gt; limit ||
+		len(message.ToolCallID) &gt; limit || len(response.Finish) &gt; limit {
+		return fmt.Errorf(&quot;%w: response exceeds %d bytes&quot;, ErrBudget, limit)
+	}
+	if call := message.Call; call != nil {
+		if len(call.Arguments) &gt; limit || len(call.ID) &gt; limit || len(call.Name) &gt; limit {
+			return fmt.Errorf(&quot;%w: response exceeds %d bytes&quot;, ErrBudget, limit)
+		}
+		if !utf8.Valid(call.Arguments) || !utf8.ValidString(call.ID) || !utf8.ValidString(call.Name) {
+			return fmt.Errorf(&quot;%w: proposal contains invalid UTF-8&quot;, ErrProtocol)
+		}
+	}
+	if err := checkJSONSize(response, limit, &quot;response&quot;); err != nil {
+		return err
+	}
+	if message.Role != model.Assistant || message.ToolCallID != &quot;&quot; {
 		return fmt.Errorf(&quot;%w: invalid assistant message&quot;, ErrProtocol)
 	}
 	switch response.Finish {
@@ -286,67 +523,47 @@ type Model interface {
 	}
 	return nil
 }
-</code></pre>
-        </div>
-        <h4>合法提案必须有执行和继续的条件</h4>
-        <p>响应校验核对工具名。Driver 再用 <code>documentID</code> 严格解析允许的参数，同时检查两项额度和上下文。读函数只接收上下文与已校验的 ID，返回文本或错误。计数位于实际调用之前，所以合法提案在预算不足时保持 0 次读取。把预算检查移到调用之后，外部动作已经发生。</p>
-        <div class="source-block" data-path="internal/runtime/driver.go" data-start="104" data-end="119">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L104-L119">internal/runtime/driver.go · (*Driver).Run · L104–119</a><button type="button" data-copy="budget-code" aria-label="复制源码：(*Driver).Run L104–119" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="(*Driver).Run 源码摘录"><code id="budget-code">		call := message.Call
-		if _, exists := seen[call.ID]; exists {
-			return result, fmt.Errorf(&quot;%w: duplicate call ID %q&quot;, ErrProtocol, call.ID)
-		}
-		id, err := documentID(call.Arguments)
-		if err != nil {
-			return result, err
-		}
-		if result.ToolAttempts &gt;= limits.MaxToolCalls || result.ModelAttempts &gt;= limits.MaxModelCalls {
-			return result, fmt.Errorf(&quot;%w: tool call requires tool budget and a remaining model call&quot;, ErrBudget)
-		}
-		if err := contextError(ctx); err != nil {
-			return result, err
-		}
-		result.ToolAttempts++
-		content, toolErr := d.read(ctx, id)
-</code></pre>
-        </div>
-        <div class="source-block" data-path="internal/document/document.go" data-start="16" data-end="24">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/document/document.go#L16-L24">internal/document/document.go · Read · L16–24</a><button type="button" data-copy="tool-code" aria-label="复制源码：Read L16–24" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="Read 源码摘录"><code id="tool-code">func Read(ctx context.Context, id string) (string, error) {
-	if err := ctx.Err(); err != nil {
-		return &quot;&quot;, err
+
+func cloneMessage(message model.Message) model.Message {
+	if message.Call != nil {
+		call := *message.Call
+		call.Arguments = bytes.Clone(call.Arguments)
+		message.Call = &amp;call
 	}
-	if id != SecurityID {
-		return &quot;&quot;, errors.New(&quot;unknown document&quot;)
+	return message
+}
+
+func newRequest(history []model.Message) model.Request {
+	return model.Request{
+		Messages: history,
+		Tools: []model.ToolDefinition{{
+			Name:        document.ToolName,
+			Description: &quot;Read the security policy document.&quot;,
+			Parameters:  json.RawMessage(document.Parameters),
+		}},
 	}
-	return SecurityText, nil
 }
 </code></pre>
-        </div>
-        <h4>从读取结果到第二轮，再接纳 final</h4>
-        <p>工具返回后，Driver 先验证返回值，再构建含 <code>ToolCallID</code> 的完整消息组。它在确认下一轮请求大小并检查取消后才写回 <code>result.History</code>。若只追加其中一条，下一轮无法从一致的历史理解这次读取。循环继续调用模型，脚本保留相同 ID 的工具结果并据此生成正文。Driver 校验合法 final 后设置 <code>Final</code> 和历史并结束，CLI 只负责输出或报错。</p>
-        <div class="source-block" data-path="internal/runtime/driver.go" data-start="126" data-end="140">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L126-L140">internal/runtime/driver.go · (*Driver).Run · L126–140</a><button type="button" data-copy="history-code" aria-label="复制源码：(*Driver).Run L126–140" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="(*Driver).Run 源码摘录"><code id="history-code">		if len(content) &gt; limits.MaxToolResultBytes {
-			return result, fmt.Errorf(&quot;%w: tool result exceeds %d bytes&quot;, ErrBudget, limits.MaxToolResultBytes)
+          </div>
+          <div class="source-block" data-path="internal/model/scripted.go" data-start="16" data-end="42">
+            <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L16-L42">internal/model/scripted.go · Scripted.Generate · L16–42</a><button type="button" data-copy="scripted-code" aria-label="复制源码：Scripted.Generate L16–42" hidden>复制</button></div>
+            <pre tabindex="0" aria-label="Scripted.Generate 源码"><code id="scripted-code">func (s Scripted) Generate(ctx context.Context, request Request) (Response, error) {
+	if err := ctx.Err(); err != nil {
+		return Response{}, err
+	}
+	switch len(request.Messages) {
+	case 1:
+		args, err := json.Marshal(struct {
+			DocumentID string `json:&quot;document_id&quot;`
+		}{DocumentID: s.DocumentID})
+		if err != nil {
+			return Response{}, err
 		}
-		if !utf8.ValidString(content) {
-			return result, fmt.Errorf(&quot;%w: tool result contains invalid UTF-8&quot;, ErrProtocol)
-		}
-		history := append(result.History, message, model.Message{Role: model.Tool, ToolCallID: call.ID, Content: content})
-		if err := checkJSONSize(newRequest(history), limits.MaxRequestBytes, &quot;next request&quot;); err != nil {
-			return result, err
-		}
-		if err := contextError(ctx); err != nil {
-			return result, err
-		}
-		result.History = history
-		seen[call.ID] = struct{}{}
-</code></pre>
-        </div>
-        <div class="source-block" data-path="internal/model/scripted.go" data-start="32" data-end="39">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L32-L39">internal/model/scripted.go · Scripted.Generate · L32–39</a><button type="button" data-copy="scripted-code" aria-label="复制源码：Scripted.Generate L32–39" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="Scripted.Generate 源码摘录"><code id="scripted-code">	case 3:
+		return Response{Finish: ToolCall, Message: Message{
+			Role: Assistant,
+			Call: &amp;Call{ID: &quot;c1&quot;, Name: s.ToolName, Arguments: args},
+		}}, nil
+	case 3:
 		proposal, result := request.Messages[1], request.Messages[2]
 		if proposal.Role == Assistant &amp;&amp; proposal.Call != nil &amp;&amp; result.Role == Tool &amp;&amp;
 			result.ToolCallID == proposal.Call.ID {
@@ -354,31 +571,38 @@ type Model interface {
 				Role: Assistant, Content: &quot;安全规范要求：&quot; + result.Content,
 			}}, nil
 		}
+	}
+	return Response{}, errors.New(&quot;scripted model received unexpected history&quot;)
+}
 </code></pre>
+          </div>
+        </details>
+
+        <h3>用运行证据判断数据是否接纳</h3>
+        <p>回到<a href="#playback">运行机制实验</a>的配置 A，跟着同一次读取观察下面三个位置。画布上的在途数据对应 <code>Request</code>、<code>Response</code> 或读取结果，证据区的已接纳消息对应 <code>Result.History</code>。</p>
+        <div class="scroll-region" tabindex="0" role="region" aria-label="实验中的字段变化，可横向滚动">
+          <table>
+            <caption>配置 A 中新增的数据与写入时机</caption>
+            <thead><tr><th scope="col">实验位置</th><th scope="col">在途数据</th><th scope="col">已接纳消息</th><th scope="col">模型 / 工具次数</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Tool → Driver</th><td>读取结果等待检查</td><td>1 条，只有用户问题</td><td>1 / 1</td></tr>
+              <tr><th scope="row">第二次 Driver → Model</th><td>Request 带上提案和读取结果</td><td>3 条，两条消息成组进入</td><td>2 / 1</td></tr>
+              <tr><th scope="row">最终 Driver → User</th><td>Result 返回 Final</td><td>4 条，新增 final 消息</td><td>2 / 1</td></tr>
+            </tbody>
+          </table>
         </div>
-        <div class="source-block" data-path="internal/runtime/driver.go" data-start="95" data-end="102">
-          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L95-L102">internal/runtime/driver.go · (*Driver).Run · L95–102</a><button type="button" data-copy="final-code" aria-label="复制源码：(*Driver).Run L95–102" hidden>复制</button></div>
-          <pre tabindex="0" aria-label="(*Driver).Run 源码摘录"><code id="final-code">		if response.Finish == model.Final {
-			if err := contextError(ctx); err != nil {
-				return result, err
-			}
-			result.History = append(result.History, message)
-			result.Final = message.Content
-			return result, nil
-		}
-</code></pre>
-        </div>
-        <h3>第三层 · 完整源码与工程验证</h3>
-        <details>
-          <summary>获取基线、下载源码摘录并重跑测试</summary>
+        <p>未知工具和额度不足都在派发前返回，因此配置 C、D 保持 1 / 0，历史只有用户问题。若读取已经开始，随后读失败或下一份请求超限，结果会不同：<code>ToolAttempts</code> 已加一，这组提案与结果仍未接纳，<code>Final</code> 也没有赋值。这里的次数记录真实尝试，历史记录通过检查的数据；两者的变化时机各有意义。</p>
+
+        <details class="source-evidence" id="engineering-materials">
+          <summary>获取完整基线、下载本地源码摘录并验证</summary>
           <ul class="source-list">
-            <li><a href="https://github.com/linko-zhao/mini-agent-runtime/tree/78be98ad43752c007767bf1e66d4d8bd3e09ab59">完整阶段源码</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L48">validateResponse</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L16">Scripted.Generate</a></li>
-            <li><a href="r0-source-excerpts.txt" download>下载本页 Go 源码摘录</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L52">真实 Go 场景</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/actions/runs/47476998051">基线 CI</a></li>
+            <li><a href="https://github.com/linko-zhao/mini-agent-runtime/tree/78be98ad43752c007767bf1e66d4d8bd3e09ab59">完整阶段源码</a> · <a href="r0-source-excerpts.txt" download>下载本页 Go 源码摘录</a></li>
+            <li><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L52">真实 Go 场景</a> · <a href="https://github.com/linko-zhao/mini-agent-runtime/actions/runs/47476998051">基线 CI</a></li>
           </ul>
-          <p>在已有仓库中建立个人练习 worktree，再进入该目录。以下验证命令在 Go 1.27.4 下已经执行通过。</p>
+          <p>在已有仓库中建立个人练习 worktree。以下命令在 Go 1.27.4 下已通过验证；摘录保留原始文本，完整实现可按路径和行号查阅。</p>
           <pre tabindex="0" aria-label="基线和验证命令"><code>git worktree add -b practice/l01 ../mini-agent-l01 78be98ad43752c007767bf1e66d4d8bd3e09ab59
 cd ../mini-agent-l01
-GOTOOLCHAIN=local GOPROXY=off go test -count=1 -v ./integration -run 'TestR0X(01A|01B|02|03)'
+GOTOOLCHAIN=local GOPROXY=off go test -count=1 -v ./integration -run 'TestR0X(01A|01B|02|03|04|05|06)'
 GOTOOLCHAIN=local GOPROXY=off go run ./cmd/runtime 'Agent 安全规范要求什么？'</code></pre>
         </details>
       </section>
@@ -386,7 +610,7 @@ GOTOOLCHAIN=local GOPROXY=off go run ./cmd/runtime 'Agent 安全规范要求什�
       <section id="practice" aria-labelledby="practice-heading">
         <h2 id="practice-heading">隔离实践</h2>
         <h3>A · 修改工具返回的事实</h3>
-        <p>先预测调用次数、最后一条工具消息和最终回答。进入上节建立的个人 worktree，先运行下面命令记录原始结果，再仅修改 <code>internal/document/document.go</code> 中的 <code>SecurityText</code> 为「仅允许从受控环境发布。」并重跑 CLI。输出应随正文改变，闭环仍需要 2 次模型调用和 1 次读取。基线测试的 <code>changed</code> 子场景替换工具返回值，验证同一因果关系；修改常量后，原始文案断言会故意显示差异。</p>
+        <p>先预测调用次数、最后一条工具消息和最终回答。按上节折叠区的命令建立并进入个人 worktree，先运行下面命令记录原始结果，再仅修改 <code>internal/document/document.go</code> 中的 <code>SecurityText</code> 为「仅允许从受控环境发布。」并重跑 CLI。输出应随正文改变，闭环仍需要 2 次模型调用和 1 次读取。基线测试的 <code>changed</code> 子场景替换工具返回值，验证同一因果关系；修改常量后，原始文案断言会故意显示差异。</p>
         <pre tabindex="0" aria-label="修改 fixture 后的验证命令"><code>GOTOOLCHAIN=local GOPROXY=off go run ./cmd/runtime 'Agent 安全规范要求什么？'</code></pre>
         <h3>B · 限制可继续的模型调用</h3>
         <p>先预测合法提案是否启动读取以及历史会保留几条消息。在个人 worktree 的 <code>cmd/runtime/main.go</code> 为 <code>runtime.DefaultLimits()</code> 结果单独定义变量，将 <code>MaxModelCalls</code> 改为 <code>1</code> 再传给 <code>runtime.New</code>。重跑同一 CLI，预期返回 <code>budget</code> 和非零退出码。真实集成子场景 <code>no_next_model</code> 进一步断言 1 / 0 和仅一条用户历史。首次调用已经耗尽额度，因此读取的结果无法进入后续模型轮次。</p>

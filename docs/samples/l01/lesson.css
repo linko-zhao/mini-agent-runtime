@@ -163,6 +163,31 @@ th { color: var(--text-heading); }
 .mechanism { margin-bottom: 20px; }
 .mechanism figcaption { margin-top: 8px; }
 
+.package-map {
+  list-style: none;
+  padding: 10px 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+}
+
+.package-map li {
+  display: grid;
+  grid-template-columns: 120px auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+}
+
+.package-map li + li { border-top: 1px solid var(--border-default); }
+.package-map li > span[aria-hidden] { color: var(--architecture-text); font-weight: 700; }
+
+@media (max-width: 530px) {
+  .package-map li { grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; }
+  .package-map li > code { grid-column: 1 / -1; justify-self: start; }
+}
+
+
 .flow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr) auto) minmax(0, 1fr);
