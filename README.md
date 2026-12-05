@@ -54,4 +54,4 @@ GOTOOLCHAIN=local go run ./cmd/runtime 'Agent 安全规范要求什么？'
 
 ## 启动与验收
 
-[R0-T0 确认记录](docs/architecture/stages/R0-T0.md) 载明设计确认和工程启动授权。阶段标签、正式课件与自动化需要各自的授权。
+[R0-T0 确认记录](docs/architecture/stages/R0-T0.md) 载明设计确认和工程启动授权。本地验证结果见 [R0 验收记录](docs/architecture/stages/R0-Acceptance.md)。阶段标签、正式课件与自动化需要各自的授权。
