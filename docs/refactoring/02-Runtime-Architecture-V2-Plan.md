@@ -224,7 +224,8 @@ flowchart TD
   D --> LC["Lifecycle\nStoredRun / Lease / RecoveryPlan"]
   LC --> RS
   RS --> Event["accepted Event"] --> Obs["Observe projection"]
-  CV -. "R5b scoped read" .-> Mem["Memory.Reader\nentries / provenance / generation"]
+  CV -. "R5b scoped read" .-> Reader["Memory.Reader\nscoped query / entries"]
+  Reader --> Mem["Memory.Store\nentries / provenance / generation"]
   D --> Maint["post-commit Memory maintenance\ncommitted revision + operation ID"]
   Maint --> Mem
 ~~~
@@ -243,9 +244,10 @@ flowchart TD
 
 | 模块 / 状态 | 输入 | 输出 | 错误与 Unknown 契约 | 写入所有权与扩展 Seam |
 | --- | --- | --- | --- | --- |
-| **Driver** / R0 实现；R2+ 候选演进 | Start input、可信 principal/config/limits；R3+ Resume/Cancel command | R0 `Result,error`；候选 RunView/interruption/typed error | 非法提案在 Tool I/O 前拒绝；明确错误终止；外部结果不可知时进入 RecoveryRequired，不能虚构 Tool message | 唯一控制状态写者；新增命令仍进入同一 Driver，不新增 loop |
+| **Driver** / R0 实现 | `Run(ctx,input string)`；`New` 注入 Model、具体 reader、limits | `Result,error`：Final、完整 History、实际 attempts | 非法协议/参数和明确 Model/Tool error 以 typed terminal error 返回；无持久 Unknown 恢复 | 当前局部事实唯一写者；R2 原位演进，不新增 loop |
+| **Driver** / R2+ 候选演进 | Start 携带可信 principal/config snapshot/limits；R3+ Resume/Cancel command | RunView/interruption/typed error | 外部结果不可知时进入 RecoveryRequired，不能虚构 Tool message；stale command 无新增 I/O | 唯一控制状态写者；新增命令仍进入同一 Driver，不新增 loop |
 | **Model** / R0 实现；Provider R1b | ctx、owned Request、同轮 ToolDefinitions | Response；候选 Usage/typed provider error | 非法 role/finish/ID/args 属协议拒绝；length/incomplete 非 final；已发出 Provider 请求结果不明时不默认盲重发 | 不写 RunState；Provider Adapter 只翻译 wire，不获得 Tool 或 Driver |
-| **Tool** / R1a 候选；R0 仅具体函数 | Registry/config snapshot、已验证 args、principal、CallKey/attempt、ctx | PreparedBatch、Outcome、可选 EvidenceRef | Denied/Blocked 无新增 I/O；BusinessFailed 是明确业务事实；已派发后超时/断连/损坏为 Unknown，剩余 sibling 停止 | 不写 RunState；本地/MCP Adapter 在 Tool seam 接入，重试策略不得隐藏 attempt |
+| **Tool** / R1a 候选；R0 仅具体函数 | R1a：Registry/config snapshot、已验证 args、principal、invocation ctx；R2+ 才增加 CallKey/attempt | PreparedBatch、Outcome、可选 EvidenceRef | Denied/Blocked 无新增 I/O；BusinessFailed 是明确业务事实；已派发后超时/断连/损坏为 Unknown，剩余 sibling 停止 | 不写 RunState；本地/MCP Adapter 在 Tool seam 接入，重试策略不得隐藏 attempt |
 | **RunState / Reduce** / R2 候选 | 当前 State、完整 Event（含 clock/ID 等确定数据） | 新 State 或非法转移 error | 非法 Event 不产生部分修改；迟到/stale 结果按 CallKey/attempt/revision 拒绝或核验，不覆盖新事实 | 纯值转换，无 ctx/I/O；只有 Driver 提交；schema 由 R2/R4a 决策 |
 | **Lifecycle / Store / Recovery** / R3–R4 候选 | State/Event、command ID、claim/epoch、外部 evidence | StoredRun、Lease、RecoveryPlan、持久化 ACK/error | commit ACK 丢失先按 command/event ID load 核验；外部 Unknown 保守 hold；CAS 失败不等于外部效果未发生 | 拥有持久包装/lease，不拥有在线控制权；Store/evidence Adapter 按 R4a/b/c 替换 |
 | **ContextEngine** / R5a 候选 | 历史快照、可信 policy、ToolDefinitions、budget；R5b scoped memory | owned ModelInputView、来源选择报告、估算/辅助用量 | 硬预算或必要输入失败则零主模型；摘要辅助失败按 ADR 明确处理；miss 不等于 error | 只写派生 view，不改历史/Memory；Summarizer 是独立计量辅助 I/O |
@@ -376,13 +378,16 @@ ContextEngine 返回 owned messages、同轮 defs、来源/选择报告、预算
 | 场景 / 状态 | 控制权转移 | I/O 与事实接纳 | 禁止行为 |
 | --- | --- | --- | --- |
 | **直接 final** / R0 实现 | Host→Driver→Model→Driver→Host | Driver 校验 Finish/role/content，接纳 assistant final 后返回 Result | Model 不写 history；未校验响应不得成为 Final |
-| **Tool→Model→final** / R0 实现 | Driver 校验单个提案→固定 document.Read→Driver→下一次 Generate | Tool 返回后校验 ctx/error/bytes/ID，assistant proposal 与 tool result 作为完整组一次接纳，再进入模型 | Tool 不能自行写 history；不接纳半组；不绕过剩余模型预算 |
-| **预检/授权失败** / R0 实现；R1 扩展 | Model/Host→Driver；Driver 不交出 Tool 控制权 | 非法协议、未知 Tool、参数/权限/budget 拒绝发生在 Tool I/O 前；记录 terminal 或 Denied 事实 | 不把可见 definition 当授权；整批非法不得产生任何 Tool 效果 |
+| **Tool→Model→final** / R0 实现 | Driver 先校验提案 CallID/name/args 和剩余预算→固定 document.Read→Driver→下一次 Generate | Tool 返回后检查 ctx/error/result bytes/UTF-8，使用已验证提案 ID 构造关联结果；assistant proposal 与 tool result 作为完整组一次接纳，再进入模型 | Tool 不能自行写 history；不接纳半组；不绕过剩余模型预算 |
+| **协议/参数预检失败** / R0 实现 | Model→Driver；Driver 不调用 Tool | 非法角色/Finish/CallID/name/args、重复 ID 或 budget 拒绝发生在 Tool I/O 前，以 typed terminal error 返回 | 不执行本次提案；不把可见 definition 当完整运行时校验 |
+| **整批授权/策略拒绝** / R1 候选 | Model/Host→Driver→Tool preflight；拒绝后不进入 Invoke | 对整批检查注册、schema、principal/policy/budget；Denied/Blocked 无新增 Tool I/O，结果交由 Driver 接纳 | 整批非法或拒绝不得产生任何 Tool 效果；审批不替代认证授权 |
 | **明确 Model/Tool 失败** / R0 实现；候选分类 | Model/Tool→Driver→Host | R0 model/tool error 以 typed terminal error 返回并保留实际 attempts；候选区分协议、基础设施与 BusinessFailed | 不用零 attempts 掩盖已发起 I/O；不把业务失败证明为无任何副作用 |
 | **结果 Unknown** / R1 分类；R2/R4 恢复候选 | Model/Tool→Driver；R1 停止同批，R2 才进入 RecoveryRequired | R1 返回可判定的 Unknown 并停止，不伪造回填；R2 记录 attempt/已知 evidence；R4 通过只读 receipt 查询或人工处置后再接纳事实 | 不虚构 success/failure/not-started；不立即重发未知写；不让 Observe 猜测结果 |
 | **取消** / R0 实现；R3+ 命令候选 | Host/context→Driver；Driver 不再启动新动作 | R0 在 I/O 前后检查派生 ctx，保留已发生 attempts，未接纳响应可丢弃；候选提交 Cancelled 后保留 pending/unknown evidence | 取消不回滚读取或外部写；不承诺不合作 Adapter 瞬时停止；Cancelled 不复活同 Run |
 | **暂停 / 审批** / R3 候选 | Driver→Host：提交 WaitingApproval 后返回 interruption 并释放 worker/claim | 在当前 Store 保存 request ID、revision、proposal digest、policy/config binding；等待期间无 Tool I/O；R3 进程丢失仍不可恢复 | 不在内存等待时占用执行权；不把审批当认证或永久授权 |
-| **恢复** / R3/R4 候选 | Host Resume→同一 Driver→Store/evidence→Driver | 重新验证 principal、revision、digest、policy/config、decision 和预算；取得有效 claim；先核验 Unknown，再从稳定状态继续 | 不接收 stale/conflict decision；不在旧 owner 状态不明时派发；不创建第二恢复 loop |
+| **审批恢复** / R3 候选 | Host Resume→同一 Driver→当前内存 Store | 重新验证 principal、revision、proposal digest、policy/config、approval decision 和预算，取得当前执行权后继续原等待提案；进程丢失不可恢复 | 不接收 stale/conflict decision；不跳过撤权检查；不创建第二恢复 loop |
+| **稳定检查点恢复** / R4a 候选 | 新 Host/进程 Resume→同一 Driver→durable Store | 验证 schema/config、load 稳定 Ready/WaitingApproval/Terminal，取得 claim 后按对应状态继续；WaitingApproval 再核验其 decision binding，Ready 不要求审批 decision | 不把 R4a 当外部效果恢复；不执行不确定外部写；不以反序列化成功代替 durable ACK/claim |
+| **外部效果恢复与接管** / R4b/R4c 候选 | Host Resume→同一 Driver→Store/evidence；R4c 额外验证 claim/epoch | 先按 operation identity 只读核验 receipt/NotStarted/Unknown，再复用已知结果或保守 hold；R4c 拒绝 stale commit，旧 owner 状态不明时不新派发 | 不盲重发未知写；不把 CAS 当外部 fencing；不让旧 owner 或第二恢复 loop 绕过 Driver |
 | **终止返回** / R0 实现；R4 durable 候选 | Driver→Host | R0 校验 final 后返回；durable 阶段先收到状态 ACK 再宣称已恢复/已持久终止 | 不把 Store commit 响应丢失当未提交；不以进程返回证明外部 exactly-once |
 
 控制权的每次转移都以显式输入/输出为界：Model 只建议，Tool 只执行并报告，Store 只保存/读取，Scheduler 只提供执行机会；**只有 Driver 能把这些结果接纳为控制事实**。下图和后续时序均为候选目标，R0 的实际停止/取消语义以 [R0 规格](../architecture/stages/R0.md) 与验收证据为准。
@@ -409,7 +414,8 @@ stateDiagram-v2
     ToolsRunning --> ToolsRunning: accept per-call outcome
     ToolsRunning --> Ready: all results known and ordered commit
     ToolsRunning --> RecoveryRequired: unknown effect / ambiguous commit
-    RecoveryRequired --> ToolsPending: verified safe remaining work
+    RecoveryRequired --> Completed: verified model final accepted
+    RecoveryRequired --> ToolsPending: verified model proposal / safe remaining work
     RecoveryRequired --> ToolsRunning: verify/reuse pending result
     RecoveryRequired --> Ready: all known, atomic history commit
     Ready --> Failed: exhausted budget
@@ -432,6 +438,8 @@ stateDiagram-v2
 | ToolsRunning | 逐 call 记录意图、执行、提交 | 已知结果、attempt id、未决状态；崩溃后未决不能视为未执行 |
 | RecoveryRequired | 查询结果或要求人工处置 | 副作用未知原因、证据；不调模型继续 |
 | Completed/Failed/Cancelled | return final，释放 | 终态、原始事实。快照可读但不再驱动 |
+
+模型 attempt 结果不明时默认不重发。若恢复证据已包含可验证且未接纳的返回响应，Driver 只做校验与接纳：合法 final 进入 Completed，合法工具提案进入 ToolsPending；这一步**不重新调用 Generate**。无法验证响应完整性/归属，或只能证明请求可能已发出时，保持 RecoveryRequired 并记录实际/unknown 用量。
 
 ### 5.3 正常请求序列与模型预算
 
