@@ -116,9 +116,33 @@
     {
       "id": "K13",
       "implemented": [{"stage": "R0", "paths": ["internal/document/document.go", "internal/runtime/driver.go", "internal/runtime/protocol.go"]}],
-      "pendingContracts": [{"stage": "R7", "contract": "认证授权、sandbox/secret、状态迁移、版本兼容、健康检查、升级回退与 drain"}],
+      "pendingContracts": [
+        {"stage": "R1a", "contract": "Tool 认证授权、schema、default deny 与可见性/执行分离"},
+        {"stage": "R1b", "contract": "MCP 不可信 annotations、transport/协议错误与凭据边界"},
+        {"stage": "R2", "contract": "RunState/Event 的不可信输入、合法转移与事实所有权"},
+        {"stage": "R3", "contract": "审批绑定、过期、撤权与 stale command 零新增效果"},
+        {"stage": "R4a", "contract": "checkpoint/schema 的完整性、秘密隔离与持久化边界"},
+        {"stage": "R4b", "contract": "外部效果证据、Unknown hold 与禁止盲重发"},
+        {"stage": "R4c", "contract": "stale owner 拒绝、epoch 与 external fencing"},
+        {"stage": "R5a", "contract": "Context prompt injection、来源信任与指令/数据隔离"},
+        {"stage": "R5b", "contract": "Memory 租户 scope、来源授权、TTL 与 generation"},
+        {"stage": "R6", "contract": "Scheduler 资源隔离、secret、脱敏与背压"},
+        {"stage": "R7", "contract": "认证授权、sandbox/secret、状态迁移、版本兼容、健康检查、升级回退与 drain"}
+      ],
       "acceptedEvidence": [{"stage": "R0", "scenarios": ["R0-X02", "R0-X03", "R0-X04", "R0-X05", "R0-X06", "R0-X07"], "source": "../architecture/stages/R0-Acceptance.md"}],
-      "missingEvidence": [{"stage": "R7", "scenarios": ["X12"], "required": "注入、429、schema 升级、drain 与综合威胁模型证据"}]
+      "missingEvidence": [
+        {"stage": "R1a", "scenarios": ["X02"], "required": "越权和非法批次零 I/O、可见性不等于授权的证据"},
+        {"stage": "R1b", "scenarios": ["X03"], "required": "不可信 MCP 结果、协议/transport 错误与凭据隔离证据"},
+        {"stage": "R2", "scenarios": ["X04"], "required": "不可信事件、部分事实和 Unknown 不伪造结果的证据"},
+        {"stage": "R3", "scenarios": ["X05"], "required": "撤权、过期和 stale approval 零新增写效果的证据"},
+        {"stage": "R4a", "scenarios": [], "required": "checkpoint 完整性、损坏 schema 与秘密隔离 Scenario 待 R4a 规格分配"},
+        {"stage": "R4b", "scenarios": ["X06"], "required": "外部写结果未知时 hold、无证据不重发的证据"},
+        {"stage": "R4c", "scenarios": ["X07"], "required": "stale owner 与外部 fencing 边界的证据"},
+        {"stage": "R5a", "scenarios": [], "required": "prompt injection 与来源隔离 Scenario 待 R5a 规格分配"},
+        {"stage": "R5b", "scenarios": ["X09"], "required": "跨租户读取、来源授权与 ABA 防护证据"},
+        {"stage": "R6", "scenarios": ["X10", "X11"], "required": "资源隔离、背压、secret 与 trace redaction 证据"},
+        {"stage": "R7", "scenarios": ["X12"], "required": "注入、429、schema 升级、drain 与综合威胁模型证据"}
+      ]
     },
     {
       "id": "K14",

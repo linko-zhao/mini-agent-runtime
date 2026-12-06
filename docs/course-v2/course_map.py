@@ -44,6 +44,24 @@ def unique_rows(rows, label):
     return result
 
 
+def reject_cycles(nodes, label):
+    visiting, visited = set(), set()
+
+    def visit(identifier):
+        if identifier in visiting:
+            raise MapError(f"{label} dependency cycle at {identifier}")
+        if identifier in visited:
+            return
+        visiting.add(identifier)
+        for dependency in nodes[identifier]["prerequisites"]:
+            visit(dependency)
+        visiting.remove(identifier)
+        visited.add(identifier)
+
+    for identifier in nodes:
+        visit(identifier)
+
+
 @lru_cache(maxsize=None)
 def require_git_object(root, spec):
     result = subprocess.run(
@@ -61,9 +79,11 @@ def require_stage(entry, stages, context):
 
 
 def local_path(base, reference):
+    if not isinstance(reference, str) or not reference:
+        raise MapError("missing evidence path reference")
     path = (base.parent / reference).resolve()
-    if not path.exists():
-        raise MapError(f"missing evidence path: {reference}")
+    if not path.is_file():
+        raise MapError(f"missing evidence file: {reference}")
     return path
 
 
@@ -105,28 +125,24 @@ def validate(root):
                 raise MapError(f"{stage}: Accepted stage lacks a full SHA in STATUS")
             accepted[stage] = match.group(0)
             require_git_object(root, f"{accepted[stage]}^{{commit}}")
+    stage_order = list(stages)
     for kid, topic in topics.items():
+        expanded_stages = list(topic["stages"])
+        for start, end in re.findall(r"(R\d+[a-z]?)–(R\d+[a-z]?)", topic["cells"][3]):
+            if start not in stages or end not in stages:
+                raise MapError(f"{kid}: unknown stage range {start}–{end}")
+            start_index, end_index = stage_order.index(start), stage_order.index(end)
+            if start_index > end_index:
+                raise MapError(f"{kid}: reversed stage range {start}–{end}")
+            expanded_stages.extend(stage_order[start_index:end_index + 1])
+        topic["stages"] = list(dict.fromkeys(expanded_stages))
         for dependency in topic["prerequisites"]:
             if dependency not in topics:
                 raise MapError(f"{kid}: unknown prerequisite {dependency}")
         for stage in topic["stages"]:
             require_stage({"stage": stage}, stages, kid)
 
-    visiting, visited = set(), set()
-
-    def visit(kid):
-        if kid in visiting:
-            raise MapError(f"knowledge dependency cycle at {kid}")
-        if kid in visited:
-            return
-        visiting.add(kid)
-        for dependency in topics[kid]["prerequisites"]:
-            visit(dependency)
-        visiting.remove(kid)
-        visited.add(kid)
-
-    for kid in topics:
-        visit(kid)
+    reject_cycles(topics, "knowledge")
 
     indexed_topics = {}
     for topic in index.get("topics", []):
@@ -193,6 +209,17 @@ def validate(root):
                     raise MapError(f"{kid}: invalid Scenario ID {scenario}")
                 if scenario not in plan:
                     raise MapError(f"{kid}: Scenario {scenario} absent from Learning Plan")
+        pending_stages = {item["stage"] for item in topic["pendingContracts"]}
+        missing_stages = {item["stage"] for item in topic["missingEvidence"]}
+        for stage in topics[kid]["stages"]:
+            if stage in accepted:
+                if stage not in accepted_evidence_stages:
+                    raise MapError(f"{kid}: Accepted target stage {stage} lacks accepted evidence")
+            else:
+                if stage not in pending_stages:
+                    raise MapError(f"{kid}: unaccepted target stage {stage} lacks a pending contract")
+                if stage not in missing_stages:
+                    raise MapError(f"{kid}: unaccepted target stage {stage} lacks required evidence")
 
     unit_rows = table_rows(plan, r"^\| (L\d+) \|.*$")
     units = unique_rows(unit_rows, "plan unit")
@@ -209,6 +236,8 @@ def validate(root):
             if dependency not in units:
                 raise MapError(f"{unit_id}: unknown unit prerequisite {dependency}")
 
+    reject_cycles(units, "unit")
+
     manifest_units = manifest.get("units", [])
     manifest_ids = [unit.get("id") for unit in manifest_units]
     if len(manifest_ids) != len(set(manifest_ids)):
@@ -219,7 +248,7 @@ def validate(root):
         if unit_id not in units:
             raise MapError(f"manifest references unknown unit {unit_id}")
         if unit.get("status") != "published":
-            continue
+            raise MapError(f"{unit_id}: manifest must contain only published units")
         stage = unit.get("stage")
         if stage not in accepted:
             raise MapError(f"{unit_id}: Published unit contradicts unaccepted stage {stage}")
@@ -232,7 +261,9 @@ def validate(root):
         for key in ("gateA", "gateB", "attachment"):
             local_path(manifest_path, evidence.get(key, ""))
         gate_a = local_path(manifest_path, evidence["gateA"]).read_text()
-        for scenario in evidence.get("scenarios", []):
+        if not evidence.get("scenarios"):
+            raise MapError(f"{unit_id}: Published unit has no Scenario IDs")
+        for scenario in evidence["scenarios"]:
             if scenario not in gate_a:
                 raise MapError(f"{unit_id}: Scenario {scenario} absent from Gate A evidence")
         published[unit_id] = unit
