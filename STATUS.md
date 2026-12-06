@@ -19,6 +19,7 @@
 | R0 详细规格 | 已确认并完成其范围；不作为 R1+ 实施授权 | [R0 spec](docs/architecture/stages/R0.md) |
 | 目标架构 #21 | Design baseline；定义模块边界、Package 方向、阶段依赖和 Gap | [固定 SHA 的 Runtime Plan](https://github.com/linko-zhao/mini-agent-runtime/blob/827bcf263a7dd33a4b236263eecf982d3054a08f/docs/refactoring/02-Runtime-Architecture-V2-Plan.md) · [设计审查](https://github.com/linko-zhao/mini-agent-runtime/blob/827bcf263a7dd33a4b236263eecf982d3054a08f/docs/architecture/reviews/2026-12-06-issue-21-runtime-architecture.md)，提交 `827bcf263a7dd33a4b236263eecf982d3054a08f` |
 | 核心契约 #24 | Design baseline；定义类型关系、候选模块契约和控制权，不是已存在 API | [固定 SHA 的 Runtime Plan §4–7](https://github.com/linko-zhao/mini-agent-runtime/blob/3c3f4a947ac23d4b853212243f86479152c81c31/docs/refactoring/02-Runtime-Architecture-V2-Plan.md) · [设计审查](https://github.com/linko-zhao/mini-agent-runtime/blob/3c3f4a947ac23d4b853212243f86479152c81c31/docs/architecture/reviews/2026-12-06-issue-24-runtime-contracts.md)，提交 `3c3f4a947ac23d4b853212243f86479152c81c31` |
+| Go 骨架 #26 | 现有 R0 根 module、唯一 CLI/Driver、最小包和集成边界已复验；Go/CI 无改动，不是新阶段 Gate A | [骨架验证与 Gap 记录](docs/architecture/reviews/2026-12-06-issue-26-framework-skeleton.md) |
 | 阶段标签 | 当前没有 `runtime-v2-*` 标签；固定 SHA 不因此失效，创建标签须独立授权 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
 
 ## 阶段、详细设计、实现与课程状态
