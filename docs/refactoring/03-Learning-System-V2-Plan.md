@@ -31,6 +31,8 @@ Linko 已有 Go/C++、后端/微服务、分布式系统和常用中间件经验
 
 课程定义稳定知识 ID，支持跨课复习及迁移。以下地图来自领域问题与 R0–R7 设计，不复用历史页面章节、模板、卡片、CSS、知识组织、原日序、旧代码实现或旧 API；历史审计不是新课程的设计来源。
 
+**图状态：课程知识依赖规划；节点与连线不代表对应 Runtime 能力已实现或获授权。**
+
 ~~~mermaid
 flowchart TD
   K0["K0 Agent 与 LLM 边界"] --> K1["K1 Loop / termination / message protocol"]
@@ -55,22 +57,25 @@ flowchart TD
   K13 --> K14["K14 Integrated design"]
 ~~~
 
-| 知识域 | 关键工程问题 | 验收理解 |
-|---|---|---|
-| K0/K1 LLM & Loop | 模型返回建议，不执行工具；如何控制输出、轮次和结束 | 能画两轮模型及工具历史，解释 stop/length |
-| K2 Provider | wire DTO 与 neutral protocol 为什么独立 | 比较模型能力、错误、usage/streaming 和可替换性 |
-| K3 Tools | 能力发现、schema、执行权限、策略、结果不确定 | 用恶意提案/超时场景推导规则 |
-| K4 MCP | 协议能力与本地可执行工具边界 | 初始化、分页、工具 ID 与 RPC id、isError |
-| K5 State/control | imperative stack 何以难恢复；谁有权推进 | 纯 reducer 单状态、per-call ledger、工作流对比 |
-| K6 HITL | 人工等待不应阻塞 worker；决策绑定什么 | pause/reject/resume/stale approval |
-| K7 Recovery | 快照≠保存≠执行权≠外部事实 | crash window、幂等、receipt、CAS/claim |
-| K8 Context | 历史不是输入；token、bytes、count 区别 | 完整工具组、最新轮、摘要代价和信任 |
-| K9 Memory | 长期数据的来源、授权、选取、失效 | scope/revision/generation 的边界 |
-| K10 Scheduling/Concurrency | 多 run 的队列/租约，工具并行的归并 | 背压、公平、取消、隔离、fencing |
-| K11 Observability | 从事件观察因果，不把日志当事实 | trace、metrics、敏感数据与高基数 |
-| K12 Evaluation/Reliability | 任务质量、系统可靠性、回归风险 | fixture、成功指标、重试放大、SLO |
-| K13 Security/Deployment（安全贯穿各阶段） | untrusted context、tool auth、sandbox、运维版本 | 威胁模型、版本兼容、状态迁移、drain |
-| K14 综合 | 把所有模块组合为可维护 Agent service | 独立设计/故障演习/取舍陈述 |
+下表是知识地图的唯一逐主题契约。“前置知识”与上图入边一一对应；“对应阶段”允许同一主题先在早期建立局部心智模型、后在指定阶段完整验收，早期入门不等于后续能力已实现。
+
+| 知识 ID | 主题与工程问题 | 前置知识 | 对应阶段 | 可检验能力目标 |
+|---|---|---|---|---|
+| K0 | Agent 与 LLM 边界：模型能建议什么，谁拥有真实执行权？ | —（Go/JSON 阅读基础） | R0 | 给定模型响应，能区分建议、工具执行与结果，解释模型为何不能直接行动 |
+| K1 | Loop 与消息协议：如何关联 proposal/result、推进轮次并终止？ | K0 | R0 | 手推 direct final 与两轮工具历史，用角色、CallID 和完整消息组判断 stop/length、错 ID 与半组 |
+| K2 | Model adapter 与 usage：wire DTO、中立协议、错误和计量如何隔离？ | K1 | R0（中立协议入门）；R1b（Provider 完整边界） | 给定 Provider wire/usage/streaming 差异，说明翻译、错误映射与计量位置，不把厂商 DTO 泄入历史 |
+| K3 | Tool 定义与执行：能力发现、schema、权限和不确定结果如何约束？ | K1 | R0（固定只读工具）；R1a（Registry/Executor） | 对恶意提案、重复 ID、越权和超时推导整批预检、稳定关联与零未授权效果 |
+| K4 | MCP 协议与适配：远端能力和本地可执行工具的边界在哪里？ | K3 | R1b | 推演 initialize、discovery 分页和调用，区分工具 CallID 与 RPC id，并正确解释 isError 与损坏响应 |
+| K5 | State 与控制所有权：imperative stack 为何难恢复，谁能推进事实？ | K1、K3 | R2 | 用纯 reducer 和单写者规则推演转移，解释 per-call ledger、部分结果、Unknown 与 workflow 取舍 |
+| K6 | Interrupt/HITL：人工等待如何不阻塞 worker，决策绑定什么？ | K5 | R3 | 对 approve/reject/resume、撤权、过期和 stale approval 预测状态与效果，说明等待期间资源释放 |
+| K7 | Checkpoint/Recovery：快照、执行权和外部事实为何不能互相替代？ | K5、K6 | R3（暂停事实）；R4a/R4b/R4c（持久化、效果恢复、接管） | 对 intent/effect/commit 三个 crash window 选择读取 receipt、hold 或安全重放，并解释 CAS/claim/epoch/fencing 边界 |
+| K8 | Context 与预算：历史如何变成有界、可信的模型输入？ | K1 | R0（局部预算）；R5a（完整 Context view） | 在 token、bytes、count 限制下保留完整工具组和最新轮，说明摘要 I/O、来源信任及原历史不变 |
+| K9 | Memory：长期数据从哪里来，如何授权、选取、更新和失效？ | K8 | R5b | 用 scope/revision/generation 场景识别跨租户污染、miss/failure、TTL 与 ABA，并区分 Memory 和运行事实 |
+| K10 | Scheduling/Concurrency：多 Run 与并行工具如何获得有界执行机会？ | K7、K9 | R6 | 对队列拥堵、乱序结果、取消和 worker 竞争推导背压、公平、稳定归并、隔离、租约与 fencing |
+| K11 | Observability：如何观察因果而不把日志或指标当成权威事实？ | K5、K10 | R2（事件投影基础）；R6（trace/metrics） | 从 trace 与事件还原因果，区分审计事实和指标，并指出敏感数据、高基数与采样风险 |
+| K12 | Evaluation/Reliability：如何同时评价任务质量、系统可靠性和回归？ | K11 | R7 | 为固定 fixture 定义质量与可靠性指标，解释重试放大、降级、SLO 和 policy 回归结果 |
+| K13 | Security/Deployment：不可信输入、工具授权和版本运维如何形成完整防线？ | K3、K7、K12 | R0–R7（安全逐阶段）；R7（部署综合） | 建立覆盖注入、认证、sandbox、secret、状态迁移、版本兼容与 drain 的威胁模型，并验证对应控制 |
+| K14 | 综合设计：如何把所有模块组合成可维护的 Agent service？ | K13 | R7 | 独立给出设计图和取舍，完成跨模块故障演习，并用证据说明恢复、并发、安全和质量边界 |
 
 ## 3. 核心学习场景：一个持续演进的 Agent 服务
 
@@ -89,22 +94,56 @@ R0 即实现“模型建议读取→Runtime 执行固定只读工具→再次模
 
 能力依赖（K0–K14）不变，课时由工程问题、认知负荷和验证深度推导，不维持 56 单元或每阶段七节。L01 已使用首个正式编号；后续按已验收日增量和主题簇分配连续 Lxx，已发布 ID 不重编号。正式发布、个人理解和个人实践三进度独立，当前发布事实只读 STATUS 与 manifest。
 
-| 基线 | 候选学习主题（不是固定单元数） | 先修/综合 |
-|---|---|---|
-| R0 | L01 模型与工具闭环、L02 消息/调用关联、L03 Driver、L04 边界、L05 确定性测试、L06 综合 | K0/K1/K2/K3 入门；详细规格见 [R0](../architecture/stages/R0.md) |
-| R1a | 模型工具定义/Registry；schema 与身份、整批预检、结果分类、权限/重试 | K3；恶意提案零效果、多工具有序关联 |
-| R1b | Model provider wire/usage、MCP session/discovery/调用、未知结果和协议边界 | K2/K4；同一 Executor 本地/远端对比、Eino |
-| R2 | 控制栈困境、state/reducer、唯一 Driver、call/attempt、部分结果、快照、异常与不变量 | K5；imperative vs graph 对比，unknown 停止 |
-| R3 | 中断与等待、授权与审批、决策绑定、resume/撤权/取消、内存存取与版本 | K6/K7；OpenAI Agents/LangGraph 对照，审批发布综合 |
-| R4a | 序列化 vs durability、事务与 ACK、稳定 checkpoint、真实重启和 schema | K7；先无不确定写恢复 |
-| R4b | 意图、外部副作用 crash window、operation ID、receipt、幂等、partial batch、replay | K7/K3；Temporal 对照，未知不重发 |
-| R4c | 单活接管、CAS/epoch、stale owner、external fencing 的边界、恢复综合 | K7；旧 owner 可能活着的失败推演 |
-| R5a | 原始历史 vs 输入 view、完整轮与工具组、预算、压缩/summary I/O、注入边界 | K8；Context 独立综合 |
-| R5b | 来源、scope、检索/miss/failure、TTL、更新/失效、generation/ABA、维护报告 | K9；Memory 单独综合，和恢复/Context 联动 |
-| R6 | Scheduler 与 Driver、队列与公平、并行归并、租约、资源隔离、trace/metric 与 redaction | K10/K11；压力/故障综合 |
-| R7 | 任务评价、policy 回归、重试放大、降级、部署/schema/drain、综合威胁模型、系统设计答辩 | K12–K14；综合故障与取舍 |
+下表从工程阶段审查知识覆盖；“候选学习主题”可以拆成零个或多个实际单元，不构成固定节数或实现授权。阶段前置与知识前置必须同时满足，不能仅凭主题出现在表中就制作或宣称能力。
 
-R4、R5 可按独立子里程碑发布对应课程，不依赖剩余子里程碑；任一阶段内的已验收日增量也可先形成对应单元。每簇综合按需要安排，纯理论/复盘单元可以没有代码变更，但须使用已批准设计或固定历史证据并明确 simulation/proposed，不得伪装 tested 实现。安全贯穿：R0 只读白名单、R1 权限和不可信工具协议、R2 事实不可信、R3 撤权、R4 副作用与所有权、R5 prompt injection/来源隔离、R6 资源/secret、R7 综合防御/评估。学习复盘跨阶段复现相同文档助理场景；课程制作不得追赶尚未验收的工程增量。
+| 基线 | 工程前置 | 候选学习主题（不是固定单元数） | 知识映射与综合证据 |
+|---|---|---|---|
+| R0 | —；固定 Gate A 基线 | L01 模型与工具闭环、L02 消息/调用关联、L03 Driver、L04 边界、L05 确定性测试、L06 综合 | K0/K1/K2/K3 入门；K8 仅局部预算；详细规格见 [R0](../architecture/stages/R0.md) |
+| R1a | R0 | 模型工具定义/Registry；schema 与身份、整批预检、结果分类、权限/重试 | K3；恶意提案零效果、多工具有序关联 |
+| R1b | R1a | Model provider wire/usage、MCP session/discovery/调用、未知结果和协议边界 | K2/K4；同一 Executor 本地/远端对比、Eino |
+| R2 | R1a+b | 控制栈困境、state/reducer、唯一 Driver、call/attempt、部分结果、快照、异常与不变量 | K5；K11 事件投影入门；imperative vs graph 对比，Unknown 停止 |
+| R3 | R2 | 中断与等待、授权与审批、决策绑定、resume/撤权/取消、内存存取与版本 | K6/K7；OpenAI Agents/LangGraph 对照，审批发布综合 |
+| R4a | R3 | 序列化 vs durability、事务与 ACK、稳定 checkpoint、真实重启和 schema | K7；先无不确定写恢复 |
+| R4b | R4a | 意图、外部副作用 crash window、operation ID、receipt、幂等、partial batch、replay | K7/K3；Temporal 对照，未知不重发 |
+| R4c | R4b | 单活接管、CAS/epoch、stale owner、external fencing 的边界、恢复综合 | K7；旧 owner 可能活着的失败推演 |
+| R5a | R4c | 原始历史 vs 输入 view、完整轮与工具组、预算、压缩/summary I/O、注入边界 | K8；Context 独立综合 |
+| R5b | R5a | 来源、scope、检索/miss/failure、TTL、更新/失效、generation/ABA、维护报告 | K9；Memory 单独综合，和恢复/Context 联动 |
+| R6 | R5b；并复用 R4c 所有权语义 | Scheduler 与 Driver、队列与公平、并行归并、租约、资源隔离、trace/metric 与 redaction | K10/K11；压力/故障综合 |
+| R7 | R6 | 任务评价、policy 回归、重试放大、降级、部署/schema/drain、综合威胁模型、系统设计答辩 | K12/K13/K14；综合故障与取舍 |
+
+### 4.1 R0 保留单元与后续安排
+
+以下安排保留已批准的 R0 主题和稳定 ID，不创建新课件。除 L01 的固定历史来源外，“后续安排”均不是发布记录；实际 Publication 只读 [STATUS](../../STATUS.md) 与 [manifest](../course-v2/manifest.json)。
+
+| 单元 | 保留主题与主要类型 | 单元前置 | 阶段/知识映射 | 可检验目标与来源/后续安排 |
+|---|---|---|---|---|
+| L01 | 模型与固定只读工具闭环；运行机制型 | —（Go/JSON 阅读基础） | R0；K0/K1/K2/K3 入门 | 保留 v1.0、固定 SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 与 [manifest](../course-v2/manifest.json)、[首发记录](../course-v2/R0-Gate-B.md)，不重编号 |
+| L02 | 消息角色、CallID 与完整工具组；运行机制型 | L01 | R0；K1 | 手推第二轮消息并用错 ID/半组反例检验；沿用 R0 固定基线与 R0-X01/X02，待独立制作、验收和发布授权 |
+| L03 | 唯一 Driver 与控制权；架构设计型 | L02 | R0；K1 | 从 direct final/tool loop 追踪同一入口并指出唯一主 Generate；沿用 R0 固定基线和架构测试，待独立授权 |
+| L04 | 非法提案、预算、取消与错误；故障研究型 | L03 | R0；K1/K3，K8 仅局部预算 | 逐步预测 R0-X02–X05 的调用计数、错误类别和零后续 I/O；待独立授权，不把局部预算冒充 R5a Context |
+| L05 | 确定性测试与真实边界；工程实践型 | L04 | R0；K1/K3 的验证 | 变化 fixture，解释离线、真实 CLI、错误断言及真实 Provider 差异；沿用 R0-X01–X07 与 Gate A 证据，待独立授权 |
+| L06 | 文档读取 Agent 综合复盘；综合型 | L05 | R0；K0/K1/K2/K3 与局部 K8 | 不看源码画图、解释失败并推导 R1 需求；使用固定 R0 证据，无新增代码，待独立授权 |
+
+L02–L06 均保留为后续候选，未在本任务回填版本、日期或发布状态。它们可以依据固定 R0 验收证据按上表依赖制作，但每个单元仍须独立通过制作、教学验收和发布授权；不得从旧 Day34、旧 COUNT 或自然日生成映射、跳过前置或复制旧课件。
+
+### 4.2 逐日选择规则与证据路线
+
+每天先计算“可实施单元”候选，再选择一项；不得按固定节数或日历机械推进。
+
+1. **依赖就绪**：制作侧要求 §2 的全部前置知识已有正式单元或本单元明确的复习入口，且 §4 的工程前置已经验收；学习侧另要求前置理解检查通过。L02–L06 直接使用 §4.1 的单元前置。未掌握时先安排复盘，不因下一单元已发布而视为掌握。
+2. **证据就绪**：按下表选择与单元目标匹配的证据路线；没有对应证据就停留在研究/设计，不伪造 Go fixture 或 tested 标签。
+3. **授权就绪**：研究/设计、Runtime 实现、课件制作、正式发布分别核对 Roadmap 的范围和授权。技术依赖满足不等于授权，也不自动分配未来 Lxx。
+4. **选择与收尾**：多个候选同时就绪时，选择能解除后续依赖且证据最完整的一项。完成后记录实际知识 ID、单元 ID（若获分配）、证据和未覆盖项，再从剩余候选重新计算；不预设每阶段必须产生几节。
+
+| 证据路线 | 适用主要单元类型 | 必需前置证据 | 允许的能力表述 |
+|---|---|---|---|
+| 研究/设计 | 原理型、架构设计型、故障研究型 | 已批准设计、来源与审查记录；只改获批文档 | `proposed` 或无代码 `simulation`；不得宣称 Runtime 已实现/已测试 |
+| 实现验证 | 运行机制型、工程实践型、故障研究型 | 已验收日增量的完整 SHA、真实普通/race/vet/集成及适用故障测试 | 仅对该增量范围标 `tested`；不得升级为整个阶段 Accepted |
+| 纯理论/复盘 | 原理型、综合型 | 已批准设计或固定历史证据，以及无代码理解/推演验收 | 历史事实可注明原证据；新推演标 `simulation/proposed`，不得宣称新工程基线 |
+
+**计划不等于实际能力。** 上表三条路线只规定单元可使用的证据和验收方式，§5.1 的阅读类型仍由认知任务决定，不要求固定页面结构。R4、R5 可按独立子里程碑发布对应课程，不依赖剩余子里程碑；任一阶段内的已验收日增量也可先形成对应单元。每簇综合按需要安排，课程制作不得追赶尚未验收的工程增量。
+
+安全贯穿：R0 只读白名单、R1 权限和不可信工具协议、R2 事实不可信、R3 撤权、R4 副作用与所有权、R5 prompt injection/来源隔离、R6 资源/secret、R7 综合防御/评估。学习复盘跨阶段复现相同文档助理场景。
 
 ## 5. 每日教学单元：学习体验先于页面章节
 
