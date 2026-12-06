@@ -123,6 +123,17 @@ go test -count=1 ./...
 
 CI 文件保持 R0 固定基线：GitHub Actions 在 `ubuntu-24.04` 使用 Go 1.27.4、`GOTOOLCHAIN=local`、`GOPROXY=off`，执行格式、普通测试、race、vet 和 build。本次没有修改或重新触发远端工作流。
 
+## 双轴审查与修正
+
+固定点为开工 SHA `be639e0eed2dccff11122f8fd9c60fc46e2848a4`，Standards 与 Spec 两个独立审查均覆盖完整提交 diff。
+
+| 轴 | 发现 | 修正 |
+| --- | --- | --- |
+| Standards | P2：STATUS 的可变相对链接未把“已复验”结论绑定到完整结果 SHA | STATUS 改用固定 SHA 的证据链接，并在本记录列出结果提交 |
+| Spec | P2：记录把提交 SHA 推迟到未来回复，未在交付物中满足记录要求 | 记录实际验证结果提交；最终回复另给出包含审查修正的 HEAD SHA |
+
+两轴均未发现 Go 行为错误、scope creep 或适用的代码 smell；没有 R1–R7 实现、空包、课件、标签或自动化改动。
+
 ## Gap、未验证项与后续依赖
 
 - 当前仍只有 R0 Accepted；真实 Provider、通用 Tool/MCP、显式 State、Lifecycle/Recovery、Context/Memory、Scheduler、Observe、Evaluation 和生产 Deployment 均未实现，也未在本 Issue 验证。
@@ -134,7 +145,11 @@ CI 文件保持 R0 固定基线：GitHub Actions 在 `ubuntu-24.04` 使用 Go 1.
 ## 改动文件与交付 SHA
 
 - `docs/architecture/reviews/2026-12-06-issue-26-framework-skeleton.md`（本记录，新增）
-- `STATUS.md`（增加本骨架验证证据索引；实现状态仍为仅 R0 Accepted）
+- `STATUS.md`（增加固定 SHA 的骨架验证证据索引；实现状态仍为仅 R0 Accepted）
 - Go、`go.mod`、CI：**无改动**
 
-最终提交完整 SHA 与双轴审查结果在完成回复及后续审查记录中给出；不以本 Issue 代替后续工程、课程发布或调度授权。
+| 项目 | 完整 SHA |
+| --- | --- |
+| 验证结果提交 | `7453ec381d8e41d8a3b6259d9a70f953da8a2c22` |
+
+审查修正只固定上述结果 SHA 并记录审查，不改变验证命令、结果或结论。本 Issue 不代替后续工程、课程发布或调度授权。
