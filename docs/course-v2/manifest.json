@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "units": [
+    {
+      "id": "L01",
+      "order": 1,
+      "stage": "R0",
+      "title": "模型不会读文档，Agent 为什么能回答？",
+      "path": "l01/index.html",
+      "version": "1.0",
+      "status": "published",
+      "publishedOn": "2026-12-06",
+      "sourceSha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+      "evidence": {
+        "gateA": "../architecture/stages/R0-Acceptance.md",
+        "gateB": "R0-Gate-B.md",
+        "attachment": "l01/r0-source-excerpts.txt",
+        "scenarios": ["R0-X01A", "R0-X01B", "R0-X02", "R0-X03"]
+      },
+      "practice": {
+        "contractVersion": "R0",
+        "sourceFiles": ["internal/document/document.go", "cmd/runtime/main.go", "integration/runtime_test.go"],
+        "verificationCommand": "GOTOOLCHAIN=local GOPROXY=off go test -count=1 -v ./integration -run 'TestR0X(01A|01B|02|03)'",
+        "expectedFailureClass": "budget"
+      }
+    }
+  ]
+}

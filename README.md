@@ -9,8 +9,8 @@
 | 项目 | 状态 |
 | --- | --- |
 | Project A · Runtime Architecture V2 | R0 已通过 Gate A，工程基线已固定 |
-| Project B · Learning System V2 | 弹性知识体系与 L01 v0.2 样板已获确认，正式首发待授权 |
-| 新课程 | 0 个正式单元，计划由 L01 开始 |
+| Project B · Learning System V2 | L01 v1.0 已人工首发 |
+| 新课程 | [课程入口](docs/course-v2/index.html) · [单元清单](docs/course-v2/manifest.json) |
 | 个人学习实践 | 后续独立分支或工作区，从新基线开始 |
 | 原课程自动化 | 基线记录为暂停，本轮不触发、不恢复 |
 
@@ -26,6 +26,16 @@
 | [04 · Greenfield Implementation Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) | 从零实施顺序、前置条件、安全与教学门禁 |
 
 [规划入口](docs/refactoring/README.md) · [AI 协作规范](AGENTS.md) · [视觉与交互规范](DESIGN.md) · [教学规范](TEACHING-GUIDE.md) · [L01 样板](docs/samples/l01/index.html)
+
+## 学习 L01
+
+下载或克隆仓库后，打开 `docs/course-v2/index.html`。如果浏览器限制本地文件访问，从仓库根目录启动仅供本机访问的服务，再打开下方地址：
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory docs/course-v2
+```
+
+[在本机打开课程](http://127.0.0.1:8765/) · [Gate B 与首发记录](docs/course-v2/R0-Gate-B.md)
 
 ## 运行 R0
 

@@ -1,0 +1,329 @@
+R0 源码摘录 · 78be98ad43752c007767bf1e66d4d8bd3e09ab59
+
+cmd/runtime/main.go · run · L22–39
+
+func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) != 1 {
+		fmt.Fprintln(stderr, "usage: runtime '<question>'")
+		return 2
+	}
+	script := model.Scripted{ToolName: document.ToolName, DocumentID: document.SecurityID}
+	driver := runtime.New(script, document.Read, runtime.DefaultLimits())
+	result, err := driver.Run(ctx, args[0])
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if _, err := fmt.Fprintln(stdout, result.Final); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
+}
+
+internal/document/document.go · Read · L16–24
+
+func Read(ctx context.Context, id string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if id != SecurityID {
+		return "", errors.New("unknown document")
+	}
+	return SecurityText, nil
+}
+
+internal/runtime/driver.go · Limits、Result、Driver、New · L13–45
+
+type Limits struct {
+	MaxModelCalls      int
+	MaxToolCalls       int
+	MaxRequestBytes    int
+	MaxResponseBytes   int
+	MaxToolResultBytes int
+	Timeout            time.Duration
+}
+
+func DefaultLimits() Limits {
+	return Limits{
+		MaxModelCalls: 4, MaxToolCalls: 2, MaxRequestBytes: 32 << 10,
+		MaxResponseBytes: 8 << 10, MaxToolResultBytes: 4 << 10, Timeout: 5 * time.Second,
+	}
+}
+
+type Result struct {
+	Final         string
+	History       []model.Message
+	ModelAttempts int
+	ToolAttempts  int
+}
+
+type Driver struct {
+	model model.Model
+	read  func(context.Context, string) (string, error)
+
+	limits Limits
+}
+
+func New(m model.Model, read func(context.Context, string) (string, error), limits Limits) *Driver {
+	return &Driver{model: m, read: read, limits: limits}
+}
+
+internal/model/model.go · Call、Message、ToolDefinition、Request、Response、Model · L25–58
+
+type Call struct {
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Arguments json.RawMessage `json:"arguments"`
+}
+
+type Message struct {
+	Role       Role   `json:"role"`
+	Content    string `json:"content,omitempty"`
+	Call       *Call  `json:"call,omitempty"`
+	ToolCallID string `json:"tool_call_id,omitempty"`
+}
+
+type ToolDefinition struct {
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	Parameters  json.RawMessage `json:"parameters"`
+}
+
+type Request struct {
+	Messages []Message        `json:"messages"`
+	Tools    []ToolDefinition `json:"tools"`
+}
+
+type Response struct {
+	Finish  Finish  `json:"finish"`
+	Message Message `json:"message"`
+}
+
+type Model interface {
+	// Generate is synchronous. The response must remain readable while the
+	// caller validates and copies it. Implementations should honor ctx.
+	Generate(ctx context.Context, request Request) (Response, error)
+}
+
+internal/runtime/driver.go · (*Driver).Run · L47–142
+
+func (d *Driver) Run(ctx context.Context, input string) (Result, error) {
+	var result Result
+	limits := d.limits
+	if input == "" || !utf8.ValidString(input) {
+		return result, fmt.Errorf("%w: expected a non-empty UTF-8 input", ErrInvalidInput)
+	}
+	if ctx == nil || d.model == nil || d.read == nil || limits.MaxModelCalls <= 0 || limits.MaxToolCalls <= 0 || limits.MaxRequestBytes <= 0 ||
+		limits.MaxResponseBytes <= 0 || limits.MaxToolResultBytes <= 0 || limits.Timeout <= 0 {
+		return result, fmt.Errorf("%w: expected a context, model, document reader and positive limits", ErrInvalidInput)
+	}
+	ctx, cancel := context.WithTimeout(ctx, limits.Timeout)
+	defer cancel()
+
+	result.History = []model.Message{{Role: model.User, Content: input}}
+	seen := make(map[string]struct{})
+	for {
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if result.ModelAttempts >= limits.MaxModelCalls {
+			return result, fmt.Errorf("%w: model call limit reached", ErrBudget)
+		}
+		if len(input) > limits.MaxRequestBytes {
+			return result, fmt.Errorf("%w: request exceeds %d bytes", ErrBudget, limits.MaxRequestBytes)
+		}
+		request := newRequest(result.History)
+		if err := checkJSONSize(request, limits.MaxRequestBytes, "request"); err != nil {
+			return result, err
+		}
+		request.Messages = make([]model.Message, len(result.History))
+		for i, message := range result.History {
+			request.Messages[i] = cloneMessage(message)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ModelAttempts++
+		response, modelErr := d.model.Generate(ctx, request)
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if modelErr != nil {
+			return result, fmt.Errorf("%w: %w", ErrModelFailure, modelErr)
+		}
+		if err := validateResponse(response, limits.MaxResponseBytes); err != nil {
+			return result, err
+		}
+		message := cloneMessage(response.Message)
+		if response.Finish == model.Final {
+			if err := contextError(ctx); err != nil {
+				return result, err
+			}
+			result.History = append(result.History, message)
+			result.Final = message.Content
+			return result, nil
+		}
+
+		call := message.Call
+		if _, exists := seen[call.ID]; exists {
+			return result, fmt.Errorf("%w: duplicate call ID %q", ErrProtocol, call.ID)
+		}
+		id, err := documentID(call.Arguments)
+		if err != nil {
+			return result, err
+		}
+		if result.ToolAttempts >= limits.MaxToolCalls || result.ModelAttempts >= limits.MaxModelCalls {
+			return result, fmt.Errorf("%w: tool call requires tool budget and a remaining model call", ErrBudget)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ToolAttempts++
+		content, toolErr := d.read(ctx, id)
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if toolErr != nil {
+			return result, fmt.Errorf("%w: %w", ErrToolFailure, toolErr)
+		}
+		if len(content) > limits.MaxToolResultBytes {
+			return result, fmt.Errorf("%w: tool result exceeds %d bytes", ErrBudget, limits.MaxToolResultBytes)
+		}
+		if !utf8.ValidString(content) {
+			return result, fmt.Errorf("%w: tool result contains invalid UTF-8", ErrProtocol)
+		}
+		history := append(result.History, message, model.Message{Role: model.Tool, ToolCallID: call.ID, Content: content})
+		if err := checkJSONSize(newRequest(history), limits.MaxRequestBytes, "next request"); err != nil {
+			return result, err
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.History = history
+		seen[call.ID] = struct{}{}
+	}
+}
+
+internal/runtime/protocol.go · documentID、checkJSONSize、validateResponse、cloneMessage、newRequest · L14–103
+
+func documentID(args json.RawMessage) (string, error) {
+	d := json.NewDecoder(bytes.NewReader(args))
+	malformed := fmt.Errorf("%w: expected a JSON object with exactly one document_id field", ErrProtocol)
+	if token, err := d.Token(); err != nil || token != json.Delim('{') {
+		return "", malformed
+	}
+	if field, err := d.Token(); err != nil || field != "document_id" {
+		return "", malformed
+	}
+	value, err := d.Token()
+	id, ok := value.(string)
+	if err != nil || !ok || id != document.SecurityID {
+		return "", fmt.Errorf("%w: invalid document_id", ErrProtocol)
+	}
+	if token, err := d.Token(); err != nil || token != json.Delim('}') {
+		return "", malformed
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return "", malformed
+	}
+	return id, nil
+}
+
+func checkJSONSize(value any, maxBytes int, name string) error {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Errorf("%w: encode %s: %w", ErrProtocol, name, err)
+	}
+	if len(encoded) > maxBytes {
+		return fmt.Errorf("%w: %s exceeds %d bytes", ErrBudget, name, maxBytes)
+	}
+	return nil
+}
+
+func validateResponse(response model.Response, limit int) error {
+	message := response.Message
+	// Bound content and raw arguments before JSON encoding or parsing.
+	if len(message.Content) > limit || len(message.Role) > limit ||
+		len(message.ToolCallID) > limit || len(response.Finish) > limit {
+		return fmt.Errorf("%w: response exceeds %d bytes", ErrBudget, limit)
+	}
+	if call := message.Call; call != nil {
+		if len(call.Arguments) > limit || len(call.ID) > limit || len(call.Name) > limit {
+			return fmt.Errorf("%w: response exceeds %d bytes", ErrBudget, limit)
+		}
+		if !utf8.Valid(call.Arguments) || !utf8.ValidString(call.ID) || !utf8.ValidString(call.Name) {
+			return fmt.Errorf("%w: proposal contains invalid UTF-8", ErrProtocol)
+		}
+	}
+	if err := checkJSONSize(response, limit, "response"); err != nil {
+		return err
+	}
+	if message.Role != model.Assistant || message.ToolCallID != "" {
+		return fmt.Errorf("%w: invalid assistant message", ErrProtocol)
+	}
+	switch response.Finish {
+	case model.Final:
+		if message.Call != nil || message.Content == "" || !utf8.ValidString(message.Content) {
+			return fmt.Errorf("%w: invalid final message", ErrProtocol)
+		}
+	case model.ToolCall:
+		if message.Call == nil || message.Call.ID == "" || message.Call.Name != document.ToolName ||
+			message.Content != "" {
+			return fmt.Errorf("%w: invalid tool proposal", ErrProtocol)
+		}
+	default:
+		return fmt.Errorf("%w: unsupported finish %q", ErrProtocol, response.Finish)
+	}
+	return nil
+}
+
+func cloneMessage(message model.Message) model.Message {
+	if message.Call != nil {
+		call := *message.Call
+		call.Arguments = bytes.Clone(call.Arguments)
+		message.Call = &call
+	}
+	return message
+}
+
+func newRequest(history []model.Message) model.Request {
+	return model.Request{
+		Messages: history,
+		Tools: []model.ToolDefinition{{
+			Name:        document.ToolName,
+			Description: "Read the security policy document.",
+			Parameters:  json.RawMessage(document.Parameters),
+		}},
+	}
+}
+
+internal/model/scripted.go · Scripted.Generate · L16–42
+
+func (s Scripted) Generate(ctx context.Context, request Request) (Response, error) {
+	if err := ctx.Err(); err != nil {
+		return Response{}, err
+	}
+	switch len(request.Messages) {
+	case 1:
+		args, err := json.Marshal(struct {
+			DocumentID string `json:"document_id"`
+		}{DocumentID: s.DocumentID})
+		if err != nil {
+			return Response{}, err
+		}
+		return Response{Finish: ToolCall, Message: Message{
+			Role: Assistant,
+			Call: &Call{ID: "c1", Name: s.ToolName, Arguments: args},
+		}}, nil
+	case 3:
+		proposal, result := request.Messages[1], request.Messages[2]
+		if proposal.Role == Assistant && proposal.Call != nil && result.Role == Tool &&
+			result.ToolCallID == proposal.Call.ID {
+			return Response{Finish: Final, Message: Message{
+				Role: Assistant, Content: "安全规范要求：" + result.Content,
+			}}, nil
+		}
+	}
+	return Response{}, errors.New("scripted model received unexpected history")
+}
