@@ -145,6 +145,30 @@ L02–L06 均保留为后续候选，未在本任务回填版本、日期或发�
 
 安全贯穿：R0 只读白名单、R1 权限和不可信工具协议、R2 事实不可信、R3 撤权、R4 副作用与所有权、R5 prompt injection/来源隔离、R6 资源/secret、R7 综合防御/评估。学习复盘跨阶段复现相同文档助理场景。
 
+### 4.3 工程证据映射与状态契约
+
+[知识—工程证据索引](../course-v2/knowledge-map.json) 把每个 K ID 关联到已实现的源码路径、目标阶段的模块/类型或待决契约、已验收 Scenario ID，以及缺失证据和对应工程任务。索引中的 `implemented` 只描述固定源码中存在的路径，`pendingContracts`/`missingEvidence` 是规划或 Gap；是否 Accepted 必须联查 STATUS，不能把索引键名当作新的完成状态。
+
+| 数据 | 唯一维护来源 | 其他文件允许保存的内容 |
+|---|---|---|
+| K ID、知识/单元前置、目标阶段与能力目标 | 本文 §2、§4.1 | 索引只按 K ID 关联工程与证据，不复制知识依赖或单元顺序 |
+| 工程模块/类型、待决契约、Scenario 与待补证据 | `knowledge-map.json` | 本文只解释契约和选择示例，不维护第二份逐主题证据表 |
+| 已实现、已验收及阶段固定 SHA | [STATUS](../../STATUS.md) 与其链接的固定验收记录 | 索引引用阶段；实现未验收时必须自行提供完整 `sha`，不得借用其他阶段 SHA |
+| 已发布单元、版本、源码 SHA 与发布证据 | [manifest](../course-v2/manifest.json) | 本文与 STATUS 只保留可核对的摘要；索引不写发布状态 |
+| 个人 Mastery / Implementation | 学习者的独立记录或个人工作区 | main、manifest 和选择器不推断、不回写个人状态 |
+
+状态不能互相推导：Planned 不是 Implemented，Implemented 不是 Accepted，Accepted 不是 Published，Published 也不代表个人掌握或实践。`sourceSha`/Accepted SHA 必须是可解析的完整 40 位提交；已发布单元的 stage 必须在 STATUS 为 Accepted，路径、Gate A/B、附件和 Scenario 证据必须存在。未发布候选不写入 manifest，现有 L01 条目和记录不由映射任务修改。
+
+从仓库根运行以下只读命令。选择器按 §4.1 顺序检查第一个未发布单元，前置未发布、阶段未验收或对应 K ID 缺少该阶段证据时返回 `blocked`，不会跳过后续单元；指定 K ID 时同时展开知识前置和缺失证据。
+
+```sh
+python3 docs/course-v2/course_map.py check
+python3 docs/course-v2/course_map.py next
+python3 docs/course-v2/course_map.py next K4
+```
+
+当前可核验示例：`next` 返回 `ready / L02`，使用 R0 固定 SHA、L01 已发布事实和 K1 的 R0 验收证据；`next K4` 返回 `blocked`，明确列出 K3 所需的 R1a 工程/X02 证据及 K4 所需的 R1b 工程/X03 证据，工程任务归 Issue #23。`check` 检查重复 ID、失效依赖/循环、未知阶段、缺失或不存在的证据、不可解析 SHA，以及 Plan/STATUS/manifest/索引之间的状态矛盾；这些结果不授予实现或发布权限。
+
 ## 5. 每日教学单元：学习体验先于页面章节
 
 不规定固定六章、页长、卡片数、图数量。设计一个有连续主线的阅读体验，由内容的认知任务决定布局。统一的是每个单元必须提供的学习证据，而非章节顺序。
@@ -203,6 +227,7 @@ L01 以 R0 的模型与固定只读工具闭环为起点，关联 K0/K1 和 K3 �
 | X10 | 多 run、队列拥堵、乱序结果 | bounded scheduling、stable order、worker claim | R6 |
 | X11 | trace + injected error、敏感 payload | 观测不泄露，审计事实与 metric 不同 | R6 |
 | X12 | prompt injection、429、drain、schema 升级 | 安全、成本、恢复与发布权衡 | R7 |
+| X13 | 固定任务集、可靠性故障注入和 policy 版本 | 任务质量、可靠性/SLO、重试放大与回归阈值； Scenario 字段和阈值待 R7 规格批准 | R7（规划，未验收） |
 
 实验可以有两层：教学互动 fixture（浏览器纯 JS 机制模拟）与实际 Go 集成场景。二者使用同一 scenario ID、输入、期望状态/效果计数，发布前验证一致性。明确标识模拟中简化的时间/网络/并发；不能因浏览器按钮可展示就称运行时实现。**宣称 tested 行为的实验**先用实际 Go golden fixture 导出状态事件，再写模拟对应图；纯设计推演使用已批准设计中的输入和状态转换，明确没有 Go fixture，不得标为 tested。对未实现能力采用“设计推演”标签，不伪造源码。
 

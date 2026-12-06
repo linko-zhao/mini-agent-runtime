@@ -20,6 +20,7 @@
 | 目标架构 #21 | Design baseline；定义模块边界、Package 方向、阶段依赖和 Gap | [固定 SHA 的 Runtime Plan](https://github.com/linko-zhao/mini-agent-runtime/blob/827bcf263a7dd33a4b236263eecf982d3054a08f/docs/refactoring/02-Runtime-Architecture-V2-Plan.md) · [设计审查](https://github.com/linko-zhao/mini-agent-runtime/blob/827bcf263a7dd33a4b236263eecf982d3054a08f/docs/architecture/reviews/2026-12-06-issue-21-runtime-architecture.md)，提交 `827bcf263a7dd33a4b236263eecf982d3054a08f` |
 | 核心契约 #24 | Design baseline；定义类型关系、候选模块契约和控制权，不是已存在 API | [固定 SHA 的 Runtime Plan §4–7](https://github.com/linko-zhao/mini-agent-runtime/blob/3c3f4a947ac23d4b853212243f86479152c81c31/docs/refactoring/02-Runtime-Architecture-V2-Plan.md) · [设计审查](https://github.com/linko-zhao/mini-agent-runtime/blob/3c3f4a947ac23d4b853212243f86479152c81c31/docs/architecture/reviews/2026-12-06-issue-24-runtime-contracts.md)，提交 `3c3f4a947ac23d4b853212243f86479152c81c31` |
 | Go 骨架 #26 | 现有 R0 根 module、唯一 CLI/Driver、最小包和集成边界已复验；Go/CI 无改动，不是新阶段 Gate A | [固定 SHA 的骨架验证与 Gap 记录](https://github.com/linko-zhao/mini-agent-runtime/blob/7453ec381d8e41d8a3b6259d9a70f953da8a2c22/docs/architecture/reviews/2026-12-06-issue-26-framework-skeleton.md)，结果提交 `7453ec381d8e41d8a3b6259d9a70f953da8a2c22` |
+| 知识—工程映射 #28 | Design baseline；关联 K ID、固定源码/待决契约、Scenario 证据与发布状态，不新增实现或发布 | [Learning Plan §4.3](docs/refactoring/03-Learning-System-V2-Plan.md) · [证据索引](docs/course-v2/knowledge-map.json) · [只读检查器](docs/course-v2/course_map.py) |
 | 阶段标签 | 当前没有 `runtime-v2-*` 标签；固定 SHA 不因此失效，创建标签须独立授权 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
 
 ## 阶段、详细设计、实现与课程状态
@@ -28,7 +29,7 @@
 
 | 阶段 | 详细设计 | 实现 / Gate A | 正式单元发布 | Gate B(stage) | 下一前置 |
 | --- | --- | --- | --- | --- | --- |
-| R0 | R0 spec 已确认 | **Accepted**，固定 SHA 见上 | **L01 v1.0 Published**；L02–L06 未发布 | 未单独验收；L01 单元记录不覆盖 R0 全部计划单元 | 后续增量与阶段教学综合验收独立授权 |
+| R0 | R0 spec 已确认 | **Accepted**，SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59` | **L01 v1.0 Published**；L02–L06 未发布 | 未单独验收；L01 单元记录不覆盖 R0 全部计划单元 | 后续增量与阶段教学综合验收独立授权 |
 | R1a | Planned；无批准 stage spec | 无 | 无 | 无 | R0 + R1a 增量规格/ADR/授权 |
 | R1b | Planned；无批准 stage spec | 无 | 无 | 无 | R1a + Provider/MCP 选型决策 |
 | R2 | Planned；无批准 stage spec | 无 | 无 | 无 | R1a+b + State/Event 决策 |

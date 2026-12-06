@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "knowledge": "../refactoring/03-Learning-System-V2-Plan.md",
+    "engineeringStatus": "../../STATUS.md",
+    "publication": "manifest.json"
+  },
+  "topics": [
+    {
+      "id": "K0",
+      "implemented": [{"stage": "R0", "paths": ["internal/model/model.go", "internal/runtime/driver.go"]}],
+      "pendingContracts": [],
+      "acceptedEvidence": [{"stage": "R0", "scenarios": ["R0-X01A", "R0-X01B"], "source": "../architecture/stages/R0-Acceptance.md"}],
+      "missingEvidence": []
+    },
+    {
+      "id": "K1",
+      "implemented": [{"stage": "R0", "paths": ["internal/model/model.go", "internal/runtime/driver.go", "internal/runtime/protocol.go"]}],
+      "pendingContracts": [],
+      "acceptedEvidence": [{"stage": "R0", "scenarios": ["R0-X01A", "R0-X01B", "R0-X02", "R0-X03"], "source": "../architecture/stages/R0-Acceptance.md"}],
+      "missingEvidence": []
+    },
+    {
+      "id": "K2",
+      "implemented": [{"stage": "R0", "paths": ["internal/model/model.go", "internal/model/scripted.go"]}],
+      "pendingContracts": [{"stage": "R1b", "contract": "Provider Adapter 的 wire DTO、usage、streaming 和错误映射；真实 Provider 选型"}],
+      "acceptedEvidence": [{"stage": "R0", "scenarios": ["R0-X01A", "R0-X01B"], "source": "../architecture/stages/R0-Acceptance.md"}],
+      "missingEvidence": [{"stage": "R1b", "scenarios": [], "required": "Provider wire/usage/error Scenario 与真实 Adapter 证据待 R1b 规格分配"}]
+    },
+    {
+      "id": "K3",
+      "implemented": [{"stage": "R0", "paths": ["internal/document/document.go", "internal/runtime/driver.go", "internal/runtime/protocol.go"]}],
+      "pendingContracts": [{"stage": "R1a", "contract": "internal/tool Registry/Executor、PreparedBatch/Outcome、schema、授权与重试预算"}],
+      "acceptedEvidence": [{"stage": "R0", "scenarios": ["R0-X02", "R0-X03", "R0-X04", "R0-X05"], "source": "../architecture/stages/R0-Acceptance.md"}],
+      "missingEvidence": [{"stage": "R1a", "scenarios": ["X02"], "required": "多工具整批预检、越权、重复 ID、超时与稳定关联的真实 Go 证据"}]
+    },
+    {
+      "id": "K4",
+      "implemented": [],
+      "pendingContracts": [{"stage": "R1b", "contract": "internal/mcp session/discovery/call、协议版本、transport 与官方 SDK 选型"}],
+      "acceptedEvidence": [],
+      "missingEvidence": [{"stage": "R1b", "scenarios": ["X03"], "required": "MCP initialize、分页、CallID/RPC id、isError 与发送后损坏响应证据"}]
+    },
+    {
+      "id": "K5",
+      "implemented": [],
+      "pendingContracts": [{"stage": "R2", "contract": "internal/runstate State/Event/Reduce、CallKey/attempt、revision 与 Driver 单写者演进"}],
+      "acceptedEvidence": [],
+      "missingEvidence": [{"stage": "R2", "scenarios": ["X04"], "required": "部分结果、迟到结果、Unknown hold 和纯 reducer 不变量证据"}]
+    },
+    {
+      "id": "K6",
+      "implemented": [],
+      "pendingContracts": [{"stage": "R3", "contract": "internal/lifecycle Interrupt/Approval/Resume、命令幂等、决策绑定与内存 Store"}],
+      "acceptedEvidence": [],
+      "missingEvidence": [{"stage": "R3", "scenarios": ["X05"], "required": "approve/reject/resume、撤权、过期、stale approval 与等待资源释放证据"}]
+    },
+    {
+      "id": "K7",
+      "implemented": [],
+      "pendingContracts": [
+        {"stage": "R3", "contract": "可序列化暂停事实与恢复命令"},
+        {"stage": "R4a", "contract": "StoredRun、事务 Store、稳定 checkpoint、schema 与 ACK"},
+        {"stage": "R4b", "contract": "intent/effect/commit、operation ID、receipt 与保守 replay"},
+        {"stage": "R4c", "contract": "claim/epoch、CAS、stale owner 与 external fencing 边界"}
+      ],
+      "acceptedEvidence": [],
+      "missingEvidence": [
+        {"stage": "R3", "scenarios": ["X05"], "required": "可恢复暂停事实与命令版本证据"},
+        {"stage": "R4a", "scenarios": [], "required": "真实重启、损坏 schema、ACK 丢失 Scenario 待 R4a 规格分配"},
+        {"stage": "R4b", "scenarios": ["X06"], "required": "intent/effect/commit crash window 与 receipt/Unknown hold 证据"},
+        {"stage": "R4c", "scenarios": ["X07"], "required": "双 owner、旧 revision、重复 command 与 fencing 证据"}
+      ]
+    },
+    {
+      "id": "K8",
+      "implemented": [{"stage": "R0", "paths": ["internal/runtime/driver.go"]}],
+      "pendingContracts": [{"stage": "R5a", "contract": "internal/contextview ModelInputView、完整工具组、预算、来源与摘要辅助 I/O"}],
+      "acceptedEvidence": [{"stage": "R0", "scenarios": ["R0-X03", "R0-X04"], "source": "../architecture/stages/R0-Acceptance.md"}],
+      "missingEvidence": [{"stage": "R5a", "scenarios": ["X08"], "required": "固定历史的完整 turn/group、预算、原历史不变与摘要 I/O 证据"}]
+    },
+    {
+      "id": "K9",
+      "implemented": [],
+      "pendingContracts": [{"stage": "R5b", "contract": "internal/memory Reader/Store、scope/source/TTL/generation 与 post-commit maintenance"}],
+      "acceptedEvidence": [],
+      "missingEvidence": [{"stage": "R5b", "scenarios": ["X09"], "required": "跨租户、miss/failure、TTL、ABA 与维护失败证据"}]
+    },
+    {
+      "id": "K10",
+      "implemented": [],
+      "pendingContracts": [{"stage": "R6", "contract": "internal/scheduler Submit、队列/worker、背压、lease/fencing 与稳定归并"}],
+      "acceptedEvidence": [],
+      "missingEvidence": [{"stage": "R6", "scenarios": ["X10"], "required": "队列拥堵、取消、worker 竞争、隔离与乱序稳定归并证据"}]
+    },
+    {
+      "id": "K11",
+      "implemented": [],
+      "pendingContracts": [
+        {"stage": "R2", "contract": "internal/observe 已提交事件的只读投影；R0 Result 不是 Observe 实现"},
+        {"stage": "R6", "contract": "脱敏 trace、低基数 metrics、采样与 exporter 决策"}
+      ],
+      "acceptedEvidence": [],
+      "missingEvidence": [
+        {"stage": "R2", "scenarios": [], "required": "已提交事件投影 Scenario 待 R2 规格分配"},
+        {"stage": "R6", "scenarios": ["X11"], "required": "因果 trace、指标、敏感数据与高基数/采样证据"}
+      ]
+    },
+    {
+      "id": "K12",
+      "implemented": [],
+      "pendingContracts": [{"stage": "R7", "contract": "internal/evaluation 固定数据集、评分器、可靠性/SLO 与 policy 回归门禁"}],
+      "acceptedEvidence": [],
+      "missingEvidence": [{"stage": "R7", "scenarios": ["X13"], "required": "任务质量、系统可靠性、重试放大与 policy 回归证据"}]
+    },
+    {
+      "id": "K13",
+      "implemented": [{"stage": "R0", "paths": ["internal/document/document.go", "internal/runtime/driver.go", "internal/runtime/protocol.go"]}],
+      "pendingContracts": [{"stage": "R7", "contract": "认证授权、sandbox/secret、状态迁移、版本兼容、健康检查、升级回退与 drain"}],
+      "acceptedEvidence": [{"stage": "R0", "scenarios": ["R0-X02", "R0-X03", "R0-X04", "R0-X05", "R0-X06", "R0-X07"], "source": "../architecture/stages/R0-Acceptance.md"}],
+      "missingEvidence": [{"stage": "R7", "scenarios": ["X12"], "required": "注入、429、schema 升级、drain 与综合威胁模型证据"}]
+    },
+    {
+      "id": "K14",
+      "implemented": [],
+      "pendingContracts": [{"stage": "R7", "contract": "复用唯一 Driver 的跨模块综合设计、故障演习与部署取舍；无第二 Runtime"}],
+      "acceptedEvidence": [],
+      "missingEvidence": [{"stage": "R7", "scenarios": ["X06", "X07", "X10", "X11", "X12", "X13"], "required": "恢复、并发、观测、安全、评价和部署的跨模块综合证据"}]
+    }
+  ]
+}
