@@ -61,6 +61,7 @@ flowchart LR
   AH["Approval / Cancel / Resume"] --> H
   SCH["Scheduler：有界队列与 worker"] --> D
   H --> D["Runtime Driver：唯一执行核心"]
+  H -. "R6 Submit / backpressure" .-> SCH
   D --> RS["RunState：权威运行事实"]
   D --> M["Model / Provider Adapter"]
   M --> LLM["LLM endpoint"]
@@ -81,7 +82,7 @@ flowchart LR
   DEP["Deployment：制品、配置、升级与回退"] -. "组装和运行" .-> H
 ~~~
 
-目标系统只有一个 Driver。Scheduler、HITL/Recovery 和 Evaluation 都通过同一 Driver 的公共 Interface 接入，不复制模型—工具循环。Safety 是分布在 Host、Tool、Context、Lifecycle、Scheduler 的约束集合，不是旁路审批器或第二执行核心；Observe 是只读投影；Deployment 只负责制品和运行环境，不拥有运行事实。
+目标系统只有一个 Driver。Host 可直接同步调用 Driver；R6 的异步请求由 Host 通过 `Submit` 进入 Scheduler，有界队列在入队处施加 backpressure，worker 再调用同一 Driver。HITL/Recovery 和 Evaluation 也通过该公共 Interface 接入，不复制模型—工具循环。Safety 是分布在 Host、Tool、Context、Lifecycle、Scheduler 的约束集合，不是旁路审批器或第二执行核心；Observe 是只读投影；Deployment 只负责制品和运行环境，不拥有运行事实。
 
 ### 3.2 目标模块依赖
 
@@ -91,20 +92,25 @@ flowchart LR
 flowchart TD
   Host["cmd/runtime / Host composition root"] --> R["internal/runtime"]
   Host --> Adapters["具体 Provider / Tool / Store adapters"]
-  S["internal/scheduler"] --> R
+  Host --> S["internal/scheduler"]
+  S --> R
   S --> LC["internal/lifecycle"]
+  S --> O["internal/observe"]
   E["internal/evaluation"] --> R
+  E --> O
   R --> RS["internal/runstate"]
   R --> M["internal/model"]
   R --> X["internal/tool"]
   R --> C["internal/contextview"]
   R --> LC
-  R --> O["internal/observe"]
+  R --> O
   MP["internal/model/provider"] --> M
   X --> MCP["internal/mcp"]
   LC --> RS
   C --> M
-  C --> Mem["internal/memory"]
+  C -. "R5b read" .-> Mem["internal/memory"]
+  R --> W["post-commit memory maintenance"]
+  W --> Mem
   O --> RS
   R --> P["安全策略值 / policy（按阶段就近定义）"]
   X --> P
@@ -113,7 +119,7 @@ flowchart TD
   DEP["deploy / CI / release"] -. "制品与配置，无反向运行依赖" .-> Host
 ~~~
 
-依赖规则：`runtime` 可依赖下层模块的窄 Interface，下层模块不得反向 import `runtime`；`runstate` 不做 I/O；`model` 和 `mcp` 不感知 Driver；`memory` 不 import `contextview`；`scheduler` 和 `evaluation` 依赖 Driver，Driver 不依赖它们。Provider wire DTO、MCP RPC ID、Store version、trace ID 不进入中立消息协议或替代 RunState 标识。Host 注入不可变依赖与配置；共享资源必须声明并发安全，不使用全局“当前 Run”。
+依赖规则：`runtime` 可依赖下层模块的窄 Interface，下层模块不得反向 import `runtime`；`runstate` 不做 I/O；`model` 和 `mcp` 不感知 Driver；`memory` 不 import `contextview`；`scheduler` 和 `evaluation` 依赖 Driver，Driver 不依赖它们。R5a 的 Context 不依赖 Memory，R5b 才增加 Reader；Driver 在事实提交后调用 Memory maintenance，维护失败不反转已提交事实。Provider wire DTO、MCP RPC ID、Store version、trace ID 不进入中立消息协议或替代 RunState 标识。Host 注入不可变依赖与配置；共享资源必须声明并发安全，不使用全局“当前 Run”。
 
 ### 3.3 模块职责、非职责与扩展 Seam
 
@@ -121,16 +127,16 @@ flowchart TD
 
 | 模块 / 引入阶段 | 职责与写入所有权 | 非职责 | 依赖方向 | 扩展 Seam |
 | --- | --- | --- | --- | --- |
-| **Host** / R0 CLI 已有；可信 Host 随 R1/R3 增强 | 唯一 composition root；解析配置、组装依赖、验证调用者身份，调用 Start/Resume/Cancel/Get | 不实现 Agent loop，不直接执行 Tool，不复制 Driver 历史 | 依赖 runtime 及具体 Adapters；runtime 不依赖 Host | 新入口复用同一 Driver；principal/config 校验按阶段扩展 |
+| **Host** / R0 CLI 已有；可信 Host 随 R1/R3 增强 | 唯一 composition root；解析配置、组装依赖、验证调用者身份，调用 Start/Resume/Cancel/Get；R6 可提供 queued Submit | 不实现 Agent loop，不直接执行 Tool，不复制 Driver 历史或另建队列 | 依赖 runtime、R6 Scheduler 及具体 Adapters；runtime/scheduler 不依赖 Host | 新入口复用同一 Driver；同步调用与 queued Submit 分流；principal/config 校验按阶段扩展 |
 | **runtime.Driver** / R0；R2 原位演进 | 每 Run 唯一写者；唯一主 `Generate` 调用点；校验、授权协调、外部 I/O 与事实接纳、预算和终止 | 不做 wire 编解码、存储实现、队列调度或业务 Tool 实现 | 依赖 model/tool/runstate/contextview/lifecycle/observe；不被这些模块反向依赖 | R0 `Run`；R3 增加 Resume 等命令；R6 Scheduler 复用同一 Interface |
 | **runstate** / R2 | 显式 State/Event、纯 `Reduce`、revision 和合法转移；Driver 提交后的唯一权威事实 | 不持有 live ctx/client，不调度、不做 I/O，不直接接收模型或工具写入 | 只依赖中立值类型；被 runtime/lifecycle/observe 使用 | State/Event schema 由 R2 ADR 冻结；迁移由 R4a 处理 |
 | **model / provider** / R0 协议；R1b 真实 Adapter | 中立 Message/Request/Response；Provider Adapter 翻译 wire、usage 和错误；无 RunState 写权 | 不运行 loop、不执行 Tool、不授权、不写 Memory；辅助摘要不得冒充主 Generate | runtime 依赖 model；provider 依赖 model 和厂商 SDK，model 不依赖 provider | `Model.Generate` 是唯一主决策 seam；按真实 Provider 新增 Adapter，不复制协议 |
-| **tool** / R1a；R0 仅有具体只读函数 | Registry snapshot、可见定义、整批预检、policy/授权、PreparedBatch、Invoke 与 Outcome 分类 | 不更新 RunState、不调用模型、不自行审批或隐藏重试；可见性不等于授权 | runtime 依赖 tool；tool 使用本地/MCP Adapter 与策略值 | `Registry`/`Executor`/具体 Tool Interface 由 R1a 定义；R6 才扩展受控并行 |
-| **mcp** / R1b | MCP session、discovery、协议/transport 生命周期、RPC 与 Tool Outcome 映射 | 不拥有模型 CallID、业务 principal、Runtime 重试或审批；RPC error 不证明未执行 | tool 依赖 mcp；mcp 不依赖 runtime/model | 固定协议版本后接官方 SDK/transport；原子替换 discovery/config snapshot |
+| **tool** / R1a；R0 仅有具体只读函数 | Registry snapshot、可见定义、整批预检、policy/授权、PreparedBatch、Invoke；把本地/MCP 结果分类为 Outcome | 不更新 RunState、不调用模型、不自行审批或隐藏重试；可见性不等于授权 | runtime 依赖 tool；tool 使用本地/MCP Adapter 与策略值，并拥有 Outcome 映射 | `Registry`/`Executor`/具体 Tool Interface 由 R1a 定义；R6 才扩展受控并行 |
+| **mcp** / R1b | MCP session、discovery、协议/transport 生命周期；返回 MCP result、RPC error 与 transport error | 不拥有模型 CallID、业务 principal、Runtime 重试/审批或 tool.Outcome；RPC error 不证明未执行 | tool 依赖 mcp；mcp 不依赖 runtime/model/tool，协议结果由 tool Adapter 翻译 | 固定协议版本后接官方 SDK/transport；原子替换 discovery/config snapshot |
 | **lifecycle / HITL / recovery** / R3、R4a/b/c | R3 暂停与审批命令；R4a 持久化；R4b intent/receipt/核验；R4c claim/epoch 与恢复执行权 | 不另起执行 loop，不把 CAS 当外部 exactly-once，不把快照序列化当 durable ACK | runtime 依赖 lifecycle；lifecycle 依赖 runstate/store seam，不依赖 scheduler | 内存 Store → 事务 Store → evidence/claim Adapter；每步独立验收 |
-| **contextview** / R5a | 从已接纳历史构建 owned ModelInputView；完整 turn/tool group、来源、预算、可选摘要 | 不覆盖历史、不执行主 Generate、不直接修改 Memory | runtime 依赖 contextview；contextview 依赖 model 值类型和 memory.Reader | R5a 固定策略组合；摘要为独立计量辅助 I/O，不设通用插件链 |
-| **memory** / R5b | 长期数据的 scope、来源、TTL、generation、查询与 post-commit 维护 | 不作为权威 RunState，不把摘要/检索文本提升为指令，不跨租户授权 | contextview 通过 Reader 使用；memory 不 import contextview/runtime | Store 与维护策略由 R5b ADR 决定；更新失败不反转已完成 Run |
-| **scheduler** / R6 | 多 Run 有界队列、worker、取消/背压、lease/renewal、受控工具并行与稳定归并 | 不复制 Driver loop，不绕过 RunState，不承诺无界并发或分布式调度 | 依赖 runtime/lifecycle/observe；runtime 不依赖 scheduler | 从单进程有界实现开始；分布式队列须新 ADR，不是默认目标 |
+| **contextview** / R5a | 从已接纳历史构建 owned ModelInputView；完整 turn/tool group、来源、预算、可选摘要 | 不覆盖历史、不执行主 Generate、不直接修改 Memory | runtime 依赖 contextview；R5a 只依赖 model 值类型，R5b 才增加 memory.Reader | R5a 固定策略组合；R5b 增加 scoped memory selection；摘要为独立计量辅助 I/O，不设通用插件链 |
+| **memory** / R5b | 长期数据的 scope、来源、TTL、generation、查询与 post-commit 维护 | 不作为权威 RunState，不把摘要/检索文本提升为指令，不跨租户授权 | contextview 通过 Reader 读取；Driver 在事实提交后触发 maintenance；memory 不 import contextview/runtime | Store 与维护策略由 R5b ADR 决定；更新失败不反转已完成 Run |
+| **scheduler** / R6 | 接收 Host Submit；多 Run 有界队列、worker、取消/背压、lease/renewal、受控工具并行与稳定归并 | 不复制 Driver loop，不绕过 RunState，不承诺无界并发或分布式调度 | Host 调用 Submit；scheduler 依赖 runtime/lifecycle/observe；runtime 不依赖 scheduler | 从单进程有界实现开始；分布式队列须新 ADR，不是默认目标 |
 | **observe** / R2 投影；R6 trace/metrics | 消费已提交事件形成只读事件/快照投影、低基数指标和脱敏 trace | 不控制状态、不保证业务副作用、不作为恢复事实源或通用事件总线 | runtime/scheduler 发出事实；observe 只读 runstate 投影 | Exporter/backend 后置选择；观测失败策略不得改变已提交事实 |
 | **evaluation** / R7 | 固定 fixture、质量/安全/恢复评估、回归报告与阈值门禁；通过公共 Interface 驱动 | 不在线调度生产 Run，不读取私有状态代替行为，不以自报指标替代测试证据 | 测试/评估代码依赖 runtime/observe；生产 runtime 不依赖 evaluation | 数据集、评分器和 SLO 由 R7 规格定义；早期 Go tests 是证据但不等于本模块已实现 |
 | **safety** / R0–R7 逐阶段 | 身份、allowlist/schema、授权/审批、budget、provenance、资源隔离、脱敏与威胁模型的横切约束 | 不集中于一个万能 Safety loop，不在 R7 才首次出现，不信任模型声明的权限 | 策略值由 Host 注入 runtime/tool/contextview/lifecycle/scheduler；安全模块不反向驱动 | 先就近实现并验收；出现共享策略语义后才提取共享包，变更由对应 ADR 管理 |

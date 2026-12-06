@@ -7,6 +7,7 @@
 | 项目 | 事实 |
 | --- | --- |
 | 开工 main | `03f83362d6018861f9731b1c8adee2ab91f21a05` |
+| 初次设计提交 | `f120ae08dde9cac4fcd901e3d3b6f7ba7f0bd9f2`；双轴审查后的修正以后续提交追加，不改写历史 |
 | R0 Gate A 基线 | `78be98ad43752c007767bf1e66d4d8bd3e09ab59` |
 | R0 源码一致性 | 开工时 `go.mod`、`cmd`、`internal`、`integration` 相对 R0 Gate A 基线无差异 |
 | 设计文件 | [Runtime Architecture V2 Plan](../../refactoring/02-Runtime-Architecture-V2-Plan.md) |
@@ -45,6 +46,17 @@
 
 - `docs/refactoring/02-Runtime-Architecture-V2-Plan.md`
 - `docs/architecture/reviews/2026-12-06-issue-21-runtime-architecture.md`
+
+## 双轴审查与修正
+
+固定点为开工 SHA `03f83362d6018861f9731b1c8adee2ab91f21a05`，审查初次设计提交 `f120ae08dde9cac4fcd901e3d3b6f7ba7f0bd9f2`。
+
+| 轴 | 发现 | 修正 |
+| --- | --- | --- |
+| Standards | R5a 提前依赖 Memory；MCP Outcome 映射方向会形成循环；Scheduler/Evaluation 到 Observe 的图边缺失；Memory post-commit 路由缺失 | Context 的 Memory Reader 延至 R5b；Outcome 由 Tool 侧映射；补齐 Observe 边；Driver 在提交后触发 Memory maintenance |
+| Spec | 缺少 Memory 维护触发者、R6 Host→Scheduler 入队路径；MCP 映射归属不一致；交付 SHA 待记录 | 补齐触发与依赖；增加 Host Submit/backpressure；Tool 拥有 Outcome 映射；记录初次设计 SHA，最终修正 SHA 在完成回复记录 |
+
+两轴均未发现 scope creep；Standards 未报告额外适用的代码 smell。修正保持单 Driver、单一权威事实和按阶段引入包的约束。
 
 ## 验证与未验证项
 
