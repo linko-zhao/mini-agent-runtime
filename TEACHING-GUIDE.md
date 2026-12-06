@@ -1,6 +1,6 @@
 # Agent Runtime 教学规范
 
-本规范用于新课件与样板评审。课程定位、知识 ID、依赖和阶段归属由 [Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) 管理。视觉与交互由 [DESIGN.md](DESIGN.md) 管理。工程行为以通过日增量工程验收或阶段 Gate A 的固定源码、批准规格和真实验证记录为依据；理论/复盘单元使用已批准设计或固定历史证据，不虚构新实现。
+本规范用于新课件与样板评审。课程定位、知识 ID、依赖和阶段归属由 [Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) 管理。视觉与交互由 [DESIGN.md](DESIGN.md) 管理。工程行为以通过 ADR-004 验收子里程碑或阶段 Gate A 的固定源码、批准规格和真实验证记录为依据；理论/复盘单元使用已批准设计或固定历史证据，不虚构新实现。
 
 ## 写出可以独立阅读的讲义
 

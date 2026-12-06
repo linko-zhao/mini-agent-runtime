@@ -2,7 +2,7 @@
 
 ## 当前阶段（2026-12-06）
 
-当前工程能力、课程发布、详细设计与自动化授权以 [STATUS.md](STATUS.md) 为唯一汇总入口；固定 SHA 的源码、测试与验收记录是具体证据。R0 已完成 Gate A，L01 已发布；R1–R7 的目标/候选设计不等于详细 stage spec 或实现。后续工程、课件、阶段标签和自动化分别授权。R0 的历史启动授权见 [R0-T0 确认记录](docs/architecture/stages/R0-T0.md)，不得据此推定后续授权。
+当前工程能力、课程发布、详细设计与自动化授权以 [STATUS.md](STATUS.md) 为唯一汇总入口；固定 SHA 的源码、测试与验收记录是具体证据。R1–R7 的目标/候选设计不等于详细 stage spec 或实现。后续工程、课件、阶段标签和自动化分别授权。R0 的历史启动授权见 [R0-T0 确认记录](docs/architecture/stages/R0-T0.md)，不得据此推定后续授权。
 
 - 历史档案 archive/legacy-course-day34-2026-12-04，SHA e3feaadaa0d013dc5e2785ab384a87a526ff6c8e。
 - 首次清理快照 archive/pre-greenfield-reset-2026-12-04，SHA 63ae49f8d2ad2ea8ad74bfae35f6630ad496d972。

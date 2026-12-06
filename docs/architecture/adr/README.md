@@ -4,7 +4,7 @@
 
 ## 规范
 
-文件名 NNN-short-title.md，ID 单调递增不复用；包含日期、状态、适用阶段、上下文/问题、候选/取舍、决定、影响/风险、可验证验收、复议或替代触发条件。状态 Proposed → Accepted / Rejected → Superseded（链接新 ADR）；Accepted 记录确认人/时间/证据，实质改变新建 ADR，不静默覆写原决定。Accepted 不等于实现；对应 stage gate 才提供实现证据。若现有实现不符合 ADR，记录 Gap 与迁移/回退，不盖过事实。
+文件名 NNN-short-title.md，ID 单调递增不复用；包含日期、状态、适用阶段、上下文/问题、候选/取舍、决定、影响/风险、可验证验收、复议或替代触发条件。状态 Proposed → Accepted / Rejected → Superseded（链接新 ADR）；Accepted 记录确认人/时间/证据，实质改变新建 ADR，不静默覆写原决定。Accepted 不等于实现；对应 stage gate 或按 ADR-004 固定 SHA 并验收的子里程碑才提供实现证据。若现有实现不符合 ADR，记录 Gap 与迁移/回退，不盖过事实。
 
 | ID | 决策 | 状态 |
 |---|---|---|

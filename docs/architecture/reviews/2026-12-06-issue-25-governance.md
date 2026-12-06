@@ -7,8 +7,9 @@
 | 项目 | 事实 |
 | --- | --- |
 | 开工 main | `3c3f4a947ac23d4b853212243f86479152c81c31`，包含 Issue #21/#24 及各自审查修正 |
+| 初次治理提交 | `3f9178c597d7c9804cc35a182b78100055ccd615`；双轴审查后的修正以后续提交追加，不改写历史 |
 | R0 Gate A 基线 | `78be98ad43752c007767bf1e66d4d8bd3e09ab59` |
-| L01 | v1.0 已人工发布，[Gate B 与首发记录](../../course-v2/R0-Gate-B.md) |
+| L01 | v1.0 已人工发布并通过其单元教学检查，[历史首发记录](../../course-v2/R0-Gate-B.md)；不据此宣称 R0 全阶段 Gate B |
 | 阶段标签 | 开工时 `git tag --list 'runtime-v2-*'` 无输出；未创建或移动标签 |
 | 本次范围 | 当前状态单一入口、每日增量交付、工程/教学权限、Gate A/B、自动化与冲突暂停 |
 | 非范围 | Go/CI 实现、课件页面或 manifest、标签、发布、个人工作区、旧调度操作 |
@@ -47,6 +48,17 @@
 - `docs/refactoring/03-Learning-System-V2-Plan.md`
 - `docs/refactoring/04-Refactoring-Roadmap.md`
 - `docs/architecture/reviews/2026-12-06-issue-25-governance.md`（本记录）
+
+## 双轴审查与修正
+
+固定点为开工 SHA `3c3f4a947ac23d4b853212243f86479152c81c31`，审查初次治理提交 `3f9178c597d7c9804cc35a182b78100055ccd615`。
+
+| 轴 | 发现 | 修正 |
+| --- | --- | --- |
+| Standards | 单元发布与阶段 Gate B 混同；设计/发布缺少 STATUS 写权限；自动化可把个人/归档当授权路径；日增量证据未对齐 ADR-004；无代码分支无后续循环；当前状态重复 | 分列 Published 与 Gate B(stage)；补 STATUS 路径；个人/归档永久禁止；日增量定义为固定 SHA 的验收子里程碑；补无代码/单元循环；移除重复状态 |
+| Spec | 阶段 Gate B 未要求全部单元；个人工作区隔离冲突；发布缺少 STATUS；设计推演仍强制 Go fixture；设计证据未固定 SHA；交付 SHA 待记录 | Gate B 图同时依赖 Gate A 和全部单元；保护个人路径；发布写 STATUS；tested 与设计推演分流；#21/#24 链接固定版本和审查；记录初次及最终提交 SHA |
+
+两轴均未发现 Go、课件或自动化 scope creep。审查后规则保持阶段 Gate A/B、个人/归档隔离和单一 STATUS 来源。
 
 ## 验证与未验证项
 
@@ -94,11 +106,14 @@ all_text = '\n'.join(p.read_text() for p in files[:-1])
 for stale in ['等待 R0 启动授权', '新课程 0 单元、Go 源文件 0', '工程启动待独立授权', 'R0 工程已启动', '当前任务保持暂停', '所有阶段现为 planned']:
     assert stale not in all_text, f'stale current status: {stale}'
 status = Path('STATUS.md').read_text()
-for required in ['R0 Gate A', 'L01 v1.0 Published', 'Detailed design approved', 'R1a', 'R1b', 'R2', 'R3', 'R4a', 'R4b', 'R4c', 'R5a', 'R5b', 'R6', 'R7']:
+for required in ['R0 Gate A', 'L01 v1.0 Published', 'Detailed design approved', 'Gate B(stage)', '未单独验收', 'blob/827bcf263a7dd33a4b236263eecf982d3054a08f', 'blob/3c3f4a947ac23d4b853212243f86479152c81c31', 'R1a', 'R1b', 'R2', 'R3', 'R4a', 'R4b', 'R4c', 'R5a', 'R5b', 'R6', 'R7']:
     assert required in status, f'missing STATUS coverage: {required}'
 roadmap = Path('docs/refactoring/04-Refactoring-Roadmap.md').read_text()
-for required in ['研究/设计', '理论/复盘单元', '日增量工程验收', 'Gate A(stage)', 'Gate B(stage)', '可写路径', '个人学习实践', '实际批准前', '冲突']:
+for required in ['研究/设计', '理论/复盘单元', '日增量工程验收', '验收子里程碑', 'Gate A(stage)', 'Gate B(stage)', '全部计划单元证据', 'T --> I', 'U --> I', '可写路径', '个人学习实践', '个人分支/工作区和归档始终禁止操作', '实际批准前', '冲突']:
     assert required in roadmap, f'missing governance rule: {required}'
+learning = Path('docs/refactoring/03-Learning-System-V2-Plan.md').read_text()
+assert '宣称 tested 行为的实验' in learning and '明确没有 Go fixture' in learning
+assert 'R0 已完成 Gate A，L01 已发布' not in Path('AGENTS.md').read_text()
 print(f'governance checks passed: {len(files)} files; scope, links, tables, diagrams, current status and workflows')
 PY
 ```

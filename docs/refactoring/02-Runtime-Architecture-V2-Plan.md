@@ -611,20 +611,20 @@ Memory store 以租户/会话 scope + entry identity 管理，来源使用 trans
 
 阶段编号稳定，内部里程碑是各自可验证的演进增量，不是固定课程周。canonical 交付顺序为 **R0 → R1a → R1b → R2 → R3 → R4a → R4b → R4c → R5a → R5b → R6 → R7**。每一步从上一验收 SHA 演进同一 Runtime，须重新确认最新 main、stage spec、ADR 和授权；技术上前置已满足不等于获得实施授权。
 
-| 基线 | 前置与当前状态 | 新的工程约束 / 最小能力 | 验收边界与下一问题 |
+| 基线 | 前置能力 | 新的工程约束 / 最小能力 | 验收边界与下一问题 |
 | --- | --- | --- | --- |
-| R0 Minimal | 无前置；**Accepted**，基线 `78be98ad43752c007767bf1e66d4d8bd3e09ab59` | 一个同步 Driver、中立角色/调用 ID 协议、确定性 Model、一个固定只读本地文档读取 Tool、有限调用预算 | user→model→tool→model→final，可直接回答，非法提案零工具调用；无 Registry/MCP、显式状态或恢复 |
-| R1a Tool core | R0；**Planned** | 多能力发现、Registry/Executor、全批预检、授权、结果分类 | 完整有序组、整批拒绝零效果；尚无远程协议和可恢复 ledger |
-| R1b Remote adapters | R1a；**Planned** | MCP 与真实 Model Provider Adapter 按批准选型接入 | 本地/远端同一入口；未知远端结果停止，不伪造回填；尚无可恢复 ledger |
-| R2 State-driven | R1a+b；**Planned** | 物化 RunState/纯 reducer/单 writer；per-call attempt、部分结果、不确定性与观察投影 | 同一 Driver，非法转移无变化，已知/未知/未开始分离，无持久化 |
-| R3 Interruptible | R2；**Planned** | pause/approval/resume、内存状态存取、决策绑定与权限重新检查 | 等待释放执行资源；覆盖重复、撤销、拒绝/取消；进程丢失无法恢复 |
-| R4a Durable state | R3；**Planned** | 本地事务存储、schema、revision、ACK，稳定边界真实重启 | 不执行不确定外部写；恢复稳定状态、损坏/不兼容拒绝 |
-| R4b Effect recovery | R4a；**Planned** | 强制单活的持久 intent/receipt/ledger、核验与 replay plan、partial batch | 确认旧进程退出的 kill/restart 多 crash window、已知结果复用、未知 hold、失败事实不等于未执行 |
-| R4c Ownership | R4b；**Planned** | 可信单活接管、claim/CAS/epoch 与 stale commit；旧 owner 不确定时阻止新派发 | 区分新旧执行权与外部 fencing；不假称多 worker 已实现。R4a/b/c 全通过才 R4 完整 |
-| R5a Context | R4c；**Planned** | owned ModelInputView、完整 turn/组、输入预算、可选摘要 | 与历史分离、超限零主模型、来源标识、辅助 I/O 独立 |
-| R5b Memory | R5a；**Planned** | 独立长期数据、scope/source/TTL、维护及 generation | 污染/失效/跨租户拒绝，维护失败不反转完成；R5a/b 全通过才 R5 完整 |
-| R6 Concurrent / Observable | R5b，且复用 R4c 所有权语义；**Planned** | bounded queue、worker lease/renewal/fencing、并行工具和稳定归并、trace/metrics | 多 run/背压/失效/隔离，低基数指标；按需求细化里程碑 |
-| R7 Production-oriented | R6 及全部历史关键回归；**Planned** | Evaluation、Safety 综合验证、可靠性、Deployment 与版本治理 | fixture 评估、故障/版本回退演练、SLO/威胁模型；不承诺企业级平台 |
+| R0 Minimal | 无前置 | 一个同步 Driver、中立角色/调用 ID 协议、确定性 Model、一个固定只读本地文档读取 Tool、有限调用预算 | user→model→tool→model→final，可直接回答，非法提案零工具调用；无 Registry/MCP、显式状态或恢复 |
+| R1a Tool core | R0 | 多能力发现、Registry/Executor、全批预检、授权、结果分类 | 完整有序组、整批拒绝零效果；尚无远程协议和可恢复 ledger |
+| R1b Remote adapters | R1a | MCP 与真实 Model Provider Adapter 按批准选型接入 | 本地/远端同一入口；未知远端结果停止，不伪造回填；尚无可恢复 ledger |
+| R2 State-driven | R1a+b | 物化 RunState/纯 reducer/单 writer；per-call attempt、部分结果、不确定性与观察投影 | 同一 Driver，非法转移无变化，已知/未知/未开始分离，无持久化 |
+| R3 Interruptible | R2 | pause/approval/resume、内存状态存取、决策绑定与权限重新检查 | 等待释放执行资源；覆盖重复、撤销、拒绝/取消；进程丢失无法恢复 |
+| R4a Durable state | R3 | 本地事务存储、schema、revision、ACK，稳定边界真实重启 | 不执行不确定外部写；恢复稳定状态、损坏/不兼容拒绝 |
+| R4b Effect recovery | R4a | 强制单活的持久 intent/receipt/ledger、核验与 replay plan、partial batch | 确认旧进程退出的 kill/restart 多 crash window、已知结果复用、未知 hold、失败事实不等于未执行 |
+| R4c Ownership | R4b | 可信单活接管、claim/CAS/epoch 与 stale commit；旧 owner 不确定时阻止新派发 | 区分新旧执行权与外部 fencing；不假称多 worker 已实现。R4a/b/c 全通过才 R4 完整 |
+| R5a Context | R4c | owned ModelInputView、完整 turn/组、输入预算、可选摘要 | 与历史分离、超限零主模型、来源标识、辅助 I/O 独立 |
+| R5b Memory | R5a | 独立长期数据、scope/source/TTL、维护及 generation | 污染/失效/跨租户拒绝，维护失败不反转完成；R5a/b 全通过才 R5 完整 |
+| R6 Concurrent / Observable | R5b，且复用 R4c 所有权语义 | bounded queue、worker lease/renewal/fencing、并行工具和稳定归并、trace/metrics | 多 run/背压/失效/隔离，低基数指标；按需求细化里程碑 |
+| R7 Production-oriented | R6 及全部历史关键回归 | Evaluation、Safety 综合验证、可靠性、Deployment 与版本治理 | fixture 评估、故障/版本回退演练、SLO/威胁模型；不承诺企业级平台 |
 
 安全不是 R7 才引入：R0 固定 allowlist/严格参数/无凭据，R1 权限与协议不可信，R2 不确定事实与状态隔离，R3 再授权，R4 副作用与执行权，R5 provenance/tenant，R6 资源隔离与敏感观测，R7 综合威胁模型及回归。后阶段基线均要求前阶段回归通过。
 
