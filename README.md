@@ -2,17 +2,9 @@
 
 一个面向 Go 后端工程师的 Agent Runtime 架构工程学习项目。目标是理解 Agent 系统的工程问题、运行机制、设计取舍与故障边界，并从零构建一套可渐进演进、可验证的 Runtime。
 
-## 当前状态：R0 工程已启动
+## 当前状态
 
-历史代码和课件已归档。R0 实现一个离线闭环：User → Model → 固定只读 Tool → Model → Final Response。R0–R7 按阶段验收并固定完整 SHA，课程使用对应已验收基线。
-
-| 项目 | 状态 |
-| --- | --- |
-| Project A · Runtime Architecture V2 | R0 已通过 Gate A，工程基线已固定 |
-| Project B · Learning System V2 | L01 v1.0 已人工首发 |
-| 新课程 | [课程入口](docs/course-v2/index.html) · [单元清单](docs/course-v2/manifest.json) |
-| 个人学习实践 | 后续独立分支或工作区，从新基线开始 |
-| 原课程自动化 | 基线记录为暂停，本轮不触发、不恢复 |
+当前工程能力、阶段详细设计、课程发布、标签和自动化授权统一见 **[STATUS.md](STATUS.md)**。README 只提供运行与学习入口，不另维护状态副本。
 
 ## 设计文档
 
@@ -23,7 +15,7 @@
 | [03 · Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) | 新知识地图、学习路径、课件形态、交互实验与验收 |
 | [ADR 决策索引](docs/architecture/adr/README.md) | 四项已确认的 R0 设计决定及未来决策点 |
 | [R0 详细规格](docs/architecture/stages/R0.md) | 最小调用链、契约、边界、测试/课程与任务拆解 |
-| [04 · Greenfield Implementation Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) | 从零实施顺序、前置条件、安全与教学门禁 |
+| [04 · Greenfield Implementation Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) | 每日增量交付、独立授权、工程/教学门禁、自动化与冲突暂停 |
 
 [规划入口](docs/refactoring/README.md) · [AI 协作规范](AGENTS.md) · [视觉与交互规范](DESIGN.md) · [教学规范](TEACHING-GUIDE.md) · [L01 样板](docs/samples/l01/index.html)
 

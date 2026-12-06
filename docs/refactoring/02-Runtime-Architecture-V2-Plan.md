@@ -696,5 +696,5 @@ Memory store 以租户/会话 scope + entry identity 管理，来源使用 trans
 - [ADR 索引](../architecture/adr/README.md) 记录当前决定、确认与后续决策点；本设计保持 ADR-001 的单 Driver/单主 Generate/单权威事实与 I/O 接纳分离、ADR-002 的中立协议、ADR-003 的按阶段最小依赖、ADR-004 的单 canonical Runtime 与阶段基线，未作出需要新增 ADR 的技术选型。
 - 每个阶段的行为规格、测试矩阵与事实证据独立发布；R0 不能用 R2 的 RunState、R4 的 ledger、R5 的 ContextEngine 等作为验收要求。未确认的成熟阶段 Interface 只用于讨论，详细类型契约由独立设计任务继续收敛。
 - 唯一主模型调用路径、消息组完整、权限先于效果、停止不等于撤销、未知不作失败事实等不变量按阶段能力验证。R0 的无写 Tool 不承诺恢复、持久性或 exactly-once。
-- **实现状态：仅 R0 Accepted，证据为 [Gate A](../architecture/stages/R0-Acceptance.md)；R1–R7 全部 Planned。** L01 已基于固定 R0 SHA 发布，不改变 R1+ 的工程授权或实现状态。
+- 当前实现、详细设计、课程发布和授权状态以根 [STATUS](../../STATUS.md) 为唯一汇总入口；[R0 Gate A](../architecture/stages/R0-Acceptance.md) 是固定历史证据，R1–R7 候选设计不构成实施授权。
 - Issue #21 的模块覆盖与 ADR 对照见 [架构设计审查](../architecture/reviews/2026-12-06-issue-21-runtime-architecture.md)；Issue #24 的类型/控制权契约、R0 对照、验证和后续依赖见 [契约蓝图审查](../architecture/reviews/2026-12-06-issue-24-runtime-contracts.md)。阶段门禁、工程/课程并行、回退和发布授权均以 [04 Roadmap](04-Refactoring-Roadmap.md) 为准；本设计不构成独立工程、标签、发布或调度授权。

@@ -1,6 +1,6 @@
 # Greenfield 设计入口
 
-2026-12-04：main 为纯文档基线，最新设计收敛采用滚动交付，等待用户批准 R0 启动。
+当前实现、课程发布与授权状态统一见根 [STATUS.md](../../STATUS.md)。本目录管理目标设计、学习路线和交付门禁，不把规划写成实现事实。
 
 | 规范 | 职责 |
 |---|---|
@@ -15,4 +15,4 @@
 
 归档固定：[全部历史课程和代码](https://github.com/linko-zhao/mini-agent-runtime/tree/archive/legacy-course-day34-2026-12-04)（e3feaadaa0d013dc5e2785ab384a87a526ff6c8e），[首次清理及原迁移规划](https://github.com/linko-zhao/mini-agent-runtime/tree/archive/pre-greenfield-reset-2026-12-04)（63ae49f8d2ad2ea8ad74bfae35f6630ad496d972）。
 
-新课程 0 单元、Go 源文件 0。下一步确认四份 ADR 与 R0 规格，用户授权后才启动工程；自动化不恢复。
+目标架构与核心契约已形成 Design baseline；后续按 [Roadmap](04-Refactoring-Roadmap.md) 的每日增量规则独立研究、设计、实施、验证和制作课程。实际进展只在根 STATUS 汇总，历史审计与 R0 启动记录保持其历史时点。
