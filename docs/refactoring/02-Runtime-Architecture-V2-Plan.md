@@ -2,11 +2,11 @@
 
 **Project A｜统一、可恢复、可渐进演进的 Go Agent Runtime**
 
-版本：Greenfield 设计收敛 / 2026-12-04｜Document 01 是历史审计证据，不是新实现依据。main 已清除旧代码与模块配置；所有接口、目录、图、测试均为目标设计，不是实际实现。
+版本：Issue #21 目标架构收敛 / 2026-12-06｜Document 01 是历史审计证据，不是新实现依据。R0 已在 `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 通过 [Gate A](../architecture/stages/R0-Acceptance.md)，当前 `cmd`、`internal`、`integration` 与该基线一致；本文其余接口、目录、图和测试均为目标设计，不是实际实现。
 
 ## 0. 本文的规范边界
 
-本文描述 **目标架构与跨阶段不变量**，不是一次性交付的 Go 接口规范。第 3–7 章的图、类型和契约均为成熟阶段的候选设计；字段、命名、Phase、Store、ContextEngine 等不得直接作为 R0 实施要求。每个阶段启动前批准独立 stage spec；当前唯一详细规格是 [R0](../architecture/stages/R0.md)。决策状态见 [ADR 索引](../architecture/adr/README.md)，实施顺序与门禁见 [04 Roadmap](04-Refactoring-Roadmap.md)。目标设计与阶段事实冲突时记 Gap，不能宣称未实现能力已存在。
+本文描述 **目标架构、模块边界与跨阶段不变量**，不是一次性交付的 Go 接口规范。第 3 章区分目标系统与 R0 实际源码；第 4–7 章的类型和契约均为成熟阶段候选设计，字段、命名、Phase、Store、ContextEngine 等不得直接作为早期实施要求。当前唯一详细工程规格是已验收的 [R0](../architecture/stages/R0.md)；R1–R7 仍须各自 stage spec、ADR 与授权。决策状态见 [ADR 索引](../architecture/adr/README.md)，实施顺序与门禁见 [04 Roadmap](04-Refactoring-Roadmap.md)。目标设计与阶段事实冲突时记 Gap，不能宣称未实现能力已存在。
 
 ## 1. 设计目标和非目标
 
@@ -49,59 +49,123 @@
 
 不把 reducer 当新的第二个 loop：Driver 读取 Phase，执行下一种明确的动作，再 commit event；reducer 从不调度，也不派发 I/O。同步调用可以从 R0 演化为这个 Driver，而不是永久并列。
 
-## 3. 目标系统上下文与模块职责（非 R0 拓扑）
+## 3. 系统上下文、模块职责与 R0 实际映射
+
+### 3.1 目标系统上下文
+
+**图状态：目标规划；除明确列入 R0 实际映射的能力外，均不是当前实现证据。**
 
 ~~~mermaid
 flowchart LR
-  U["调用者 / CLI / 后续 API"] --> H["Host: trusted principal / config"]
-  U --> AH["Approval / Cancel / Resume"]
-  AH --> H
-  H --> RT["Runtime Driver"]
-  RT --> Model["Model Adapter / Provider"]
-  Model --> P["LLM endpoint"]
-  RT --> TE["Tool Executor"]
-  TE --> L["Local application tool"]
-  TE --> MC["MCP Adapter → server"]
-  RT --> CP["RunStore / durable checkpoint"]
-  RT --> C["Context Engine"]
-  C --> M["Memory store / summarizer"]
-  RT --> O["Events / trace / metrics"]
-  H --> Auth["Authentication / authorization"]
+  U["调用者 / CLI / 后续 API"] --> H["Host：可信身份、配置、依赖组装"]
+  AH["Approval / Cancel / Resume"] --> H
+  SCH["Scheduler：有界队列与 worker"] --> D
+  H --> D["Runtime Driver：唯一执行核心"]
+  D --> RS["RunState：权威运行事实"]
+  D --> M["Model / Provider Adapter"]
+  M --> LLM["LLM endpoint"]
+  D --> T["Tool Registry / Executor"]
+  T --> L["Local application tool"]
+  T --> MC["MCP Adapter"]
+  MC --> MS["MCP server"]
+  D --> LC["Lifecycle / HITL / Recovery"]
+  LC --> STORE["RunStore / checkpoint / evidence"]
+  D --> C["Context Engine"]
+  C --> MEM["Memory store / summarizer"]
+  D --> O["Observe：事件、trace、metrics"]
+  SAF["Safety：策略与约束，逐阶段落地"] -.-> H
+  SAF -.-> T
+  SAF -.-> C
+  SAF -.-> LC
+  E["Evaluation：固定 fixture 与质量门禁"] -. "离线调用公共入口" .-> D
+  DEP["Deployment：制品、配置、升级与回退"] -. "组装和运行" .-> H
 ~~~
+
+目标系统只有一个 Driver。Scheduler、HITL/Recovery 和 Evaluation 都通过同一 Driver 的公共 Interface 接入，不复制模型—工具循环。Safety 是分布在 Host、Tool、Context、Lifecycle、Scheduler 的约束集合，不是旁路审批器或第二执行核心；Observe 是只读投影；Deployment 只负责制品和运行环境，不拥有运行事实。
+
+### 3.2 目标模块依赖
+
+**图状态：目标规划；箭头表示允许的依赖方向，不表示目录已创建。**
 
 ~~~mermaid
 flowchart TD
-  Host["host / cmd/runtime"] --> R["runtime.Driver: orchestration, control"]
-  R --> S["runstate: State + Reduce"]
-  R --> V["contextview.Engine: Plan/Build"]
-  R --> M["model.Model: Generate"]
-  R --> X["tool.Executor: preflight + invoke"]
-  R --> L["lifecycle: store / recovery policy"]
-  R --> E["observe: event projection"]
-  X --> Reg["Registry snapshot / policies / auth"]
-  Reg --> A["local tools / mcptool"]
-  A --> MCP["mcp protocol/transport"]
-  V --> Mem["memory.Reader: background data"]
-  V --> Sum["summarizer (tagged auxiliary I/O)"]
-  R --> W["post-commit memory maintenance"]
-  W --> Mem
+  Host["cmd/runtime / Host composition root"] --> R["internal/runtime"]
+  Host --> Adapters["具体 Provider / Tool / Store adapters"]
+  S["internal/scheduler"] --> R
+  S --> LC["internal/lifecycle"]
+  E["internal/evaluation"] --> R
+  R --> RS["internal/runstate"]
+  R --> M["internal/model"]
+  R --> X["internal/tool"]
+  R --> C["internal/contextview"]
+  R --> LC
+  R --> O["internal/observe"]
+  MP["internal/model/provider"] --> M
+  X --> MCP["internal/mcp"]
+  LC --> RS
+  C --> M
+  C --> Mem["internal/memory"]
+  O --> RS
+  R --> P["安全策略值 / policy（按阶段就近定义）"]
+  X --> P
+  C --> P
+  S --> P
+  DEP["deploy / CI / release"] -. "制品与配置，无反向运行依赖" .-> Host
 ~~~
 
-运行时在构造时注入不可变依赖/配置。Driver 为每次 run 创建会话，无全局当前状态，共享资源需声明并发安全。Host 是唯一 composition root（不是 week-specific host）。本阶段无 scheduler 服务，仅同步驱动与 resume 命令；未来 Scheduler 调用相同 Driver，绝不自写执行循环。
+依赖规则：`runtime` 可依赖下层模块的窄 Interface，下层模块不得反向 import `runtime`；`runstate` 不做 I/O；`model` 和 `mcp` 不感知 Driver；`memory` 不 import `contextview`；`scheduler` 和 `evaluation` 依赖 Driver，Driver 不依赖它们。Provider wire DTO、MCP RPC ID、Store version、trace ID 不进入中立消息协议或替代 RunState 标识。Host 注入不可变依赖与配置；共享资源必须声明并发安全，不使用全局“当前 Run”。
 
-### 3.1 模块边界
+### 3.3 模块职责、非职责与扩展 Seam
 
-| 模块 | 写入所有权 | 消费/产出 | 不应承担 |
-|---|---|---|---|
-| runtime | 单 run 控制权、提交协调 | Start/Resume/Cancel；state event、结果、观察 | wire 编码、业务 IO 实现、存储细节 |
-| runstate | reducer 定义合法事实；Driver 唯一调用提交 | State、Event、Revision、invariants | context.Context、锁外 IO、model/工具调用 |
-| model | 无 RunState | ModelRequest/Response/Usage/Error；provider adaptation | loop、审批、记忆写入 |
-| tool | Registry/config 快照；执行器返回 fact | Tool spec、授权、policy、attempt outcome | 更新 RunState、外部认证 |
-| mcp | session/request ID、transport 生命周期 | JSON-RPC、discovery、tool result | 模型 CallID、业务权限/重试决定 |
-| lifecycle | 持久记录、CAS/fencing、recovery policy | snapshot、receipt、claim、evidence | 独立执行 loop |
-| contextview | 无执行状态写入 | ModelInputView、budget、source handles | 主 Generate、覆盖原历史 |
-| memory | 业务长期数据及代际版本 | select/retrieve/summarize/update | 权威 RunState、把摘要当命令 |
-| observe | 尽力而为观察事件 | trace、metrics、redacted snapshot | 控制状态、保证业务副作用 |
+下表是职责分配，不冻结 Go 字段或要求提前建包。“引入阶段”指最早有真实调用者并需要验收的阶段；一个 Adapter 时不预设假想 seam，出现第二种实现或明确外部协议时才沉淀独立 Adapter。
+
+| 模块 / 引入阶段 | 职责与写入所有权 | 非职责 | 依赖方向 | 扩展 Seam |
+| --- | --- | --- | --- | --- |
+| **Host** / R0 CLI 已有；可信 Host 随 R1/R3 增强 | 唯一 composition root；解析配置、组装依赖、验证调用者身份，调用 Start/Resume/Cancel/Get | 不实现 Agent loop，不直接执行 Tool，不复制 Driver 历史 | 依赖 runtime 及具体 Adapters；runtime 不依赖 Host | 新入口复用同一 Driver；principal/config 校验按阶段扩展 |
+| **runtime.Driver** / R0；R2 原位演进 | 每 Run 唯一写者；唯一主 `Generate` 调用点；校验、授权协调、外部 I/O 与事实接纳、预算和终止 | 不做 wire 编解码、存储实现、队列调度或业务 Tool 实现 | 依赖 model/tool/runstate/contextview/lifecycle/observe；不被这些模块反向依赖 | R0 `Run`；R3 增加 Resume 等命令；R6 Scheduler 复用同一 Interface |
+| **runstate** / R2 | 显式 State/Event、纯 `Reduce`、revision 和合法转移；Driver 提交后的唯一权威事实 | 不持有 live ctx/client，不调度、不做 I/O，不直接接收模型或工具写入 | 只依赖中立值类型；被 runtime/lifecycle/observe 使用 | State/Event schema 由 R2 ADR 冻结；迁移由 R4a 处理 |
+| **model / provider** / R0 协议；R1b 真实 Adapter | 中立 Message/Request/Response；Provider Adapter 翻译 wire、usage 和错误；无 RunState 写权 | 不运行 loop、不执行 Tool、不授权、不写 Memory；辅助摘要不得冒充主 Generate | runtime 依赖 model；provider 依赖 model 和厂商 SDK，model 不依赖 provider | `Model.Generate` 是唯一主决策 seam；按真实 Provider 新增 Adapter，不复制协议 |
+| **tool** / R1a；R0 仅有具体只读函数 | Registry snapshot、可见定义、整批预检、policy/授权、PreparedBatch、Invoke 与 Outcome 分类 | 不更新 RunState、不调用模型、不自行审批或隐藏重试；可见性不等于授权 | runtime 依赖 tool；tool 使用本地/MCP Adapter 与策略值 | `Registry`/`Executor`/具体 Tool Interface 由 R1a 定义；R6 才扩展受控并行 |
+| **mcp** / R1b | MCP session、discovery、协议/transport 生命周期、RPC 与 Tool Outcome 映射 | 不拥有模型 CallID、业务 principal、Runtime 重试或审批；RPC error 不证明未执行 | tool 依赖 mcp；mcp 不依赖 runtime/model | 固定协议版本后接官方 SDK/transport；原子替换 discovery/config snapshot |
+| **lifecycle / HITL / recovery** / R3、R4a/b/c | R3 暂停与审批命令；R4a 持久化；R4b intent/receipt/核验；R4c claim/epoch 与恢复执行权 | 不另起执行 loop，不把 CAS 当外部 exactly-once，不把快照序列化当 durable ACK | runtime 依赖 lifecycle；lifecycle 依赖 runstate/store seam，不依赖 scheduler | 内存 Store → 事务 Store → evidence/claim Adapter；每步独立验收 |
+| **contextview** / R5a | 从已接纳历史构建 owned ModelInputView；完整 turn/tool group、来源、预算、可选摘要 | 不覆盖历史、不执行主 Generate、不直接修改 Memory | runtime 依赖 contextview；contextview 依赖 model 值类型和 memory.Reader | R5a 固定策略组合；摘要为独立计量辅助 I/O，不设通用插件链 |
+| **memory** / R5b | 长期数据的 scope、来源、TTL、generation、查询与 post-commit 维护 | 不作为权威 RunState，不把摘要/检索文本提升为指令，不跨租户授权 | contextview 通过 Reader 使用；memory 不 import contextview/runtime | Store 与维护策略由 R5b ADR 决定；更新失败不反转已完成 Run |
+| **scheduler** / R6 | 多 Run 有界队列、worker、取消/背压、lease/renewal、受控工具并行与稳定归并 | 不复制 Driver loop，不绕过 RunState，不承诺无界并发或分布式调度 | 依赖 runtime/lifecycle/observe；runtime 不依赖 scheduler | 从单进程有界实现开始；分布式队列须新 ADR，不是默认目标 |
+| **observe** / R2 投影；R6 trace/metrics | 消费已提交事件形成只读事件/快照投影、低基数指标和脱敏 trace | 不控制状态、不保证业务副作用、不作为恢复事实源或通用事件总线 | runtime/scheduler 发出事实；observe 只读 runstate 投影 | Exporter/backend 后置选择；观测失败策略不得改变已提交事实 |
+| **evaluation** / R7 | 固定 fixture、质量/安全/恢复评估、回归报告与阈值门禁；通过公共 Interface 驱动 | 不在线调度生产 Run，不读取私有状态代替行为，不以自报指标替代测试证据 | 测试/评估代码依赖 runtime/observe；生产 runtime 不依赖 evaluation | 数据集、评分器和 SLO 由 R7 规格定义；早期 Go tests 是证据但不等于本模块已实现 |
+| **safety** / R0–R7 逐阶段 | 身份、allowlist/schema、授权/审批、budget、provenance、资源隔离、脱敏与威胁模型的横切约束 | 不集中于一个万能 Safety loop，不在 R7 才首次出现，不信任模型声明的权限 | 策略值由 Host 注入 runtime/tool/contextview/lifecycle/scheduler；安全模块不反向驱动 | 先就近实现并验收；出现共享策略语义后才提取共享包，变更由对应 ADR 管理 |
+| **deployment** / R0 离线 CLI；R7 生产设计 | 构建制品、配置/密钥注入、版本兼容、健康检查、升级/回退和运行环境 | 不拥有 RunState，不以进程重启代替恢复，不把 CI 成功当生产 SLO | 组装 Host 与 Adapters；业务模块不 import deployment | R7 按目标环境选择；回退保留 schema/evidence，不能用 git revert 回滚外部效果 |
+
+### 3.4 R0 实际源码关系与目标 Gap
+
+**图状态：R0 实现；已在 Gate A 验证。此图只描述当前代码，不包含规划模块。**
+
+~~~mermaid
+flowchart LR
+  U["User"] --> H["cmd/runtime/main.go\nHost / CLI"]
+  H --> D["internal/runtime/driver.go\nDriver.Run"]
+  D --> M["internal/model/model.go\nModel.Generate"]
+  M --> S["internal/model/scripted.go\nScripted"]
+  D --> T["internal/document/document.go\n固定 read_document"]
+  D --> R["Result：Final / History / attempts"]
+~~~
+
+当前实现路径与 [R0 Gate A 基线](../architecture/stages/R0-Acceptance.md) `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 一致。下表用源码和测试解释“现在有什么”，用 Gap 解释“为什么还不能宣称目标能力”。
+
+| 目标模块 | R0 实际事实 | 与目标的 Gap / 计划引入 |
+| --- | --- | --- |
+| Host | [`cmd/runtime/main.go`](../../cmd/runtime/main.go) 组装 Scripted、固定 reader、limits 并调用 `Driver.Run` | 无 API、可信 principal、Approval/Resume 命令；按 R1/R3 真实需求增强，不提前建 host 包 |
+| Driver | [`internal/runtime/driver.go`](../../internal/runtime/driver.go) 是唯一 loop 和生产 `Generate` 调用点，持有私有 history/计数 | 无显式状态机、持久化或 scheduler；R2 原位演进，R6 复用同一核心 |
+| Model / Provider | [`internal/model/model.go`](../../internal/model/model.go) 定义中立协议；[`scripted.go`](../../internal/model/scripted.go) 为确定性 Model | 无真实 Provider、usage、streaming 或 wire Adapter；R1b 按选型实现 |
+| Tool / MCP | [`internal/document/document.go`](../../internal/document/document.go) 只有固定进程内只读读取，Driver 显式选择 | 无 Registry/Executor、多 Tool、批预检、通用 ACL 或 MCP；R1a/R1b 引入并迁移具体能力 |
+| RunState | history、已见 CallID、attempt 计数是 Driver 私有局部事实 | 无显式 State/Event/reducer/revision/ledger；R2 才物化 |
+| Lifecycle / HITL / Recovery | 仅有同步 Run、context 取消和 typed terminal error | 无 Approval、Checkpoint/Store、Resume、claim、receipt 或恢复；R3/R4a/b/c 分段引入 |
+| Context / Memory | 每轮复制完整 history 和固定 ToolDefinition；字节预算在 Driver | 无 Context view、摘要、token 预算或长期 Memory；R5a/R5b 引入 |
+| Scheduler | 调用者同步执行一个 Run，无队列/worker/并行 Tool | 无多请求调度、lease/renewal、背压；R6 引入 |
+| Observe | [`Result`](../../internal/runtime/driver.go) 返回 Final、History、ModelAttempts、ToolAttempts；集成测试观察真实调用 | 无事件投影、trace、metrics/exporter；R2/R6 引入，Result 不升级为第二事实源 |
+| Evaluation | [`integration/runtime_test.go`](../../integration/runtime_test.go) 与 [`architecture_test.go`](../../integration/architecture_test.go) 验证 R0 行为和唯一 Generate | 无质量数据集、评分器、SLO 或安全评估模块；R7 建立，不能把单测称作 Evaluation 平台 |
+| Safety | 固定 allowlist、严格 JSON/ID/角色校验、字节/次数/时间预算、取消、无网络/凭据 | 无通用认证授权、租户、审批、provenance、威胁模型；按 R1–R7 增量补齐 |
+| Deployment | 离线 CLI、根 `go.mod`、CI 普通/race/vet/build 证据 | 无生产制品策略、健康检查、升级/回退或 SLO；R7 验证 |
 
 ## 4. 成熟阶段核心契约（候选 Go 草案，不冻结早期实现）
 
@@ -199,6 +263,8 @@ ContextEngine 返回 owned messages、同轮 defs、来源/选择报告、预算
 
 ### 5.1 状态转换图
 
+**图状态：目标规划；不是当前实现证据。**
+
 ~~~mermaid
 stateDiagram-v2
     [*] --> Ready: accepted request
@@ -243,6 +309,8 @@ stateDiagram-v2
 
 ### 5.2 正常请求序列与模型预算
 
+**图状态：目标规划；不是当前实现证据。**
+
 ~~~mermaid
 sequenceDiagram
   participant H as Host
@@ -266,6 +334,8 @@ sequenceDiagram
 Driver 用显式 transition 拆分 Start/Advance/Resume，一次 claim 内可同步驱动多个阶段。轮次限额（主模型、辅助摘要分别计数）、总 tool attempts、时间/输出/结果字节、真实输入 token estimate 与 provider usage 分开。剩余预算为零之前停止新 I/O；对已发生的开销记录实际 usage 或 unknown，不用零掩盖。Provider 没有 tokenizer：只提供 message/byte 硬上限及有标注的估算；有 tokenizer 才可给 token 精确预估，provider 计量为结算事实。
 
 ### 5.3 工具调用
+
+**图状态：目标规划；不是当前实现证据。**
 
 ~~~mermaid
 sequenceDiagram
@@ -308,6 +378,8 @@ sequenceDiagram
 
 ### 6.1 暂停 / 审批
 
+**图状态：目标规划；不是当前实现证据。**
+
 ~~~mermaid
 flowchart TD
   P["ToolsPending → batch validate"] --> A{"Permission allowed?"}
@@ -328,6 +400,8 @@ flowchart TD
 Interrupt 内保存 runID、requestID、revision、proposal digest、tool scope、policy/config version、expected action、可选 expiry。Decision 是来自已验证 actor 的命令，首次合法 decision CAS 持久保存；重复同 ID 可幂等读取，冲突拒绝。审批默认按整批，R4 后才考虑 per-call。候选决策采用拒绝则终态失败；未来可 ADR 选择可继续的拒绝结果，但不能悄悄更改行为。
 
 ### 6.2 持久化、恢复执行权及核验
+
+**图状态：目标规划；不是当前实现证据。**
 
 ~~~mermaid
 sequenceDiagram
@@ -371,6 +445,8 @@ Replay 是对既有事实生成计划，不是重调 LLM 或任意工具，更�
 
 ## 7. Context / Memory 与历史数据流
 
+**图状态：目标规划；不是当前实现证据。**
+
 ~~~mermaid
 flowchart TD
   H["Run history — append-only, trusted structure"] --> V["Validate complete turns/tool groups"]
@@ -397,35 +473,94 @@ flowchart TD
 
 Memory store 以租户/会话 scope + entry identity 管理，来源使用 transcript revision/range/digest、可信宿主 ACL、版本/TTL。简单存储在 R5b 引入，更新触发：只从 committed history 生成候选，保存/替换/失效用 store generation CAS，来源 revision 不充当存储 CAS token，普通 Put 需要策略约束。摘要内容不可自动成为永久用户事实；模型不能自行授予 scope，敏感字段需过滤。Memory 更新失败通过维护报告/metric，不篡改 Run 完成结果，重做按维护 operation ID 去重。
 
-## 8. 阶段架构与能力依赖
+## 8. 阶段架构、Package 布局与能力依赖
 
-阶段编号稳定，内部里程碑是各自可验证的演进增量，不是固定课程周。每个阶段从上一验收 SHA 演进同一 Runtime，只有实际需要才引入包、字段和依赖；不保留并列实现。
+阶段编号稳定，内部里程碑是各自可验证的演进增量，不是固定课程周。canonical 交付顺序为 **R0 → R1a → R1b → R2 → R3 → R4a → R4b → R4c → R5a → R5b → R6 → R7**。每一步从上一验收 SHA 演进同一 Runtime，须重新确认最新 main、stage spec、ADR 和授权；技术上前置已满足不等于获得实施授权。
 
-| 基线 | 新的工程约束 / 最小能力 | 验收边界与下一问题 |
-|---|---|---|
-| R0 Minimal | 一个同步 Driver、中立角色/调用 ID 协议、确定性 Model、一个固定只读本地文档读取 Tool、有限调用预算 | user→model→tool→model→final，可直接回答，非法提案零工具调用；无 Registry/MCP、显式状态或恢复 |
-| R1 Tool-capable | R1a 多能力发现、Registry/Executor、全批预检、授权、结果分类；R1b MCP 与真实 Model adapter 按需 | 本地/远端同一入口，完整有序组、拒绝零效果；未知远端结果停止，不伪造回填；尚无可恢复 ledger |
-| R2 State-driven | R2a 物化 RunState/纯 reducer/单 writer；R2b per-call attempt、部分结果、不确定性与观察投影 | 同一 Driver，非法转移无变化，已知/未知/未开始分离，无持久化 |
-| R3 Interruptible | pause/approval/resume，内存状态存取、决策绑定与权限重新检查 | 等待释放执行资源；重复、撤销、拒绝/取消；进程丢失无法恢复 |
-| R4a Durable state | 本地事务存储、schema、revision、ACK，稳定边界真实重启 | 不执行不确定外部写；恢复稳定状态、损坏/不兼容拒绝 |
-| R4b Effect recovery | 强制单活的持久 intent/receipt/ledger、核验与 replay plan、partial batch | 确认旧进程退出的 kill/restart 多 crash window、已知结果复用、未知 hold、失败事实不等于未执行 |
-| R4c Ownership | 可信单活接管、claim/CAS/epoch 与 stale commit；旧 owner 不确定时阻止新派发 | 新旧执行权/外部 fencing 区别；不假称多 worker 已实现。R4a/b/c 全通过才 R4 完整 |
-| R5a Context | owned ModelInputView、完整 turn/组、输入预算、可选摘要 | 与历史分离、超限零主模型、来源标识、辅助 I/O 独立 |
-| R5b Memory | 独立长期数据、scope/source/TTL、维护及 generation | 污染/失效/跨租户拒绝，维护失败不反转完成；R5a/b 全通过才 R5 完整 |
-| R6 concurrent/observable | bounded queue、worker lease/renewal/fencing、并行工具和稳定归并、trace/metrics | 多 run/背压/失效/隔离，低基数指标；按需求细化里程碑 |
-| R7 production-oriented | 评价、可靠性、部署与综合安全验证 | fixture 评估、故障/版本回退演练、SLO/威胁模型；不承诺企业级平台 |
+| 基线 | 前置与当前状态 | 新的工程约束 / 最小能力 | 验收边界与下一问题 |
+| --- | --- | --- | --- |
+| R0 Minimal | 无前置；**Accepted**，基线 `78be98ad43752c007767bf1e66d4d8bd3e09ab59` | 一个同步 Driver、中立角色/调用 ID 协议、确定性 Model、一个固定只读本地文档读取 Tool、有限调用预算 | user→model→tool→model→final，可直接回答，非法提案零工具调用；无 Registry/MCP、显式状态或恢复 |
+| R1a Tool core | R0；**Planned** | 多能力发现、Registry/Executor、全批预检、授权、结果分类 | 完整有序组、整批拒绝零效果；尚无远程协议和可恢复 ledger |
+| R1b Remote adapters | R1a；**Planned** | MCP 与真实 Model Provider Adapter 按批准选型接入 | 本地/远端同一入口；未知远端结果停止，不伪造回填；尚无可恢复 ledger |
+| R2 State-driven | R1a+b；**Planned** | 物化 RunState/纯 reducer/单 writer；per-call attempt、部分结果、不确定性与观察投影 | 同一 Driver，非法转移无变化，已知/未知/未开始分离，无持久化 |
+| R3 Interruptible | R2；**Planned** | pause/approval/resume、内存状态存取、决策绑定与权限重新检查 | 等待释放执行资源；覆盖重复、撤销、拒绝/取消；进程丢失无法恢复 |
+| R4a Durable state | R3；**Planned** | 本地事务存储、schema、revision、ACK，稳定边界真实重启 | 不执行不确定外部写；恢复稳定状态、损坏/不兼容拒绝 |
+| R4b Effect recovery | R4a；**Planned** | 强制单活的持久 intent/receipt/ledger、核验与 replay plan、partial batch | 确认旧进程退出的 kill/restart 多 crash window、已知结果复用、未知 hold、失败事实不等于未执行 |
+| R4c Ownership | R4b；**Planned** | 可信单活接管、claim/CAS/epoch 与 stale commit；旧 owner 不确定时阻止新派发 | 区分新旧执行权与外部 fencing；不假称多 worker 已实现。R4a/b/c 全通过才 R4 完整 |
+| R5a Context | R4c；**Planned** | owned ModelInputView、完整 turn/组、输入预算、可选摘要 | 与历史分离、超限零主模型、来源标识、辅助 I/O 独立 |
+| R5b Memory | R5a；**Planned** | 独立长期数据、scope/source/TTL、维护及 generation | 污染/失效/跨租户拒绝，维护失败不反转完成；R5a/b 全通过才 R5 完整 |
+| R6 Concurrent / Observable | R5b，且复用 R4c 所有权语义；**Planned** | bounded queue、worker lease/renewal/fencing、并行工具和稳定归并、trace/metrics | 多 run/背压/失效/隔离，低基数指标；按需求细化里程碑 |
+| R7 Production-oriented | R6 及全部历史关键回归；**Planned** | Evaluation、Safety 综合验证、可靠性、Deployment 与版本治理 | fixture 评估、故障/版本回退演练、SLO/威胁模型；不承诺企业级平台 |
 
 安全不是 R7 才引入：R0 固定 allowlist/严格参数/无凭据，R1 权限与协议不可信，R2 不确定事实与状态隔离，R3 再授权，R4 副作用与执行权，R5 provenance/tenant，R6 资源隔离与敏感观测，R7 综合威胁模型及回归。后阶段基线均要求前阶段回归通过。
 
-### 8.1 包与实现边界
+### 8.1 目标 Package 布局与实现边界
 
-R0 仅按照 [R0 spec](../architecture/stages/R0.md) 建根 module、入口、必要 model/runtime/local tool 与测试；不先建未来目录。目标职责图（第 3 章）不是文件树。演进时 runtime 调用下层组件，reducer 无 IO，lifecycle 不驱动 runtime，memory 不 import contextview，provider wire DTO 不渗透中立协议；Host 组合依赖，UI/trace 只观察。早期调用链不需要独立 host 包、通用 tool 接口或 adapter 工厂。
+以下是**目标布局，不是创建任务**。带“规划”的路径只能在对应阶段出现真实调用者和测试后创建；当前不存在即未实现。一个根 `go.mod`、一个 canonical Runtime，不为阶段复制 module，不预建空目录。
 
-单一 canonical Runtime 由 main 持续演进；阶段独立可重现指冻结 commit SHA 与不可变 tag，不指维护多个 module/分支实现。个人练习单独分支/fork/worktree，禁止自动化操作。见 ADR-004。阶段规格通过测试事实校正，目标不变量的变化须新 ADR。
+~~~text
+.
+├── go.mod                              # 实现：R0，stdlib-only
+├── cmd/runtime/main.go                 # 实现：R0 Host / 离线 CLI composition root
+├── internal/
+│   ├── model/                          # 实现：R0 中立协议与 Scripted
+│   │   └── provider/                   # 规划：R1b，按选定 Provider 创建 Adapter
+│   ├── document/                       # 实现：R0 固定只读能力；R1a 迁移后删除冗余实现
+│   ├── runtime/                        # 实现：R0 Driver；R2 原位接 RunState
+│   ├── tool/                           # 规划：R1a Registry / Executor / local Adapters
+│   ├── mcp/                            # 规划：R1b MCP 协议与 transport Adapter
+│   ├── runstate/                       # 规划：R2 State / Event / Reduce
+│   ├── lifecycle/                      # 规划：R3–R4 Store / HITL / Recovery / claim
+│   ├── contextview/                    # 规划：R5a ModelInputView 与输入策略
+│   ├── memory/                         # 规划：R5b scoped long-term data
+│   ├── scheduler/                      # 规划：R6 bounded queue / workers
+│   ├── observe/                        # 规划：R2 投影，R6 trace / metrics
+│   └── evaluation/                     # 规划：R7 fixtures / scorers / quality gates
+├── integration/                        # 实现：R0 行为、CLI 与架构检查；逐阶段扩展
+├── deploy/                             # 规划：R7 制品、配置与升级/回退资产
+└── docs/architecture/                  # 实现：ADR、阶段规格与验收证据
+~~~
+
+早期不强制 `internal/host`：只有一个 CLI 时由 `cmd/runtime` 完成组装；出现第二个真实入口且组装逻辑开始重复时才提取。Safety 默认就近落在各模块，不预设 `internal/safety` 大杂烩；只有共享策略语义稳定并有多个调用者时才提取。`internal/document` 是 R0 的具体实现而非永久平行 Tool 框架，R1a 应把能力迁入统一 Tool 路径并清理旧调用。
+
+依赖必须保持第 3.2 节方向：runtime 调用下层模块，reducer 无 I/O，lifecycle 不驱动 runtime，memory 不 import contextview，Provider wire DTO 不渗透中立协议；Host 组合依赖，UI/trace 只观察。阶段规格通过测试事实校正，目标不变量的变化须新 ADR。
+
+单一 canonical Runtime 由 main 持续演进；阶段独立可重现指冻结 commit SHA 与不可变 tag，不指维护多个 module/分支实现。个人练习单独分支/fork/worktree，禁止自动化操作。见 ADR-004。
+
+### 8.2 未决技术选型与决策时点
+
+以下事项在本 Issue 中**不选产品、不冻结字段**。对应阶段启动前必须在 ADR/stage spec 中形成决定、替代方案和可验证验收；阻断项未决不得用空 Interface 先行冒充实现。完整决策治理见 [ADR 索引](../architecture/adr/README.md)。
+
+| 阶段 | 未决事项 | 必须回答的阻断问题 |
+| --- | --- | --- |
+| R1a | Registry snapshot、schema 校验库、授权/policy 表达、重试与结果分类 | 整批非法如何零 I/O；可见、授权、审批、执行如何分离 |
+| R1b | 真实 Provider、MCP 协议版本、transport、官方 SDK 与依赖版本 | wire/usage/错误如何映射；未知远端结果如何停止；协议版本如何固定 |
+| R2 | State/Event 粒度、reducer 契约、CallKey/attempt、partial group 与 Unknown | 如何保持单写者、确定性转换、完整消息组和迟到结果隔离 |
+| R3 | Approval binding/expiry/reject、命令幂等、内存 Store/claim | 等待是否释放资源；撤权/过期/stale decision 如何零新增效果 |
+| R4a | SQLite 或其他本地事务 Store、ACK、schema/config 迁移 | 真重启和损坏/不兼容数据如何验证；事务与跨平台 CI 是否满足 |
+| R4b | operation identity、intent/receipt、后端幂等资格、Unknown 人工处置 | crash window 如何区分未开始/已成功/不可知；谁允许重放 |
+| R4c | 单活证据、claim/epoch、stale commit、外部 fencing/hold | CAS 不能停止旧 worker 时如何阻止新派发和旧提交 |
+| R5a/b | tokenizer/估算、摘要预算与 cache、Memory Store/scope/TTL/generation | 超限是否零主模型；辅助调用如何计费；污染、ABA、跨租户如何拒绝 |
+| R6 | 队列/worker 数量、工具并行、lease/renewal、背压、观测 exporter | 竞争、取消、稳定归并、资源隔离、敏感数据脱敏如何验证 |
+| R7 | Evaluation 数据集/评分器/阈值、SLO、威胁模型、部署目标与回退 | 质量门禁是否可复现；升级/回退是否保留状态与外部效果证据 |
+
+### 8.3 目标风险与控制
+
+| 风险 | 失效表现 | 架构控制与验证时点 |
+| --- | --- | --- |
+| 目标图被误当实施清单 | 空包、无调用者 Interface、R0 提前承担 R2–R7 复杂度 | 目录按阶段创建；stage gate 只验真实主链路；R0 架构测试持续约束唯一 Generate |
+| 出现第二 loop 或第二权威状态 | Scheduler/Recovery/Evaluation 各自调度，Store/Observe 覆盖在线事实 | ADR-001；所有入口复用 Driver，R2 单写者 reducer，R6 竞争测试 |
+| Provider/MCP 协议泄漏 | 厂商 DTO、RPC ID 或远端 annotations 成为历史/权限 | ADR-002；R1b Adapter 映射与 fail-closed 测试 |
+| 外部效果被误判 | timeout/RPC error 被当成未执行，恢复盲重发造成重复写 | R1 分类停止；R4b intent/receipt/crash 注入；R4c ownership/hold |
+| Safety 后置或集中旁路 | 早期 Tool 无授权，审批替代认证，统一 Safety 服务绕过 Driver | 每阶段安全门禁；策略注入现有模块；R3 撤权、R5 租户、R7 综合威胁回归 |
+| Context/Memory 污染权威历史 | 摘要或检索文本成为指令，pending 半组进入模型 | R5a 完整组/来源/预算；R5b scope/provenance/generation 与污染测试 |
+| Observe/Evaluation 反向影响运行 | exporter 故障改变结果，评估读取私有状态或泄漏敏感数据 | 只读投影、低基数/脱敏；R6 故障隔离，R7 公共 Interface 与 fixture 门禁 |
+| Deployment 证据超过实际能力 | 把进程重启当恢复，把 git revert 当业务回滚，把 CI 当 SLO | R4 真重启与外部效果证据；R7 版本迁移/回退演练和明确未验证项 |
 
 ## 9. 设计与验收治理
 
-- [ADR 索引](../architecture/adr/README.md) 记录当前提案、确认与后续决策点；未确认的成熟阶段接口只用于讨论。
-- 每个阶段的行为规格、测试矩阵与事实证据独立发布；R0 不能用 R2 的 RunState、R4 的 ledger、R5 的 ContextEngine 等作为验收要求。
-- 唯一主模型调用路径、消息组完整、权限先于效果、停止不等于撤销、未知不作失败事实等不变量按阶段能力验证。R0 的无写 tool 不承诺恢复、持久性或 exactly-once。
-- 阶段门禁、工程/课程并行、回退和发布授权均以 [04 Roadmap](04-Refactoring-Roadmap.md) 为准。所有阶段现为 planned，未实现、未测试。
+- [ADR 索引](../architecture/adr/README.md) 记录当前决定、确认与后续决策点；本设计保持 ADR-001 的单 Driver/单主 Generate/单权威事实与 I/O 接纳分离、ADR-002 的中立协议、ADR-003 的按阶段最小依赖、ADR-004 的单 canonical Runtime 与阶段基线，未作出需要新增 ADR 的技术选型。
+- 每个阶段的行为规格、测试矩阵与事实证据独立发布；R0 不能用 R2 的 RunState、R4 的 ledger、R5 的 ContextEngine 等作为验收要求。未确认的成熟阶段 Interface 只用于讨论，详细类型契约由独立设计任务继续收敛。
+- 唯一主模型调用路径、消息组完整、权限先于效果、停止不等于撤销、未知不作失败事实等不变量按阶段能力验证。R0 的无写 Tool 不承诺恢复、持久性或 exactly-once。
+- **实现状态：仅 R0 Accepted，证据为 [Gate A](../architecture/stages/R0-Acceptance.md)；R1–R7 全部 Planned。** L01 已基于固定 R0 SHA 发布，不改变 R1+ 的工程授权或实现状态。
+- Issue #21 的覆盖矩阵、ADR 对照、验证和未验证项见 [设计审查记录](../architecture/reviews/2026-12-06-issue-21-runtime-architecture.md)。阶段门禁、工程/课程并行、回退和发布授权均以 [04 Roadmap](04-Refactoring-Roadmap.md) 为准；本设计不构成独立工程、标签、发布或调度授权。
