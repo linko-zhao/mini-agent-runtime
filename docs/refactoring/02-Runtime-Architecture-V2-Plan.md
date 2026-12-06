@@ -2,7 +2,7 @@
 
 **Project A｜统一、可恢复、可渐进演进的 Go Agent Runtime**
 
-版本：Issue #21 目标架构收敛 / 2026-12-06｜Document 01 是历史审计证据，不是新实现依据。R0 已在 `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 通过 [Gate A](../architecture/stages/R0-Acceptance.md)，当前 `cmd`、`internal`、`integration` 与该基线一致；本文其余接口、目录、图和测试均为目标设计，不是实际实现。
+版本：Issue #21 目标架构 + Issue #24 契约蓝图 / 2026-12-06｜Document 01 是历史审计证据，不是新实现依据。R0 已在 `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 通过 [Gate A](../architecture/stages/R0-Acceptance.md)，当前 `cmd`、`internal`、`integration` 与该基线一致；本文其余接口、目录、图和测试均为目标设计，不是实际实现。
 
 ## 0. 本文的规范边界
 
@@ -173,9 +173,113 @@ flowchart LR
 | Safety | 固定 allowlist、严格 JSON/ID/角色校验、字节/次数/时间预算、取消、无网络/凭据 | 无通用认证授权、租户、审批、provenance、威胁模型；按 R1–R7 增量补齐 |
 | Deployment | 离线 CLI、根 `go.mod`、CI 普通/race/vet/build 证据 | 无生产制品策略、健康检查、升级/回退或 SLO；R7 验证 |
 
-## 4. 成熟阶段核心契约（候选 Go 草案，不冻结早期实现）
+## 4. 核心类型关系与跨模块契约蓝图
 
-所有类型均为方案。命名可在 ADR 评审校正，不以代码片段替代实现。由新课程工程场景独立定义 model.Message、model.ToolCall 和 tool.Spec 等中立协议；组织共享复制和校验函数，禁止长期并行消息协议。历史模型不构成兼容契约。
+本章区分 **R0 已实现的 Go 契约** 与 **后续阶段候选契约**。候选图和类型用于审查数据归属、控制权和演进方向，不代表已存在包、函数或稳定 API；具体字段在对应 stage spec/ADR 中定稿，未决时点见 §8.2。
+
+### 4.1 R0 已实现类型关系
+
+**图状态：R0 实现；表示当前数据流与值关系，不是目标 Package 依赖图。**
+
+~~~mermaid
+flowchart LR
+  D["runtime.Driver\n私有 history / seen CallID / attempts"] --> Req["model.Request\nMessages + Tools"]
+  Req --> Msg["model.Message\nRole / Content / Call / ToolCallID"]
+  Msg --> Call["model.Call\nID / Name / Arguments"]
+  Req --> M["model.Model.Generate(ctx, Request)"]
+  M --> Resp["model.Response\nFinish + Message"]
+  Resp --> D
+  D --> Read["document.Read(ctx, id)\n具体只读函数"]
+  Read --> D
+  D --> Result["runtime.Result\nFinal / History / ModelAttempts / ToolAttempts"]
+~~~
+
+| R0 契约 | 实际归属与约束 | 源码证据 |
+| --- | --- | --- |
+| `model.Message` / `Call` | 中立 user/assistant/tool 消息；assistant 至多一个 Call；tool result 以 ToolCallID 关联；Driver 深复制后接纳 | [`internal/model/model.go`](../../internal/model/model.go)、[`internal/runtime/protocol.go`](../../internal/runtime/protocol.go) |
+| `model.Request` / `Response` | Request 携带完整历史和固定 ToolDefinition；Response 以 Finish 区分 final/tool_call/length；Model 无 Tool/Driver 引用 | [`internal/model/model.go`](../../internal/model/model.go) |
+| `model.Model.Generate` | 唯一主模型 Interface；生产调用点只在 Driver；Scripted 是当前 Adapter | [`internal/model/model.go`](../../internal/model/model.go)、[`internal/model/scripted.go`](../../internal/model/scripted.go) |
+| `runtime.Driver` / `Result` | Driver 私有 history、已见 CallID 与 attempts 是本次 Run 的局部事实；Result 返回完整已接纳 History 和实际计数，不是持久 RunState | [`internal/runtime/driver.go`](../../internal/runtime/driver.go) |
+| `document.Read` | 具体只读函数，不是通用 Tool Interface；返回后由 Driver 校验并组装完整 assistant/tool 消息组 | [`internal/document/document.go`](../../internal/document/document.go) |
+
+R0 **没有** `Tool`、`RunState`、`RunStore`、`ContextEngine`、`Memory` 或 `Scheduler` 类型；下列候选关系不得被引用为现有 Go API。
+
+### 4.2 候选目标类型关系
+
+**图状态：目标规划；除 §4.1 已实现的 Model/Message/Call 基础形态外，均为候选。**
+
+~~~mermaid
+flowchart TD
+  Host["Host\nStart / Resume / Cancel commands"] --> D["Driver\n唯一控制写者"]
+  Scheduler["Scheduler\nSubmit / worker trigger"] --> D
+  D --> CV["ContextEngine.Build\nInputContext → ModelInputView"]
+  CV --> Req["Model.Request\nowned Messages + ToolDefinitions"]
+  Req --> M["Model.Generate\nResponse / Usage / error"]
+  M --> D
+  D --> RS["RunState\nHistory / Pending / Calls / Budget / Final"]
+  RS --> Msg["Message → Call"]
+  RS --> CR["CallRecord → Attempt"]
+  D --> Tool["Tool.Executor\nPreparedBatch / Outcome / EvidenceRef"]
+  Tool --> D
+  D --> LC["Lifecycle\nStoredRun / Lease / RecoveryPlan"]
+  LC --> RS
+  RS --> Event["accepted Event"] --> Obs["Observe projection"]
+  CV -. "R5b scoped read" .-> Mem["Memory.Reader\nentries / provenance / generation"]
+  D --> Maint["post-commit Memory maintenance\ncommitted revision + operation ID"]
+  Maint --> Mem
+~~~
+
+数据归属规则：
+
+- **Driver** 拥有控制权和提交顺序；Model、Tool、Scheduler 只返回响应、Outcome 或命令，不能直接修改 RunState。
+- **RunState** 拥有已接纳 History、Pending/CallRecord/Attempt、Budget 和 Final；`Revision` 是逻辑事实序号，不等于 Store version、lease epoch、Provider/RPC ID 或 trace ID。
+- **Lifecycle** 拥有持久记录包装和恢复执行权证据：`StoredRun.Version`、`Lease/OwnerEpoch` 与 State.Revision 各自独立；Store 返回已保存事实，不驱动下一步。
+- **Context** 拥有派生 `ModelInputView` 和来源/预算报告；它读取历史快照但不覆盖历史。R5a 不依赖 Memory，R5b 才增加 scoped Reader。
+- **Memory** 拥有长期数据及其 scope/source/TTL/generation；Reader 返回输入数据，maintenance 只消费已提交 revision，二者都不是在线 RunState。
+- **Tool** 拥有 Registry/config snapshot、PreparedBatch 和 Outcome 分类；真实外部效果由 receipt/evidence 证明，不由返回 error 的有无推断。
+- **Scheduler** 只拥有队列、worker 和背压状态；每个 Run 的权威事实仍在同一 Driver/RunState 中。
+
+### 4.3 模块输入、输出、错误与扩展 Seam
+
+| 模块 / 状态 | 输入 | 输出 | 错误与 Unknown 契约 | 写入所有权与扩展 Seam |
+| --- | --- | --- | --- | --- |
+| **Driver** / R0 实现；R2+ 候选演进 | Start input、可信 principal/config/limits；R3+ Resume/Cancel command | R0 `Result,error`；候选 RunView/interruption/typed error | 非法提案在 Tool I/O 前拒绝；明确错误终止；外部结果不可知时进入 RecoveryRequired，不能虚构 Tool message | 唯一控制状态写者；新增命令仍进入同一 Driver，不新增 loop |
+| **Model** / R0 实现；Provider R1b | ctx、owned Request、同轮 ToolDefinitions | Response；候选 Usage/typed provider error | 非法 role/finish/ID/args 属协议拒绝；length/incomplete 非 final；已发出 Provider 请求结果不明时不默认盲重发 | 不写 RunState；Provider Adapter 只翻译 wire，不获得 Tool 或 Driver |
+| **Tool** / R1a 候选；R0 仅具体函数 | Registry/config snapshot、已验证 args、principal、CallKey/attempt、ctx | PreparedBatch、Outcome、可选 EvidenceRef | Denied/Blocked 无新增 I/O；BusinessFailed 是明确业务事实；已派发后超时/断连/损坏为 Unknown，剩余 sibling 停止 | 不写 RunState；本地/MCP Adapter 在 Tool seam 接入，重试策略不得隐藏 attempt |
+| **RunState / Reduce** / R2 候选 | 当前 State、完整 Event（含 clock/ID 等确定数据） | 新 State 或非法转移 error | 非法 Event 不产生部分修改；迟到/stale 结果按 CallKey/attempt/revision 拒绝或核验，不覆盖新事实 | 纯值转换，无 ctx/I/O；只有 Driver 提交；schema 由 R2/R4a 决策 |
+| **Lifecycle / Store / Recovery** / R3–R4 候选 | State/Event、command ID、claim/epoch、外部 evidence | StoredRun、Lease、RecoveryPlan、持久化 ACK/error | commit ACK 丢失先按 command/event ID load 核验；外部 Unknown 保守 hold；CAS 失败不等于外部效果未发生 | 拥有持久包装/lease，不拥有在线控制权；Store/evidence Adapter 按 R4a/b/c 替换 |
+| **ContextEngine** / R5a 候选 | 历史快照、可信 policy、ToolDefinitions、budget；R5b scoped memory | owned ModelInputView、来源选择报告、估算/辅助用量 | 硬预算或必要输入失败则零主模型；摘要辅助失败按 ADR 明确处理；miss 不等于 error | 只写派生 view，不改历史/Memory；Summarizer 是独立计量辅助 I/O |
+| **Memory** / R5b 候选 | scoped query、已提交 revision/range/digest、maintenance operation ID | entries、generation、maintenance report/error | 无记录是 miss；存储错误不能静默当 miss；维护失败不反转已完成 Run，重做按 operation ID 去重 | 只拥有长期数据；Reader 与 post-commit maintenance 分开，Store 由 R5b ADR 选择 |
+| **Scheduler** / R6 候选 | Host Submit、cancel、worker/lease trigger、资源预算 | 入队 ACK/backpressure、RunView 转发、worker/queue 指标 | 队列满返回明确 backpressure；stale worker/lease 不得新派发或提交；取消不表示外部效果已撤销 | 只拥有队列/worker；复用 Driver Interface，不另建 RunState；分布式 Adapter 需新 ADR |
+
+跨模块错误值必须可判定并保留 `errors.Is/As` 原因；展示给模型的安全 Tool 错误、返回 Host 的 terminal error、写入 ledger 的外部事实和 Observe 的诊断是不同投影，不能用字符串或单次 `error != nil` 互相替代。
+
+### 4.4 依赖注入、预算与并发所有权
+
+**依赖注入**
+
+1. Host 在构造时注入 Model、Tool、Store、Context、Memory、Clock/ID 等依赖及不可变配置；不使用全局当前 Run、service locator 或由业务 Adapter 暗中创建另一 Driver。
+2. 每 Run 固定 model/tool/context/policy config snapshot；principal 来自 Host 认证，模型文本、MCP annotations 和 Memory 不得提升权限。凭据只存在于具体 Adapter 配置，不进入 RunState/Event/快照。
+3. `context.Context` 随调用传递并用于取消/deadline，绝不持久化；reducer 所需时间、ID 和随机数据由 Driver 注入 Event，保证纯转换与可重放。
+4. 测试与生产跨越相同公共 seam；替换的是 Model/Provider、Store 等 Adapter，不替换 Driver loop。一个实现时不提前建立假想工厂或插件系统。
+
+**预算所有权**
+
+- Driver 在进入 I/O 前预留主模型、辅助摘要、Tool attempt、并发、deadline 和输出/结果字节预算；未实际发起的 I/O 不消耗 attempt，已发生开销即使结果 Unknown 也不能记零。
+- Model/Provider 返回实际 usage 或 unknown；Context 的 token/byte 估算只用于准入，不能替代 Provider 结算。辅助摘要独立标识、计量和审计。
+- Tool 的每次 retry 都是新 Attempt 并受总额度约束；Scheduler 的队列长度、worker 数和每 Run 并发另有硬上限，不能靠增加 worker 绕过 Run budget。
+- R0 已有 model/tool 次数、request/response/result 字节和 timeout；持久预算、跨恢复结算与多 worker 资源预算分别由 R2/R4/R6 验收。
+
+**并发与所有权**
+
+- 每 Run 同一时刻只有一个控制写者；不同 Run 不共享可变 history、CallID 集合或 Result。共享 Model/Tool/Store 必须声明并发安全，R0 已由独立并发 Run 和 race 测试覆盖当前范围。
+- R3 等待审批释放 worker/claim；R4c 以 claim/epoch 拒绝 stale commit，但不能据此推断旧 worker 的外部请求已停止。证据不足时 hold，不启动新效果。
+- R6 才允许多 Run worker 和受控 Tool 并行；并行结果按原 CallKey 顺序归并。迟到结果只能作为带 CallKey/attempt/evidence 的候选事实，不能绕过 Driver 直接写状态。
+- Observe、Evaluation 和 Memory maintenance 不持有在线写锁；它们消费已提交快照/事件，失败不得把已接纳事实改成另一结果。
+
+### 4.5 关键 Go 形态示例（候选，不冻结早期实现）
+
+以下片段只展示关键值关系，不是完整结构体清单或占位 Interface。命名可在 ADR 评审校正，不以代码片段替代实现。由新课程工程场景独立定义 model.Message、model.ToolCall 和 tool.Spec 等中立协议；组织共享复制和校验函数，禁止长期并行消息协议。历史模型不构成兼容契约。
 
 ~~~go
 // runstate: value object; do not persist live ctx or pointers to interfaces.
@@ -267,7 +371,23 @@ ContextEngine 返回 owned messages、同轮 defs、来源/选择报告、预算
 
 ## 5. 状态与执行生命周期
 
-### 5.1 状态转换图
+### 5.1 控制权转移与事实接纳
+
+| 场景 / 状态 | 控制权转移 | I/O 与事实接纳 | 禁止行为 |
+| --- | --- | --- | --- |
+| **直接 final** / R0 实现 | Host→Driver→Model→Driver→Host | Driver 校验 Finish/role/content，接纳 assistant final 后返回 Result | Model 不写 history；未校验响应不得成为 Final |
+| **Tool→Model→final** / R0 实现 | Driver 校验单个提案→固定 document.Read→Driver→下一次 Generate | Tool 返回后校验 ctx/error/bytes/ID，assistant proposal 与 tool result 作为完整组一次接纳，再进入模型 | Tool 不能自行写 history；不接纳半组；不绕过剩余模型预算 |
+| **预检/授权失败** / R0 实现；R1 扩展 | Model/Host→Driver；Driver 不交出 Tool 控制权 | 非法协议、未知 Tool、参数/权限/budget 拒绝发生在 Tool I/O 前；记录 terminal 或 Denied 事实 | 不把可见 definition 当授权；整批非法不得产生任何 Tool 效果 |
+| **明确 Model/Tool 失败** / R0 实现；候选分类 | Model/Tool→Driver→Host | R0 model/tool error 以 typed terminal error 返回并保留实际 attempts；候选区分协议、基础设施与 BusinessFailed | 不用零 attempts 掩盖已发起 I/O；不把业务失败证明为无任何副作用 |
+| **结果 Unknown** / R1 分类；R2/R4 恢复候选 | Model/Tool→Driver；R1 停止同批，R2 才进入 RecoveryRequired | R1 返回可判定的 Unknown 并停止，不伪造回填；R2 记录 attempt/已知 evidence；R4 通过只读 receipt 查询或人工处置后再接纳事实 | 不虚构 success/failure/not-started；不立即重发未知写；不让 Observe 猜测结果 |
+| **取消** / R0 实现；R3+ 命令候选 | Host/context→Driver；Driver 不再启动新动作 | R0 在 I/O 前后检查派生 ctx，保留已发生 attempts，未接纳响应可丢弃；候选提交 Cancelled 后保留 pending/unknown evidence | 取消不回滚读取或外部写；不承诺不合作 Adapter 瞬时停止；Cancelled 不复活同 Run |
+| **暂停 / 审批** / R3 候选 | Driver→Host：提交 WaitingApproval 后返回 interruption 并释放 worker/claim | 在当前 Store 保存 request ID、revision、proposal digest、policy/config binding；等待期间无 Tool I/O；R3 进程丢失仍不可恢复 | 不在内存等待时占用执行权；不把审批当认证或永久授权 |
+| **恢复** / R3/R4 候选 | Host Resume→同一 Driver→Store/evidence→Driver | 重新验证 principal、revision、digest、policy/config、decision 和预算；取得有效 claim；先核验 Unknown，再从稳定状态继续 | 不接收 stale/conflict decision；不在旧 owner 状态不明时派发；不创建第二恢复 loop |
+| **终止返回** / R0 实现；R4 durable 候选 | Driver→Host | R0 校验 final 后返回；durable 阶段先收到状态 ACK 再宣称已恢复/已持久终止 | 不把 Store commit 响应丢失当未提交；不以进程返回证明外部 exactly-once |
+
+控制权的每次转移都以显式输入/输出为界：Model 只建议，Tool 只执行并报告，Store 只保存/读取，Scheduler 只提供执行机会；**只有 Driver 能把这些结果接纳为控制事实**。下图和后续时序均为候选目标，R0 的实际停止/取消语义以 [R0 规格](../architecture/stages/R0.md) 与验收证据为准。
+
+### 5.2 状态转换图
 
 **图状态：目标规划；不是当前实现证据。**
 
@@ -313,7 +433,7 @@ stateDiagram-v2
 | RecoveryRequired | 查询结果或要求人工处置 | 副作用未知原因、证据；不调模型继续 |
 | Completed/Failed/Cancelled | return final，释放 | 终态、原始事实。快照可读但不再驱动 |
 
-### 5.2 正常请求序列与模型预算
+### 5.3 正常请求序列与模型预算
 
 **图状态：目标规划；不是当前实现证据。**
 
@@ -339,7 +459,7 @@ sequenceDiagram
 
 Driver 用显式 transition 拆分 Start/Advance/Resume，一次 claim 内可同步驱动多个阶段。轮次限额（主模型、辅助摘要分别计数）、总 tool attempts、时间/输出/结果字节、真实输入 token estimate 与 provider usage 分开。剩余预算为零之前停止新 I/O；对已发生的开销记录实际 usage 或 unknown，不用零掩盖。Provider 没有 tokenizer：只提供 message/byte 硬上限及有标注的估算；有 tokenizer 才可给 token 精确预估，provider 计量为结算事实。
 
-### 5.3 工具调用
+### 5.4 工具调用
 
 **图状态：目标规划；不是当前实现证据。**
 
@@ -569,4 +689,4 @@ Memory store 以租户/会话 scope + entry identity 管理，来源使用 trans
 - 每个阶段的行为规格、测试矩阵与事实证据独立发布；R0 不能用 R2 的 RunState、R4 的 ledger、R5 的 ContextEngine 等作为验收要求。未确认的成熟阶段 Interface 只用于讨论，详细类型契约由独立设计任务继续收敛。
 - 唯一主模型调用路径、消息组完整、权限先于效果、停止不等于撤销、未知不作失败事实等不变量按阶段能力验证。R0 的无写 Tool 不承诺恢复、持久性或 exactly-once。
 - **实现状态：仅 R0 Accepted，证据为 [Gate A](../architecture/stages/R0-Acceptance.md)；R1–R7 全部 Planned。** L01 已基于固定 R0 SHA 发布，不改变 R1+ 的工程授权或实现状态。
-- Issue #21 的覆盖矩阵、ADR 对照、验证和未验证项见 [设计审查记录](../architecture/reviews/2026-12-06-issue-21-runtime-architecture.md)。阶段门禁、工程/课程并行、回退和发布授权均以 [04 Roadmap](04-Refactoring-Roadmap.md) 为准；本设计不构成独立工程、标签、发布或调度授权。
+- Issue #21 的模块覆盖与 ADR 对照见 [架构设计审查](../architecture/reviews/2026-12-06-issue-21-runtime-architecture.md)；Issue #24 的类型/控制权契约、R0 对照、验证和后续依赖见 [契约蓝图审查](../architecture/reviews/2026-12-06-issue-24-runtime-contracts.md)。阶段门禁、工程/课程并行、回退和发布授权均以 [04 Roadmap](04-Refactoring-Roadmap.md) 为准；本设计不构成独立工程、标签、发布或调度授权。
