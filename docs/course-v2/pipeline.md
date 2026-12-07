@@ -54,7 +54,7 @@ python3 docs/course-v2/course_map.py next
 
 ## 3. 候选审查与发布前质量门禁
 
-候选先审查，再申请发布。以下门禁是最低证据契约；具体自动化质量门禁由独立 Issue 实施，本文件不提供 gate runner，也不把 `course_map.py` 结构检查冒充完整教学验收。
+候选先审查，再申请发布。以下门禁是最低证据契约；[TEACHING-GUIDE](../../TEACHING-GUIDE.md#可重复质量门禁)定义统一的结构检查、人工审阅和浏览器验收命令。`check-course-structure.py` 与 `course_map.py` 只证明机器可检查的结构和事实一致，不证明正文教学质量或浏览器行为。
 
 | 门禁 | 通过条件 |
 | --- | --- |
@@ -74,7 +74,7 @@ python3 docs/course-v2/course_map.py next
 2. **构造期望状态**：从已审查候选生成 manifest 条目。新单元首个正式版本为 `1.0`；`id/order/stage/title/path/version/sourceSha` 与 Learning Plan 和讲义一致，`status` 只能为 `published`，`publishedOn` 是实际发布日期。
 3. **核对相对路径与证据**：`path` 相对 manifest；`evidence.gateA/gateB/attachment` 指向存在且与 `sourceSha` 相符的记录/附件，`scenarios` 全部能在工程验收证据中找到。实践存在时才填写 `practice`，其契约、来源文件、命令和预期失败类别必须真实。
 4. **发布前回读**：确认课程入口只出现一个对应链接，manifest 只出现已正式发布单元，STATUS 摘要与 manifest 一致。未发布候选不得为了“预留”而写入 manifest。
-5. **发布后验证**：运行 `python3 docs/course-v2/course_map.py check`，回读最终 ID、版本、路径、SHA、证据和 STATUS，并再次检查幂等结果。任一失败即停止交付，按正常增量修正；不得把部分写入称为发布成功。
+5. **发布后验证**：运行 `python3 scripts/check-course-structure.py` 和 `python3 docs/course-v2/course_map.py check`，回读最终 ID、版本、路径、SHA、证据和 STATUS，并再次检查幂等结果。任一失败即停止交付，按正常增量修正；不得把部分写入称为发布成功。
 
 ### 幂等与冲突
 
@@ -94,4 +94,4 @@ L01 v1.0、其 `sourceSha`、首发记录和两个历史归档保持不动；本
 
 [Issue #30 验证记录](../architecture/reviews/2026-12-07-issue-30-learning-pipeline.md)以正式 L01 回验完整输入/输出，以选择器返回的下一单元 L02 演示 dry-run 和授权阻断。样例不是新课件，不构成 L02 制作或发布授权。
 
-本工作流只定义生成、审查、发布和失败停止契约；不批量生成课程，不实现 Runtime，不实现独立质量门禁，不恢复自动化。后续自动化即使获准，也只能处理证据与内容版本均已批准且明确授权发布的单元，追上证据即暂停。
+本工作流只定义生成、审查、发布和失败停止契约；不批量生成课程，不实现 Runtime，不恢复自动化。独立质量门禁的实现与验证见 [Issue #31 记录](../architecture/reviews/2026-12-07-issue-31-course-quality-gate.md)。后续自动化即使获准，也只能处理证据与内容版本均已批准且明确授权发布的单元，追上证据即暂停。

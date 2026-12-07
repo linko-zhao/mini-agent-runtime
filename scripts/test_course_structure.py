@@ -1,0 +1,187 @@
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+COURSE = ROOT / "docs/course-v2"
+CHECKER = ROOT / "scripts/check-course-structure.py"
+
+
+class CourseStructureCliTest(unittest.TestCase):
+    def run_checker(self, course=COURSE):
+        return subprocess.run(
+            ["python3", str(CHECKER), str(course)],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+        )
+
+    def assert_rejected(self, course, message):
+        result = self.run_checker(course)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(message, result.stderr)
+
+    def edit_lesson(self, course, old, new):
+        path = course / "l01/index.html"
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1))
+
+    def test_published_l01_and_short_signature_pass(self):
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("l01/index.html", result.stdout)
+
+        with tempfile.TemporaryDirectory() as directory:
+            course = Path(directory) / "course"
+            shutil.copytree(COURSE, course)
+            self.edit_lesson(
+                course,
+                '<h3>Driver.Run 如何推进一次请求</h3>',
+                '<h3>Driver.Run 如何推进一次请求</h3>\n'
+                '<pre data-code-kind="signature" aria-label="Run 短签名">'
+                '<code>Run(ctx, input) (Result, error)</code></pre>',
+            )
+            result = self.run_checker(course)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_open_detached_and_unclassified_implementation(self):
+        cases = [
+            (
+                "open",
+                '<details class="source-evidence">',
+                '<details class="source-evidence" open>',
+                "defaults open",
+            ),
+            (
+                "detached",
+                '<details class="source-evidence">',
+                '<details class="source-evidence" data-test-detached>',
+                "follow its explanation locally",
+            ),
+            (
+                "unclassified",
+                '<h3>Driver.Run 如何推进一次请求</h3>',
+                '<h3>Driver.Run 如何推进一次请求</h3><pre><code>implementation()</code></pre>',
+                "no recognized purpose",
+            ),
+        ]
+        for name, old, new, message in cases:
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                course = Path(directory) / "course"
+                shutil.copytree(COURSE, course)
+                if name == "detached":
+                    path = course / "l01/index.html"
+                    text = path.read_text()
+                    marker = '<details class="source-evidence">'
+                    start = text.index(marker)
+                    end = text.index("</details>", start) + len("</details>")
+                    block = text[start:end]
+                    text = text[:start] + text[end:]
+                    insertion = text.index('<h2 id="practice-heading">隔离实践</h2>')
+                    insertion = text.index("</h2>", insertion) + len("</h2>")
+                    text = text[:insertion] + block + text[insertion:]
+                    path.write_text(text)
+                else:
+                    self.edit_lesson(course, old, new)
+                self.assert_rejected(course, message)
+
+    def test_rejects_visible_pseudocode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            course = Path(directory) / "course"
+            shutil.copytree(COURSE, course)
+            path = course / "l01/index.html"
+            text = path.read_text()
+            start = text.index('<pre tabindex="0" aria-label="教学伪代码">')
+            end = text.index("</pre>", start) + len("</pre>")
+            block = text[start:end]
+            text = text[:start] + text[end:]
+            insertion = text.index('<h3>Driver.Run 如何推进一次请求</h3>')
+            path.write_text(text[:insertion] + block + text[insertion:])
+            self.assert_rejected(course, "inside a source details element")
+
+    def test_rejects_unverifiable_source_evidence(self):
+        sha = "78be98ad43752c007767bf1e66d4d8bd3e09ab59"
+        cases = [
+            (
+                "metadata",
+                'data-start="22"',
+                'data-start=""',
+                "path and line metadata",
+            ),
+            (
+                "altered excerpt",
+                "func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {",
+                "func altered(ctx context.Context, args []string, stdout, stderr io.Writer) int {",
+                "does not match fixed source",
+            ),
+            (
+                "floating sha",
+                f"/blob/{sha}/cmd/runtime/main.go",
+                "/blob/main/cmd/runtime/main.go",
+                "fixed source link",
+            ),
+            (
+                "path mismatch",
+                f"/blob/{sha}/cmd/runtime/main.go",
+                f"/blob/{sha}/internal/runtime/driver.go",
+                "fixed source link",
+            ),
+        ]
+        for name, old, new, message in cases:
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                course = Path(directory) / "course"
+                shutil.copytree(COURSE, course)
+                self.edit_lesson(course, old, new)
+                self.assert_rejected(course, message)
+
+    def test_rejects_missing_or_remote_page_resources(self):
+        cases = [
+            (
+                "missing",
+                'href="r0-source-excerpts.txt"',
+                'href="missing.txt"',
+                "missing local resource",
+            ),
+            (
+                "remote script",
+                '<script defer src="lesson.js"></script>',
+                '<script defer src="https://example.com/lesson.js"></script>',
+                "page resources must be local",
+            ),
+        ]
+        for name, old, new, message in cases:
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                course = Path(directory) / "course"
+                shutil.copytree(COURSE, course)
+                self.edit_lesson(course, old, new)
+                self.assert_rejected(course, message)
+
+    def test_rejects_manifest_and_navigation_drift(self):
+        cases = ["navigation", "unlisted lesson", "duplicate navigation"]
+        for name in cases:
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                course = Path(directory) / "course"
+                shutil.copytree(COURSE, course)
+                index = course / "index.html"
+                text = index.read_text()
+                link = '<a href="l01/index.html">'
+                if name == "navigation":
+                    index.write_text(text.replace(link, '<a href="#l01">', 1))
+                    message = "entrance and lesson directories differ"
+                elif name == "duplicate navigation":
+                    index.write_text(text.replace(link, link + link, 1))
+                    message = "duplicate course paths"
+                else:
+                    target = course / "l02"
+                    target.mkdir()
+                    shutil.copy2(course / "l01/index.html", target / "index.html")
+                    message = "entrance and lesson directories differ"
+                self.assert_rejected(course, message)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -29,6 +29,11 @@ jobs:
           go env GOOS GOARCH CC GOTOOLCHAIN
           gcc --version
           test "$(go list -m all)" = github.com/linko-zhao/mini-agent-runtime
+      - name: Course quality structure
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/check-course-structure.py
+          python3 docs/course-v2/course_map.py check
       - name: Format
         run: test -z "$(gofmt -l cmd internal integration)"
       - name: Test

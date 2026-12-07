@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""Check course inventory, local resources, and implementation-evidence placement."""
+
+import argparse
+import json
+import re
+import subprocess
+from dataclasses import dataclass, field
+from functools import lru_cache
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+
+LESSON = re.compile(r"l[0-9]{2,}/index\.html")
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+        "meta", "param", "source", "track", "wbr"}
+
+
+@dataclass(eq=False)
+class Element:
+    tag: str
+    attrs: dict = field(default_factory=dict)
+    line: int = 0
+    parent: "Element | None" = None
+    children: list = field(default_factory=list)
+    text: str = ""
+
+    def has_class(self, name):
+        return name in (self.attrs.get("class") or "").split()
+
+    def ancestors(self):
+        node = self.parent
+        while node is not None:
+            yield node
+            node = node.parent
+
+    def descendants(self):
+        for child in self.children:
+            yield child
+            yield from child.descendants()
+
+    def content(self):
+        return self.text + "".join(child.content() for child in self.children)
+
+
+class Page(HTMLParser):
+    def __init__(self, path):
+        super().__init__()
+        self.current = Element("document")
+        self.elements = []
+        self.feed(path.read_text(encoding="utf-8"))
+
+    def handle_starttag(self, tag, attrs):
+        node = Element(tag, dict(attrs), self.getpos()[0], self.current)
+        self.current.children.append(node)
+        self.elements.append(node)
+        if tag not in VOID:
+            self.current = node
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        node = self.current
+        while node.parent is not None:
+            if node.tag == tag:
+                self.current = node.parent
+                return
+            node = node.parent
+
+    def handle_data(self, data):
+        self.current.text += data
+
+
+def is_source_details(node):
+    return node.tag == "details" and (
+        node.has_class("source-evidence") or node.has_class("source-block")
+    )
+
+
+def has_local_explanation(details):
+    siblings = details.parent.children
+    position = siblings.index(details)
+    earlier = siblings[:position]
+    previous = next((node for node in reversed(earlier) if not is_source_details(node)), None)
+    topical_heading = next((node for node in reversed(earlier) if node.tag in {"h2", "h3", "h4"}), None)
+    return (
+        previous is not None
+        and previous.tag in {"p", "figure", "ol", "ul"}
+        and "hidden" not in previous.attrs
+        and not previous.has_class("caption")
+        and bool(previous.content().strip())
+        and (
+            (topical_heading is not None and topical_heading.tag in {"h3", "h4"})
+            or details.parent.has_class("source-context")
+        )
+    )
+
+
+def check_resources(page, path):
+    errors = []
+    for node in page.elements:
+        for attribute in ("href", "src"):
+            reference = node.attrs.get(attribute)
+            if not reference:
+                continue
+            parts = urlsplit(reference)
+            if not parts.path or parts.scheme == "data":
+                continue
+            if parts.scheme or parts.netloc:
+                if node.tag in {"script", "link", "img", "source"}:
+                    errors.append(f"{path}:{node.line}: page resources must be local: {reference}")
+                continue
+            resource = path.parent / unquote(parts.path)
+            if not resource.is_file():
+                errors.append(f"{path}:{node.line}: missing local resource: {reference}")
+    return errors
+
+
+@lru_cache(maxsize=None)
+def fixed_source_lines(repo_root, sha, path, start, end):
+    result = subprocess.run(
+        ["git", "show", f"{sha}:{path}"], cwd=repo_root, text=True, capture_output=True
+    )
+    if result.returncode:
+        raise ValueError(result.stderr.strip())
+    lines = result.stdout.splitlines()
+    start, end = int(start), int(end)
+    if start < 1 or end < start:
+        raise ValueError("invalid source line range")
+    return lines[start - 1:end]
+
+
+def excerpt_matches(excerpt, source_lines):
+    lines = excerpt.splitlines()
+    if not any(line.strip() == "…" for line in lines):
+        return lines == source_lines
+    segments = [[]]
+    for line in lines:
+        if line.strip() == "…":
+            segments.append([])
+        else:
+            segments[-1].append(line)
+    position = 0
+    for segment in segments:
+        for start in range(position, len(source_lines) - len(segment) + 1):
+            if source_lines[start:start + len(segment)] == segment:
+                position = start + len(segment)
+                break
+        else:
+            return False
+    return True
+
+
+def check_lesson(path, source_sha, is_l01_reference, repo_root):
+    errors = []
+    source_groups = set()
+    page = Page(path)
+    errors.extend(check_resources(page, path))
+    for block in (node for node in page.elements if node.tag == "pre"):
+        ancestors = list(block.ancestors())
+        label = block.attrs.get("aria-label") or ""
+        kind = block.attrs.get("data-code-kind")
+        source = next((node for node in ancestors if "data-path" in node.attrs), None)
+        if source is not None:
+            kind = "source"
+        elif is_l01_reference and kind is None:
+            # Published L01 predates explicit purpose attributes.
+            if block.attrs.get("aria-labelledby") == "payload-title":
+                kind = "run-data"
+            elif label == "教学伪代码":
+                kind = "pseudocode"
+            elif label in {"基线和验证命令", "修改 fixture 后的验证命令", "预算验证命令"}:
+                kind = "command"
+
+        def report(message):
+            errors.append(f"{path}:{block.line}: {message}")
+
+        if kind in {"command", "run-data", "signature"}:
+            continue
+        if kind not in {"source", "pseudocode"}:
+            report("preformatted block has no recognized purpose")
+            continue
+        metadata_complete = source is not None and all(
+            source.attrs.get(key) for key in ("data-path", "data-start", "data-end")
+        )
+        if kind == "source" and not metadata_complete:
+            report("source excerpt needs path and line metadata")
+        if kind == "source" and metadata_complete:
+            source_path = source.attrs["data-path"]
+            start, end = source.attrs["data-start"], source.attrs["data-end"]
+            pattern = re.compile(
+                r"https://github\.com/linko-zhao/mini-agent-runtime/blob/"
+                r"([0-9a-f]{40})/" + re.escape(source_path) +
+                r"#L" + re.escape(start) + r"-L" + re.escape(end)
+            )
+            links = [
+                node.attrs.get("href", "") for node in source.descendants()
+                if node.tag == "a"
+            ]
+            matching = next((match for link in links if (match := pattern.fullmatch(link))), None)
+            if matching is None or (source_sha is not None and matching.group(1) != source_sha):
+                report("source excerpt needs a fixed source link matching its metadata and manifest sourceSha")
+            else:
+                sha = source_sha or matching.group(1)
+                try:
+                    lines = fixed_source_lines(repo_root, sha, source_path, start, end)
+                except ValueError as error:
+                    report(f"fixed source is unavailable: {error}")
+                else:
+                    if not excerpt_matches(block.content(), lines):
+                        report("source excerpt does not match fixed source")
+        if kind == "pseudocode" and not label:
+            report("pseudocode needs an accessible label")
+        group = next((node for node in ancestors if is_source_details(node)), None)
+        if group is None:
+            report("implementation evidence must be inside a source details element")
+            continue
+        source_groups.add(group)
+        if any("open" in node.attrs for node in ancestors if node.tag == "details"):
+            report("implementation evidence defaults open")
+        if not has_local_explanation(group):
+            report("implementation evidence must follow its explanation locally")
+    if not source_groups:
+        errors.append(f"{path}: no local implementation evidence found")
+    return errors
+
+
+def check(root, repo_root):
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    entries = manifest["units"]
+    records = {entry["path"]: entry.get("sourceSha") for entry in entries}
+    actual = {path.relative_to(root).as_posix() for path in root.glob("l*/index.html")
+              if LESSON.fullmatch(path.relative_to(root).as_posix())}
+    index_path = root / "index.html"
+    index = Page(index_path)
+    errors = check_resources(index, index_path)
+    listed = []
+    for link in (node for node in index.elements if node.tag == "a" and node.attrs.get("href")):
+        parts = urlsplit(link.attrs["href"])
+        path = parts.path.removeprefix("./")
+        if not parts.scheme and not parts.netloc and LESSON.fullmatch(path):
+            listed.append(path)
+    if len(records) != len(entries) or len(listed) != len(set(listed)):
+        errors.append("duplicate course paths in manifest or entrance")
+    if set(records) != actual:
+        errors.append(f"manifest and lesson directories differ: {sorted(set(records) ^ actual)}")
+    if set(listed) != actual:
+        errors.append(f"entrance and lesson directories differ: {sorted(set(listed) ^ actual)}")
+    if not actual:
+        errors.append("no lessons found")
+    for path in sorted(actual):
+        errors.extend(check_lesson(root / path, records.get(path), path == "l01/index.html", repo_root))
+    return actual, errors
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("course_root", nargs="?", type=Path, default=Path("docs/course-v2"))
+    args = parser.parse_args(argv)
+    try:
+        lessons, problems = check(args.course_root, Path(__file__).resolve().parents[1])
+    except (OSError, KeyError, ValueError) as error:
+        parser.exit(1, f"error: {error}\n")
+    if problems:
+        parser.exit(1, "\n".join(problems) + "\n")
+    print("Course structure passed: " + ", ".join(sorted(lessons)))
+
+
+if __name__ == "__main__":
+    main()
