@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "id": "<stage>-<one-verifiable-problem>",
+  "kind": "implementation",
+  "problem": "<一个可观察的工程问题>",
+  "baseSha": "<开工 main 的 40 位完整 SHA>",
+  "prerequisites": [
+    "<前置验收、详细规格和授权>"
+  ],
+  "spec": {
+    "path": "<已批准 increment/stage spec；未批准则保持 false 并停止>",
+    "approved": false
+  },
+  "adrs": [
+    "<适用 Accepted ADR；无则空数组，未决技术决策不得实施>"
+  ],
+  "authorization": {
+    "issue": "<独立授权 Issue/确认记录>",
+    "implementation": false,
+    "writePaths": []
+  },
+  "scope": {
+    "summary": "<单次最小范围>",
+    "paths": [
+      "<本次实际仓库相对路径，必须位于 writePaths 内>"
+    ]
+  },
+  "nonGoals": [
+    "<明确排除的其他能力、发布、标签和自动化>"
+  ],
+  "invariants": [
+    "<适用不变量及可观察断言>"
+  ],
+  "testMatrix": [
+    {
+      "id": "regular",
+      "category": "regular",
+      "command": "go test -count=1 ./...",
+      "purpose": "<普通行为回归>"
+    },
+    {
+      "id": "race",
+      "category": "race",
+      "command": "CGO_ENABLED=1 go test -race -count=1 ./...",
+      "purpose": "<race 与所有权回归>"
+    },
+    {
+      "id": "vet",
+      "category": "vet",
+      "command": "go vet ./...",
+      "purpose": "Go 静态诊断"
+    },
+    {
+      "id": "build",
+      "category": "build",
+      "command": "go build ./cmd/runtime",
+      "purpose": "真实产物构建"
+    },
+    {
+      "id": "architecture",
+      "category": "architecture",
+      "command": "<批准的架构回归命令>",
+      "purpose": "唯一 Driver/Generate、依赖方向和单 canonical Runtime"
+    },
+    {
+      "id": "scenario",
+      "category": "scenario",
+      "command": "<批准的正常/失败场景命令>",
+      "purpose": "<场景 ID、调用次数、消息组、效果与退出码>"
+    }
+  ],
+  "results": [],
+  "unverified": [
+    "<未运行平台、故障和后续能力；无则空数组>"
+  ],
+  "handoff": {
+    "commitSha": null,
+    "artifacts": []
+  }
+}

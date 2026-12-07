@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "R1a-batch-precheck-candidate",
+  "kind": "implementation",
+  "problem": "候选问题：多个工具提案需要整批预检，非法或拒绝项必须在任何工具 I/O 前停止。",
+  "baseSha": "aecb602fa768b43aefa56b147d738ab00be69ec7",
+  "prerequisites": [
+    "R0 Gate A 已验收",
+    "R1a 独立增量规格、必要 ADR 与实现授权尚未取得"
+  ],
+  "spec": {
+    "path": "Issue #23：仅 R1a 规划，无批准的增量规格",
+    "approved": false
+  },
+  "adrs": [],
+  "authorization": {
+    "issue": "#23（Epic 跟踪，不是实施许可）",
+    "implementation": false,
+    "writePaths": []
+  },
+  "scope": {
+    "summary": "候选范围仅为多工具整批预检；当前不得修改任何 Runtime 文件。",
+    "paths": [
+      "internal/tool",
+      "internal/runtime/driver.go",
+      "integration"
+    ]
+  },
+  "nonGoals": [
+    "实际实现 R1a 或其他 R1–R7 能力",
+    "Provider、MCP、显式 RunState、课程发布、标签和自动化"
+  ],
+  "invariants": [
+    "复用唯一 Driver 与唯一 Generate 路径",
+    "完整消息组与 Driver 数据所有权不变",
+    "可见性、授权与执行分离，整批权限检查先于任何效果",
+    "未知结果保守停止，不伪造成功、失败或未执行"
+  ],
+  "testMatrix": [
+    {
+      "id": "regular",
+      "category": "regular",
+      "command": "go test -count=1 ./...",
+      "purpose": "候选普通回归；未执行"
+    },
+    {
+      "id": "race",
+      "category": "race",
+      "command": "CGO_ENABLED=1 go test -race -count=1 ./...",
+      "purpose": "候选 race 回归；未执行"
+    },
+    {
+      "id": "vet",
+      "category": "vet",
+      "command": "go vet ./...",
+      "purpose": "候选静态诊断；未执行"
+    },
+    {
+      "id": "build",
+      "category": "build",
+      "command": "go build ./cmd/runtime",
+      "purpose": "候选构建；未执行"
+    },
+    {
+      "id": "architecture",
+      "category": "architecture",
+      "command": "go test -count=1 ./integration -run '^TestR0ProductionArchitecture$'",
+      "purpose": "候选唯一入口回归；未执行"
+    },
+    {
+      "id": "scenario",
+      "category": "scenario",
+      "command": "go test -count=1 ./integration -run '<approved-R1-scenario>'",
+      "purpose": "候选整批非法/拒绝零 I/O 与未知停止；无批准场景，未执行"
+    }
+  ],
+  "results": [],
+  "unverified": [
+    "全部 R1 行为、故障注入和真实工具 I/O 均未验证",
+    "Registry、授权、错误分类和重试资格尚未经 ADR/增量规格冻结"
+  ],
+  "handoff": {
+    "commitSha": null,
+    "artifacts": []
+  }
+}

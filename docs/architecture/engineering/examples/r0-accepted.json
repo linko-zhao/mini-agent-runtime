@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "id": "R0-minimal-agent",
+  "kind": "implementation",
+  "problem": "模型无法自行读取本地安全规范，需要唯一 Driver 执行固定只读工具并回填完整消息组。",
+  "baseSha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+  "prerequisites": [
+    "R0-T0 设计确认与工程启动授权",
+    "ADR-001–004"
+  ],
+  "spec": {
+    "path": "docs/architecture/stages/R0.md",
+    "approved": true
+  },
+  "adrs": [
+    "docs/architecture/adr/001-single-driver.md",
+    "docs/architecture/adr/002-neutral-model-protocol.md",
+    "docs/architecture/adr/003-go-toolchain.md",
+    "docs/architecture/adr/004-stage-baselines.md"
+  ],
+  "authorization": {
+    "issue": "R0-T0",
+    "implementation": true,
+    "writePaths": [
+      "go.mod",
+      "cmd",
+      "internal",
+      "integration",
+      ".github/workflows/r0.yml",
+      "docs/architecture/stages",
+      "STATUS.md"
+    ]
+  },
+  "scope": {
+    "summary": "一次同步 Run、一个固定只读工具、有限串行模型/工具调用及真实 CLI。",
+    "paths": [
+      "go.mod",
+      "cmd/runtime",
+      "internal/model",
+      "internal/document",
+      "internal/runtime",
+      "integration",
+      ".github/workflows/r0.yml",
+      "docs/architecture/stages/R0.md",
+      "docs/architecture/stages/R0-Acceptance.md",
+      "STATUS.md"
+    ]
+  },
+  "nonGoals": [
+    "Registry、MCP、真实 Provider 和通用工具框架",
+    "显式 RunState、Store、Recovery、Scheduler 和 R1–R7 能力",
+    "阶段标签、课程发布、个人工作区和自动化"
+  ],
+  "invariants": [
+    "唯一 Driver 与唯一生产 Model.Generate 调用点",
+    "只有完整有序的 assistant proposal/tool result 消息组进入下一轮",
+    "Driver 私有拥有运行历史，输入输出复制隔离",
+    "完整协议与额度预检先于工具效果",
+    "取消、未知结束和错误保守停止，不虚构未执行事实"
+  ],
+  "testMatrix": [
+    {
+      "id": "regular",
+      "category": "regular",
+      "command": "go test -count=1 ./...",
+      "purpose": "普通协议、集成与 CLI 回归"
+    },
+    {
+      "id": "race",
+      "category": "race",
+      "command": "CGO_ENABLED=1 go test -race -count=1 ./...",
+      "purpose": "并发 Run 与消息所有权"
+    },
+    {
+      "id": "vet",
+      "category": "vet",
+      "command": "go vet ./...",
+      "purpose": "Go 静态诊断"
+    },
+    {
+      "id": "build",
+      "category": "build",
+      "command": "CGO_ENABLED=0 go build -o \"$out/runtime\" ./cmd/runtime",
+      "purpose": "真实 CLI 构建"
+    },
+    {
+      "id": "architecture",
+      "category": "architecture",
+      "command": "go test -count=1 ./...",
+      "purpose": "integration 架构测试约束唯一 Generate 与依赖方向"
+    },
+    {
+      "id": "scenario",
+      "category": "scenario",
+      "command": "go test -count=1 ./...",
+      "purpose": "R0-X01A/B、X02–X07 正常、失败、预算、取消和 CLI 场景"
+    }
+  ],
+  "results": [
+    {
+      "id": "regular",
+      "exitCode": 0,
+      "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+      "evidence": "R0-Acceptance：协议单测和集成套件通过"
+    },
+    {
+      "id": "race",
+      "exitCode": 0,
+      "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+      "evidence": "R0-Acceptance：race 套件通过"
+    },
+    {
+      "id": "vet",
+      "exitCode": 0,
+      "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+      "evidence": "R0-Acceptance：无诊断"
+    },
+    {
+      "id": "build",
+      "exitCode": 0,
+      "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+      "evidence": "R0-Acceptance：CLI 构建通过"
+    },
+    {
+      "id": "architecture",
+      "exitCode": 0,
+      "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+      "evidence": "R0-Acceptance：AST/import 审查只有一个 Driver Generate 调用点"
+    },
+    {
+      "id": "scenario",
+      "exitCode": 0,
+      "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+      "evidence": "R0-Acceptance：R0-X01A/B、X02–X07 行为证据"
+    }
+  ],
+  "unverified": [
+    "macOS 与 Windows 未在该 Gate A 记录中运行验证",
+    "真实 Provider、MCP、持久化和显式状态不属于 R0 证据"
+  ],
+  "handoff": {
+    "commitSha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+    "artifacts": [
+      "docs/architecture/stages/R0-Acceptance.md"
+    ]
+  }
+}
