@@ -131,6 +131,8 @@ def fixed_source_lines(repo_root, sha, path, start, end):
     start, end = int(start), int(end)
     if start < 1 or end < start:
         raise ValueError("invalid source line range")
+    if end > len(lines):
+        raise ValueError("source line range exceeds fixed file")
     return lines[start - 1:end]
 
 

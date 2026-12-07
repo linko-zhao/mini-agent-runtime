@@ -138,6 +138,17 @@ class CourseStructureCliTest(unittest.TestCase):
                 self.edit_lesson(course, old, new)
                 self.assert_rejected(course, message)
 
+    def test_rejects_source_range_beyond_eof(self):
+        with tempfile.TemporaryDirectory() as directory:
+            course = Path(directory) / "course"
+            shutil.copytree(COURSE, course)
+            path = course / "l01/index.html"
+            text = path.read_text()
+            text = text.replace('data-end="24"', 'data-end="999"', 1)
+            text = text.replace("document.go#L16-L24", "document.go#L16-L999", 1)
+            path.write_text(text)
+            self.assert_rejected(course, "source line range exceeds fixed file")
+
     def test_rejects_missing_or_remote_page_resources(self):
         cases = [
             (

@@ -21,7 +21,7 @@
 | --- | --- |
 | 实现前 `python3 -m unittest discover -s scripts -p 'test_*.py' -v` | 按预期失败：6 个测试、当时 13 个断言场景均因 CLI 不存在而失败 |
 | 固定源码篡改测试加入后，单跑 `-k unverifiable` | 按预期红：摘录函数被改名而固定链接不变时退出 0；实现 Git 原文比对后同一测试退出 0 |
-| 最终 `python3 -m unittest discover -s scripts -p 'test_*.py' -v` | 退出 0，6 个测试通过；含 L01／短签名正例与 13 个反例子场景：默认展开、远离讲解、未分类实现、可见伪代码、缺行号、浮动／错误源码链接、篡改摘录、缺失／远程资源、导航／目录／重复链接 |
+| 最终 `python3 -m unittest discover -s scripts -p 'test_*.py' -v` | 退出 0，7 个测试通过；含 L01／短签名正例与 14 个反例子场景：默认展开、远离讲解、未分类实现、可见伪代码、缺行号、浮动／错误源码链接、篡改摘录、超出 EOF、缺失／远程资源、导航／目录／重复链接 |
 | `python3 scripts/check-course-structure.py` | 退出 0：`Course structure passed: l01/index.html`；七份 HTML 摘录与固定 SHA 原文一致 |
 | `python3 docs/course-v2/course_map.py check` | 退出 0：`status=ok`、15 个知识主题、仅 L01 Published、R0 SHA 可解析，下一单元 L02 为 `ready`；未据此发布 |
 | `GOPROXY=off go test -count=1 ./...` | 退出 0，全部 Go 包通过；可用工具链为 Go 1.27.0 |
@@ -65,7 +65,76 @@
 | 可访问性 | axe-core 4.14.1 在 Chromium 和 WebKit 的桌面／390px JS-enabled 页面均为 0 violations、49 passes、2 incomplete；表单控件均有可见标签。禁用页面 JS 后 axe 注入超时，因此不声称无 JS 状态通过 axe |
 | 首页／manifest | 无 JS 首页仅一个 L01 链接；新结构 CLI 检查 manifest、实际目录与入口一致 |
 
+### 可复跑浏览器调用
+
+以下是本轮实际使用的终端命令和 omp Eval 浏览器接口；`chrome2` 为 Chromium tab，`tab` 为 WebKit tab。选择器、四条输入及期望结果即上表和 L01 页面中的 A–D，不以静态 DOM 改写代替页面操作。
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory docs/course-v2
+/home/linko/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell \
+  --headless --no-sandbox --disable-gpu --remote-debugging-port=9223 \
+  --user-data-dir=/tmp/course-quality-chromium-9223 about:blank
+```
+
+```js
+const chrome2 = await browser.open({
+  name: "course-chromium-cdp", url: "http://127.0.0.1:8765/l01/",
+  app: "http://127.0.0.1:9223",
+  viewport: { width: 1440, height: 1100 }, persist: true,
+});
+const tab = await browser.open({
+  name: "course-quality", url: "http://127.0.0.1:8765/l01/",
+  app: "webkit", viewport: { width: 1440, height: 1100 }, persist: true,
+});
+
+// 390px 与 Chromium 网络离线；对 a/b/c/d 重复 select、start、finish、reset。
+await chrome2.emulate({ viewport: { width: 390, height: 844 }, offline: true });
+await chrome2.clearRequests();
+await chrome2.select("#scenario", "a");
+await chrome2.select("#guess-model", "2");
+await chrome2.select("#guess-tool", "1");
+await chrome2.select("#guess-history", "4");
+await chrome2.select("#guess-end", "final");
+await chrome2.click("#start");
+await chrome2.click("#finish");
+await chrome2.click("#reset");
+await chrome2.requests({ limit: 100 });
+await chrome2.a11y(); // axe-core 4.14.1；桌面与 390px 分别调用。
+
+// 真正禁用页面 JavaScript 后重新加载，再以键盘操作原生 details。
+await chrome2.emulate({ offline: false });
+await chrome2.run(async ({ page }) => { await page.setJavaScriptEnabled(false); });
+await chrome2.reload();
+await chrome2.focus("#trace-a summary");
+await chrome2.press("Enter");
+await chrome2.focus("details.source-evidence summary");
+await chrome2.press("Enter");
+await chrome2.click('footer a[href="../index.html"]');
+await chrome2.back();
+
+// WebKit 键盘、复制、附件及逐字断言。
+await tab.focus("details.source-evidence summary");
+await tab.press("Enter");
+await tab.click('[data-copy="cli-code"]');
+await tab.clipboardRead();
+await tab.click("#engineering-materials summary");
+const download = await tab.run(async ({ tab }) => {
+  const pending = tab.waitForDownload();
+  await tab.click("a[download]");
+  return await pending;
+});
+```
+
+下载完成后用 `Bun.file(download.path).text()` 与 `Bun.file("docs/course-v2/l01/r0-source-excerpts.txt").text()` 比较；复制用 DOM `textContent` 与 `clipboardRead().text` 比较。无 JS 的 axe 超时发生在上述导航和键盘断言全部完成之后，已单列为限制。
+
 真实 Go 对照命令 `GOPROXY=off go test -count=1 -v ./integration -run 'TestR0X(01A|01B|02|03)'` 退出 0。浏览器 A／B／C／D 的 ID、计数、历史、final／protocol／budget 与这些测试及固定验收记录一致。模拟的固定参数和中间快照仍只是教学回放，未扩展为取消、字节限制或真实 Provider 证据。
+
+## 双轴审查与修正
+
+固定点为开工 SHA `ee864792591bacd5ba3fc03b3556ba940a7ead2d`，实现提交为 `9d65b3095c40548614e024b5450ef466aec49885`，比较命令为 `git diff ee864792591bacd5ba3fc03b3556ba940a7ead2d...9d65b3095c40548614e024b5450ef466aec49885`。
+
+- **Standards：0 个硬性违例。** 唯一 judgement call 是测试重复 `TemporaryDirectory/copytree`  fixture 设置；它保持各 CLI 反例直观隔离，未为此新增抽象，不影响通过。
+- **Spec：2 个 P2，均已修正。** 一是 `fixed_source_lines` 未拒绝 `end > len(lines)`，可能把超 EOF 范围静默截断；新增 `test_rejects_source_range_beyond_eof`，先复现退出 0，再增加边界检查后通过。二是记录缺少可复跑浏览器调用；已补实际 CDP、WebKit、离线、无 JS、复制、下载和 axe 接口。未发现 scope creep。
 
 ## Gap、未验证项与后续依赖
 
