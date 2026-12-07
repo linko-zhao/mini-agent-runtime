@@ -3,7 +3,7 @@
   "id": "R0-minimal-agent",
   "kind": "implementation",
   "problem": "模型无法自行读取本地安全规范，需要唯一 Driver 执行固定只读工具并回填完整消息组。",
-  "baseSha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+  "baseSha": "b9e879d1bfd5b1c9a91aa9d0d9f37cd6dca1e78d",
   "prerequisites": [
     "R0-T0 设计确认与工程启动授权",
     "ADR-001–004"

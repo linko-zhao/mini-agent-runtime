@@ -54,6 +54,10 @@ python3 docs/architecture/engineering/check_handoff.py check \
 | R0 示例检查命令 | 退出 `0`，`ready` |
 | R1 示例检查命令 | 退出 `1`，`blocked`，阻断原因符合未批准状态 |
 
+## 双轴审查
+
+固定点为开工 SHA `aecb602fa768b43aefa56b147d738ab00be69ec7`，审查提交为 `5fc979276ec3c1cbeacfce2717cbaf47d39f1dcc`。Standards 轴未发现 AGENTS 规范违例或可操作 smell；Spec 轴未发现缺失、scope creep 或错误实现，两轴均为 0 findings。审查后修正示例的 R0 开工 SHA 为历史记录中的 `b9e879d1bfd5b1c9a91aa9d0d9f37cd6dca1e78d`，并在 STATUS 和本记录固定验证结果提交；R0 验收 SHA 保持不变。
+
 ## Gap、未验证项与后续依赖
 
 - 检查器只验证交接记录内部一致性；授权真实性、原始测试日志和单问题语义仍需人工回读。
@@ -73,4 +77,9 @@ python3 docs/architecture/engineering/check_handoff.py check \
 - `docs/architecture/reviews/2026-12-07-issue-29-engineering-pipeline.md`（本记录）
 - `STATUS.md`（仅新增工作流证据索引，实现状态仍为仅 R0 Accepted）
 
-本 Issue 不代替后续工程、发布或调度授权。
+| 项目 | 完整 SHA |
+| --- | --- |
+| 开工基线 | `aecb602fa768b43aefa56b147d738ab00be69ec7` |
+| 验证结果提交 | `5fc979276ec3c1cbeacfce2717cbaf47d39f1dcc` |
+
+后续审查修正只固定证据、处理审查发现并完成最终验证，不改变 R0/R1 演示结论。本 Issue 不代替后续工程、发布或调度授权。
