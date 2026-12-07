@@ -13,6 +13,7 @@
 | [01 · Historical Architecture Audit](docs/refactoring/01-Current-Architecture-Audit.md) | 旧 Day34 工程历史审计，仅记录过去的事实和风险 |
 | [02 · Runtime Architecture V2 Plan](docs/refactoring/02-Runtime-Architecture-V2-Plan.md) | 新 Runtime 目标、职责、状态、契约、分阶段设计 |
 | [03 · Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) | 新知识地图、学习路径、课件形态、交互实验与验收 |
+| [Daily Learning Pipeline](docs/course-v2/pipeline.md) | 每日教学候选生成、质量审查、发布事务与幂等规则；[生成提示词](docs/course-v2/generation-prompt.md) |
 | [ADR 决策索引](docs/architecture/adr/README.md) | 四项已确认的 R0 设计决定及未来决策点 |
 | [R0 详细规格](docs/architecture/stages/R0.md) | 最小调用链、契约、边界、测试/课程与任务拆解 |
 | [04 · Greenfield Implementation Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) | 每日增量交付、独立授权、工程/教学门禁、自动化与冲突暂停 |

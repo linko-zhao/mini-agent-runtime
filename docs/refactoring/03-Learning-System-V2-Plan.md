@@ -279,6 +279,8 @@ L01 以 R0 的模型与固定只读工具闭环为起点，关联 K0/K1 和 K3 �
 
 ## 10. 课程实施与质量门禁
 
+每日生成、候选审查、发布事务和幂等规则的执行契约见 [Daily Learning Pipeline](../course-v2/pipeline.md)，可复用提示词见[生成提示词](../course-v2/generation-prompt.md)。本节保留知识体系与阶段门禁，不另建第二套发布流程。
+
 按 [Roadmap](04-Refactoring-Roadmap.md) 执行“日增量证据→单元验收/独立发布→阶段 Gate A/B”。已验收日增量可以先制作对应单元，不必等待整个阶段；阶段 Gate A/B 仍综合检查全部能力与课程。L01 的样板、人工首发和 Gate B 是固定历史证据，见 [Gate B 与首发记录](../course-v2/R0-Gate-B.md)，当前发布状态只读 STATUS 与 manifest。
 
 在 `docs/course-v2/` 维护已发布单元、入口、manifest、可复现凭证、必要本地共享资源及验证记录。知识地图/课程路线以本文为源，视觉以根 DESIGN 为源，实际 unit manifest 只管理已批准单元 ID、顺序、阶段/增量、完整 SHA、证据、版本和发布状态，不另建冲突计划。无课件不创建空资源目录。

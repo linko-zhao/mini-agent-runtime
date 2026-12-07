@@ -87,6 +87,8 @@ flowchart TD
 
 ## 4. 教学验收：单元与 Gate B(stage)
 
+逐日生成、候选审查、发布事务与幂等规则按 [Daily Learning Pipeline](../course-v2/pipeline.md) 执行；本节定义阶段门禁与授权边界。
+
 按 [教学规范](../../TEACHING-GUIDE.md#gate-b-教学质量检查) 验收讲义、源码、实验、理解迁移与页面证据。关闭源码折叠区时，工程设计和运行逻辑仍须可独立阅读。
 
 - **单元验收**：以已验收日增量或阶段的完整 SHA 为事实来源，定义先修、场景、实际证据和 tested/simulation/proposed 标签。理论/复盘单元可无代码变更，但必须有明确设计/历史证据与无代码理解验收。

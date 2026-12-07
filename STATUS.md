@@ -22,6 +22,7 @@
 | Go 骨架 #26 | 现有 R0 根 module、唯一 CLI/Driver、最小包和集成边界已复验；Go/CI 无改动，不是新阶段 Gate A | [固定 SHA 的骨架验证与 Gap 记录](https://github.com/linko-zhao/mini-agent-runtime/blob/7453ec381d8e41d8a3b6259d9a70f953da8a2c22/docs/architecture/reviews/2026-12-06-issue-26-framework-skeleton.md)，结果提交 `7453ec381d8e41d8a3b6259d9a70f953da8a2c22` |
 | 知识—工程映射 #28 | Design baseline；关联 K ID、固定源码/待决契约、Scenario 证据与发布状态，不新增实现或发布 | [Learning Plan §4.3](docs/refactoring/03-Learning-System-V2-Plan.md) · [证据索引](docs/course-v2/knowledge-map.json) · [只读检查器](docs/course-v2/course_map.py) |
 | 每日工程工作流 #29 | Design baseline；定义单增量交接、机器可检查授权/证据契约与 R0/R1 示例，不授权 R1 实现 | [固定 SHA 的 Engineering Pipeline](https://github.com/linko-zhao/mini-agent-runtime/blob/5fc979276ec3c1cbeacfce2717cbaf47d39f1dcc/docs/architecture/engineering/pipeline.md) · [验证与示例记录](docs/architecture/reviews/2026-12-07-issue-29-engineering-pipeline.md)，结果提交 `5fc979276ec3c1cbeacfce2717cbaf47d39f1dcc` |
+| 每日教学工作流 #30 | Design baseline；定义候选生成、来源/质量审查、发布事务与 L01/L02 契约样例，不生成或发布新单元 | [Learning Pipeline](docs/course-v2/pipeline.md) · [生成提示词](docs/course-v2/generation-prompt.md) · [验证记录](docs/architecture/reviews/2026-12-07-issue-30-learning-pipeline.md) |
 | 阶段标签 | 当前没有 `runtime-v2-*` 标签；固定 SHA 不因此失效，创建标签须独立授权 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
 
 ## 阶段、详细设计、实现与课程状态
