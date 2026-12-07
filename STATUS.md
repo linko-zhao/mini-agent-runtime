@@ -23,7 +23,8 @@
 | 知识—工程映射 #28 | Design baseline；关联 K ID、固定源码/待决契约、Scenario 证据与发布状态，不新增实现或发布 | [Learning Plan §4.3](docs/refactoring/03-Learning-System-V2-Plan.md) · [证据索引](docs/course-v2/knowledge-map.json) · [只读检查器](docs/course-v2/course_map.py) |
 | 每日工程工作流 #29 | Design baseline；定义单增量交接、机器可检查授权/证据契约与 R0/R1 示例，不授权 R1 实现 | [固定 SHA 的 Engineering Pipeline](https://github.com/linko-zhao/mini-agent-runtime/blob/5fc979276ec3c1cbeacfce2717cbaf47d39f1dcc/docs/architecture/engineering/pipeline.md) · [验证与示例记录](docs/architecture/reviews/2026-12-07-issue-29-engineering-pipeline.md)，结果提交 `5fc979276ec3c1cbeacfce2717cbaf47d39f1dcc` |
 | 每日教学工作流 #30 | Design baseline；定义候选生成、来源/质量审查、发布事务与 L01/L02 契约样例，不生成或发布新单元 | [Learning Pipeline](docs/course-v2/pipeline.md) · [生成提示词](docs/course-v2/generation-prompt.md) · [验证记录](docs/architecture/reviews/2026-12-07-issue-30-learning-pipeline.md)，结果提交 `089abedac49fd87e912fb4d28daf259ab08f7c8b` |
-| 课程质量门禁 #31 | 结构检查、固定源码逐行核对与 CI 已接入；L01 完成本轮浏览器/Go 复验，L02–L06 仅盘点候选，未发布 | [可重复质量门禁](TEACHING-GUIDE.md#可重复质量门禁) · [检查器](scripts/check-course-structure.py) · [验证记录](docs/architecture/reviews/2026-12-07-issue-31-course-quality-gate.md)，实现提交 `9d65b3095c40548614e024b5450ef466aec49885` |
+| 课程质量门禁 #31 | 结构检查、固定源码逐行核对与 CI 已接入；L01 完成该轮浏览器/Go 复验，L02–L06 未发布 | [可重复质量门禁](TEACHING-GUIDE.md#可重复质量门禁) · [检查器](scripts/check-course-structure.py) · [验证记录](docs/architecture/reviews/2026-12-07-issue-31-course-quality-gate.md)，实现提交 `9d65b3095c40548614e024b5450ef466aec49885` |
+| 每日试点 #32 | 仅 L02 v1.0 候选完成真实交接、固定 Go/场景、结构及浏览器复验；未发布，用户阅读验收待完成 | [L02 候选与试点记录](docs/course-v2/l02-candidate/REVIEW.md)；R0 固定 SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 不变 |
 | 阶段标签 | 当前没有 `runtime-v2-*` 标签；固定 SHA 不因此失效，创建标签须独立授权 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
 
 ## 阶段、详细设计、实现与课程状态

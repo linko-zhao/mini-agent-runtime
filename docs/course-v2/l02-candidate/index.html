@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:,">
+  <title>L02 · 一条工具回执属于哪次调用？</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/lesson-controls.js" defer></script>
+  <script src="../assets/scenario-playback.js" defer></script>
+</head>
+<body data-unit="L02">
+  <a class="skip-link" href="#content">跳到正文</a>
+  <div class="layout">
+    <header class="lesson-header" id="top">
+      <p class="unit">L02 · 消息角色与调用关联</p>
+      <h1>一条工具回执属于哪次调用？</h1>
+      <p class="intro">两段内容完全相同的回执，为什么一段能接进第二轮，另一段却会破坏历史？手推一次模型请求，并用角色、关联 ID 和消息组解释差异。</p>
+      <ul class="metadata">
+        <li>R0 · v1.0 候选稿</li>
+        <li>约 30–40 分钟</li>
+      </ul>
+      <p>先修：<a href="../l01/index.html">L01 的两轮文档问答</a>。知识位置：K1 Loop 与消息协议；本课只增加消息关联与完整工具组。</p>
+    </header>
+    <aside class="sidebar">
+      <p class="project">Agent Runtime 课程</p>
+      <details id="toc">
+        <summary>本课目录</summary>
+        <nav aria-label="本课目录">
+          <a href="#mechanism">运行原理</a>
+          <a href="#playback">运行实验</a>
+          <a href="#evidence">附件与验证</a>
+          <a href="#understanding">理解验收</a>
+          <a href="#practice">隔离实践</a>
+        </nav>
+      </details>
+    </aside>
+    <main id="content" tabindex="-1">
+      <section id="mechanism" aria-labelledby="mechanism-heading">
+        <h2 id="mechanism-heading">运行原理与工程设计</h2>
+        <p class="caption">工程设计与摘录对应 R0 Gate A <code>78be98ad43752c007767bf1e66d4d8bd3e09ab59</code>。折叠区保留指定行的原文，其余行省略。</p>
+        <h3 id="roles">模型怎样辨认回执属于哪次调用</h3>
+        <p>第二轮看到的三个位置各有什么意义？用户的 <code>Message.Content</code> 保存问题。<code>assistant</code> 的 <code>Call</code> 介绍一次还未执行的读取，<code>Call.Name</code> 选择能力，<code>Arguments</code> 的 <code>document_id</code> 选择资源。<code>tool</code> 的 <code>Content</code> 才是读到的文本，<code>ToolCallID</code> 指回同一个 <code>Call.ID</code>。两次读取同份文档可以有不同的调用 ID，因此文档 ID 无法区分两次执行。</p>
+        <p>这些类型由 <code>internal/model</code> 定义；<code>runtime</code> 用它们组织历史。模型通过 <code>Generate</code> 接收 <code>Request</code>，其中 <code>Messages</code> 是本轮输入，<code>Tools</code> 描述可提议的能力。模型返回 <code>Response</code>，用 <code>Finish</code> 说明是最终答复还是工具提案，<code>Message</code> 携带内容。Driver 根据角色和结束类型决定该消息的用途。显式关联比单靠消息位置多一项检查，也允许模型区分同一工具的不同调用。</p>
+        <details class="source-block" data-path="internal/model/model.go" data-start="9" data-end="52">
+          <summary>Role、Finish、Call、Message、Request、Response</summary>
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/model.go#L9-L52">internal/model/model.go · Role、Finish、Call、Message、Request、Response · L9–52</a><button type="button" data-copy="excerpt-1" aria-label="复制源码：Role、Finish、Call、Message、Request、Response" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="Role、Finish、Call、Message、Request、Response 源码"><code id="excerpt-1">type Role string
+
+const (
+	User      Role = &quot;user&quot;
+	Assistant Role = &quot;assistant&quot;
+	Tool      Role = &quot;tool&quot;
+)
+
+type Finish string
+
+const (
+	Final    Finish = &quot;final&quot;
+	ToolCall Finish = &quot;tool_call&quot;
+	Length   Finish = &quot;length&quot;
+)
+
+type Call struct {
+	ID        string          `json:&quot;id&quot;`
+	Name      string          `json:&quot;name&quot;`
+	Arguments json.RawMessage `json:&quot;arguments&quot;`
+}
+
+type Message struct {
+	Role       Role   `json:&quot;role&quot;`
+	Content    string `json:&quot;content,omitempty&quot;`
+	Call       *Call  `json:&quot;call,omitempty&quot;`
+	ToolCallID string `json:&quot;tool_call_id,omitempty&quot;`
+}
+
+type ToolDefinition struct {
+	Name        string          `json:&quot;name&quot;`
+	Description string          `json:&quot;description&quot;`
+	Parameters  json.RawMessage `json:&quot;parameters&quot;`
+}
+
+type Request struct {
+	Messages []Message        `json:&quot;messages&quot;`
+	Tools    []ToolDefinition `json:&quot;tools&quot;`
+}
+
+type Response struct {
+	Finish  Finish  `json:&quot;finish&quot;`
+	Message Message `json:&quot;message&quot;`
+}
+</code></pre>
+        </details>
+        <h3 id="ownership">谁给回执写 ID，谁能改历史</h3>
+        <p>Driver 收到模型候选响应后，先校验形态，再复制消息。<code>cloneMessage</code> 会复制 <code>Call</code> 和其中的 JSON 参数字节。每次发请求时，Driver 也从已接纳历史复制一份消息给模型，避免模型改动自己的请求时影响本次 Run 的历史。模型的响应在同步返回后须可供 Driver 校验和复制。</p>
+        <p>一次读取开始时，<code>ToolAttempts</code> 已增加，提案仍留在 Driver 的局部数据里。<code>document.Read</code> 只接收上下文与文档 ID，返回正文或错误。Driver 用提案的 ID 创建回执，检查取消、读取错误、正文大小与编码，并试算下一份请求。两条消息一起写回 <code>Result.History</code> 后，ID 才进入本次 Run 的去重表。若结果超限，已经开始的读取照常计数，历史仍保持上一份完整记录。</p>
+        <p>如果第二轮再次提议 <code>c1</code>，第一次的回执仍在历史中，Driver 会在再次读取前拒绝它。另一个 Run 则从新的去重表开始，可以复用 <code>c1</code>。以 Run 为范围能提供本轮关联，跨 Run 追踪则需要另行定义身份与生命周期。</p>
+        <details class="source-block" data-path="internal/runtime/protocol.go" data-start="85" data-end="103">
+          <summary>cloneMessage、newRequest</summary>
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L85-L103">internal/runtime/protocol.go · cloneMessage、newRequest · L85–103</a><button type="button" data-copy="excerpt-4" aria-label="复制源码：cloneMessage、newRequest" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="cloneMessage、newRequest 源码"><code id="excerpt-4">func cloneMessage(message model.Message) model.Message {
+	if message.Call != nil {
+		call := *message.Call
+		call.Arguments = bytes.Clone(call.Arguments)
+		message.Call = &amp;call
+	}
+	return message
+}
+
+func newRequest(history []model.Message) model.Request {
+	return model.Request{
+		Messages: history,
+		Tools: []model.ToolDefinition{{
+			Name:        document.ToolName,
+			Description: &quot;Read the security policy document.&quot;,
+			Parameters:  json.RawMessage(document.Parameters),
+		}},
+	}
+}
+</code></pre>
+        </details>
+        <details class="source-block" data-path="internal/runtime/driver.go" data-start="104" data-end="140">
+          <summary>Run 中的关联检查与整组接纳</summary>
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L104-L140">internal/runtime/driver.go · Run 中的关联检查与整组接纳 · L104–140</a><button type="button" data-copy="excerpt-2" aria-label="复制源码：Run 中的关联检查与整组接纳" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="Run 中的关联检查与整组接纳 源码"><code id="excerpt-2">		call := message.Call
+		if _, exists := seen[call.ID]; exists {
+			return result, fmt.Errorf(&quot;%w: duplicate call ID %q&quot;, ErrProtocol, call.ID)
+		}
+		id, err := documentID(call.Arguments)
+		if err != nil {
+			return result, err
+		}
+		if result.ToolAttempts &gt;= limits.MaxToolCalls || result.ModelAttempts &gt;= limits.MaxModelCalls {
+			return result, fmt.Errorf(&quot;%w: tool call requires tool budget and a remaining model call&quot;, ErrBudget)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ToolAttempts++
+		content, toolErr := d.read(ctx, id)
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if toolErr != nil {
+			return result, fmt.Errorf(&quot;%w: %w&quot;, ErrToolFailure, toolErr)
+		}
+		if len(content) &gt; limits.MaxToolResultBytes {
+			return result, fmt.Errorf(&quot;%w: tool result exceeds %d bytes&quot;, ErrBudget, limits.MaxToolResultBytes)
+		}
+		if !utf8.ValidString(content) {
+			return result, fmt.Errorf(&quot;%w: tool result contains invalid UTF-8&quot;, ErrProtocol)
+		}
+		history := append(result.History, message, model.Message{Role: model.Tool, ToolCallID: call.ID, Content: content})
+		if err := checkJSONSize(newRequest(history), limits.MaxRequestBytes, &quot;next request&quot;); err != nil {
+			return result, err
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.History = history
+		seen[call.ID] = struct{}{}
+</code></pre>
+        </details>
+        <h3 id="match">用第二轮请求检验关联</h3>
+        <p>正常第二轮的输入顺序是 user → assistant 提案 c1 → tool 回执 c1。<code>Scripted.Generate</code> 收到三条消息时检验后两条的角色、提案是否有 Call、回执 ID 是否相等。条件满足才用回执正文生成 final。手工把回执改成 c2 或删去回执会让该脚本返回历史错误。正常 Driver 从提案自动构造同 ID 回执，实验中的另一条反例模拟的是模型在 assistant 响应中私填回执 ID，Driver 会在发起读取前拒绝。</p>
+        <details class="source-block" data-path="internal/model/scripted.go" data-start="32" data-end="42">
+          <summary>Scripted.Generate 对第二轮消息的检查</summary>
+          <div class="code-actions"><a href="https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L32-L42">internal/model/scripted.go · Scripted.Generate 对第二轮消息的检查 · L32–42</a><button type="button" data-copy="excerpt-3" aria-label="复制源码：Scripted.Generate 对第二轮消息的检查" hidden>复制</button></div>
+          <pre tabindex="0" aria-label="Scripted.Generate 对第二轮消息的检查 源码"><code id="excerpt-3">	case 3:
+		proposal, result := request.Messages[1], request.Messages[2]
+		if proposal.Role == Assistant &amp;&amp; proposal.Call != nil &amp;&amp; result.Role == Tool &amp;&amp;
+			result.ToolCallID == proposal.Call.ID {
+			return Response{Finish: Final, Message: Message{
+				Role: Assistant, Content: &quot;安全规范要求：&quot; + result.Content,
+			}}, nil
+		}
+	}
+	return Response{}, errors.New(&quot;scripted model received unexpected history&quot;)
+}
+</code></pre>
+        </details>
+      </section>
+      <section id="playback" aria-labelledby="playback-heading">
+        <h2 id="playback-heading">运行实验</h2>
+        <p>用户提问「Agent 安全规范要求什么？」。选择一组已测试的条件，预测终止类别和模型／工具尝试数，再逐步检查在途动作与已接纳历史。</p>
+        <p class="caption">浏览器按 Go 测试的固定输入回放，不执行 Go，不连接模型或工具。回退只改变当前教学快照。</p>
+        <div class="lab" id="scenario-lab" hidden>
+          <label for="scenario">测试条件</label>
+          <select id="scenario">
+            <option value="0">脚本模型与固定文档</option>
+<option value="1">模型提案带回执字段</option>
+<option value="2">两次提案使用同一个 ID</option>
+          </select>
+          <p id="scenario-input" role="status"></p>
+          <form id="prediction">
+            <fieldset>
+              <legend>预测结果</legend>
+              <div class="input-grid">
+                <label>终止类别
+                  <select name="end" required>
+                    <option value="">请选择</option>
+                    <option>完成</option><option>协议错误</option><option>预算耗尽</option><option>已取消</option><option>工具失败</option>
+                  </select>
+                </label>
+                <label>Model／Tool 尝试
+                  <select name="attempts" required>
+                    <option value="">请选择</option>
+                    <option value="0/0">0／0</option><option value="1/0">1／0</option><option value="1/1">1／1</option><option value="2/0">2／0</option><option value="2/1">2／1</option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+            <div class="controls"><button class="primary" type="submit">提交预测并回放</button></div>
+          </form>
+          <div id="run" hidden>
+            <div class="state-display" role="status" aria-atomic="true">
+              <p class="scenario-label" id="step-label"></p>
+              <div id="current-step"></div>
+              <p class="feedback" id="feedback" hidden></p>
+            </div>
+            <div class="controls">
+              <button type="button" id="prev-step" aria-disabled="true">上一步</button>
+              <button type="button" id="next-step" class="primary">下一步</button>
+              <button type="button" id="reset-run">重置预测</button>
+            </div>
+          </div>
+        </div>
+        <div class="transcripts" id="transcripts">
+          <h3>静态输入与时序</h3>
+          <details class="trace" data-scenario="R0-X01A" data-test="TestR0X01A_ReadDocument/actual" data-end="完成">
+            <summary>脚本模型与固定文档 · R0-X01A</summary>
+            <p class="trace-input">使用 Scripted。第一轮使用固定文档 ID security-policy，保留默认预算。读取文本为「发布前必须由人工审核；工具建议不是执行授权。」。</p>
+            <ol class="trace-steps">
+              <li data-model="0" data-tool="0"><p class="trace-action">User → Driver。接收问题，建立本次 Run 的历史。</p><p class="trace-history">已接纳历史：user</p><p>Model／Tool 尝试：0／0</p></li>
+<li data-model="1" data-tool="0"><p class="trace-action">Driver → Model，只发 user 和工具定义。Model → Driver，返回 read_document 提案 c1，参数为 {&quot;document_id&quot;:&quot;security-policy&quot;}。</p><p class="trace-history">已接纳历史：user</p><p>Model／Tool 尝试：1／0</p></li>
+<li data-model="1" data-tool="1"><p class="trace-action">Driver → Read，传 security-policy。两项预算允许读取，提案仍在途。</p><p class="trace-history">已接纳历史：user</p><p>Model／Tool 尝试：1／1</p></li>
+<li data-model="1" data-tool="1"><p class="trace-action">Read → Driver，返回「发布前必须由人工审核；工具建议不是执行授权。」。Driver 用提案的 c1 建立 tool 回执，通过下一轮请求检查后一起接纳。</p><p class="trace-history">已接纳历史：user → assistant(c1) → tool(c1)</p><p>Model／Tool 尝试：1／1</p></li>
+<li data-model="2" data-tool="1"><p class="trace-action">Driver → Model，发送包含完整消息组的第二轮请求。Model → Driver，返回「安全规范要求：发布前必须由人工审核；工具建议不是执行授权。」。Driver 接纳 final 并返回。</p><p class="trace-history">已接纳历史：user → assistant(c1) → tool(c1) → assistant(final)</p><p>Model／Tool 尝试：2／1</p></li>
+            </ol>
+            <p class="trace-terminal">终止：完成。第二轮收到关联完整的消息组，脚本把回执正文拼进答案。</p>
+          </details>
+          <details class="trace" data-scenario="R0-X02" data-test="TestR0X02_InvalidProposal/wrong_tool_result_ID" data-end="协议错误">
+            <summary>模型提案带回执字段 · R0-X02</summary>
+            <p class="trace-input">测试替身第一轮返回 read_document 提案 c1，同时把 assistant 消息的 ToolCallID 填为 wrong。</p>
+            <ol class="trace-steps">
+              <li data-model="0" data-tool="0"><p class="trace-action">User → Driver。接收问题，建立本次 Run 的历史。</p><p class="trace-history">已接纳历史：user</p><p>Model／Tool 尝试：0／0</p></li>
+<li data-model="1" data-tool="0"><p class="trace-action">Driver → Model → Driver，收到带 ToolCallID=wrong 的 assistant 消息。响应规范检查失败。</p><p class="trace-history">已接纳历史：user</p><p>Model／Tool 尝试：1／0</p></li>
+            </ol>
+            <p class="trace-terminal">终止：协议错误。ToolCallID 属于 Driver 构造的 tool 回执。这个 fixture 测的是非法模型响应，错配历史是讲义中的独立反例。</p>
+          </details>
+          <details class="trace" data-scenario="R0-X02" data-test="TestR0X02_DuplicateID" data-end="协议错误">
+            <summary>两次提案使用同一个 ID · R0-X02</summary>
+            <p class="trace-input">替身每次都返回合法的 read_document 提案，调用 ID 均为 c1，预算采用默认值。</p>
+            <ol class="trace-steps">
+              <li data-model="0" data-tool="0"><p class="trace-action">User → Driver。接收问题，建立本次 Run 的历史。</p><p class="trace-history">已接纳历史：user</p><p>Model／Tool 尝试：0／0</p></li>
+<li data-model="1" data-tool="0"><p class="trace-action">Driver → Model，只发 user 和工具定义。Model → Driver，返回 read_document 提案 c1，参数为 {&quot;document_id&quot;:&quot;security-policy&quot;}。</p><p class="trace-history">已接纳历史：user</p><p>Model／Tool 尝试：1／0</p></li>
+<li data-model="1" data-tool="1"><p class="trace-action">Driver → Read，传 security-policy。两项预算允许读取，提案仍在途。</p><p class="trace-history">已接纳历史：user</p><p>Model／Tool 尝试：1／1</p></li>
+<li data-model="1" data-tool="1"><p class="trace-action">Read → Driver，返回「发布前必须由人工审核；工具建议不是执行授权。」。Driver 用提案的 c1 建立 tool 回执，通过下一轮请求检查后一起接纳。</p><p class="trace-history">已接纳历史：user → assistant(c1) → tool(c1)</p><p>Model／Tool 尝试：1／1</p></li>
+<li data-model="2" data-tool="1"><p class="trace-action">第二轮 Model → Driver，再次提议 c1。Driver 发现 c1 已在本次运行接纳，停止于读取前。</p><p class="trace-history">已接纳历史：user → assistant(c1) → tool(c1)</p><p>Model／Tool 尝试：2／1</p></li>
+            </ol>
+            <p class="trace-terminal">终止：协议错误。关联 ID 在一次 Run 内唯一。只保留第一次成功接纳的消息组，第二个提案无法启动读取。</p>
+          </details>
+        </div>
+      </section>
+      <section id="evidence" aria-labelledby="evidence-heading">
+        <h2 id="evidence-heading">附件与验证</h2>
+        <details id="engineering-materials">
+          <summary>源码附件、隔离获取方式与验证命令</summary>
+          <p><a href="r0-source-excerpts.txt" download>下载本课原行摘录</a> · <a href="REVIEW.md">本课候选验证记录</a> · <a href="../../architecture/stages/R0-Acceptance.md">R0 Gate A</a></p>
+          <ul>
+            <li>R0-X01A · <code>TestR0X01A_ReadDocument/actual</code></li>
+            <li>R0-X02 · <code>TestR0X02_InvalidProposal/wrong_tool_result_ID</code></li>
+            <li>R0-X02 · <code>TestR0X02_DuplicateID</code></li>
+          </ul>
+          <p>在仓库工作区运行第一行创建隔离工作树，然后在该工作树使用 Go 1.27 工具链执行验证命令。</p>
+          <pre data-code-kind="command" tabindex="0" aria-label="隔离获取与验证命令"><code>git worktree add --detach ../r0-l02-practice 78be98ad43752c007767bf1e66d4d8bd3e09ab59
+cd ../r0-l02-practice
+GOPROXY=off go test -count=1 -v ./integration -run &#x27;TestR0X(01A|02)&#x27;</code></pre>
+        </details>
+      </section>
+      <section id="understanding" aria-labelledby="understanding-heading">
+        <h2 id="understanding-heading">理解验收</h2>
+        <p>关闭源码和实验结果，先口头回答，再对照推导。</p>
+        <ol class="questions">
+          <li>遮住代码，写出第二轮请求的角色顺序、两个关联字段和文档 ID。</li>
+          <li>读取已执行但结果使下一请求超限时，手推历史。</li>
+          <li>下一次 Run 可以再用 c1 吗？把范围扩大到所有 Run 有什么代价？</li>
+          <li>如果改用会连续给出提案的模型，第二轮提出新 ID <code>c2</code>，仍读 <code>security-policy</code>，默认额度下能再次读取吗？下一轮见到什么？</li>
+        </ol>
+        <details>
+          <summary>对照参考答案</summary>
+          <ol>
+            <li>user → assistant(proposal c1) → tool(result c1)。Call.ID 与 ToolCallID 同为 c1，document_id 为 security-policy。</li>
+            <li>Driver 暂存整组并检查下一请求，检查失败后只保留接纳过的历史。该轮的读取次数仍增加。</li>
+            <li>可以，去重集合由每次 Run 创建。全局去重需要共享身份、生命周期和同步，而且会拒绝彼此独立的重复编号。</li>
+            <li>可以。去重检查的是调用 ID。新组通过检查后，下一轮依次见到 user、提案 c1、回执 c1、提案 c2、回执 c2；发起该轮调用时，尝试数为 3／2。</li>
+          </ol>
+        </details>
+      </section>
+      <section id="practice" aria-labelledby="practice-heading">
+        <h2 id="practice-heading">隔离实践</h2>
+        <p>在隔离树里的 TestR0X01A_ReadDocument 中暂时把第二轮期望的 ToolCallID 从 c1 改成 c2。先预测 reads 和 final 可以相同，整段历史的比较会失败。运行本课命令并观察实际和期望；只撤回该练习修改后复跑。</p>
+        <fieldset id="progress" hidden>
+          <legend>个人学习记录</legend>
+          <label><input type="checkbox" id="understood"> 我能独立解释并推演本课机制</label>
+          <label><input type="checkbox" id="practiced"> 我已完成隔离复现（可选）</label>
+          <p class="caption" id="storage-status" role="status">两项独立记录，仅保存在当前浏览器。</p>
+        </fieldset>
+      </section>
+      <footer><a href="../l01/index.html">上一课 · L01</a><a href="../index.html">课程首页</a><span>下一课 L03 尚未发布</span><span>L02 · v1.0 候选稿</span></footer>
+    </main>
+  </div>
+</body>
+</html>

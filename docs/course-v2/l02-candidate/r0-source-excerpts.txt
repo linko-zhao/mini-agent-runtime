@@ -1,0 +1,126 @@
+L02 · 一条工具回执属于哪次调用？
+R0 Gate A SHA: 78be98ad43752c007767bf1e66d4d8bd3e09ab59
+完整行摘录，原样保留。
+
+## internal/model/model.go · Role、Finish、Call、Message、Request、Response · L9–52
+
+type Role string
+
+const (
+	User      Role = "user"
+	Assistant Role = "assistant"
+	Tool      Role = "tool"
+)
+
+type Finish string
+
+const (
+	Final    Finish = "final"
+	ToolCall Finish = "tool_call"
+	Length   Finish = "length"
+)
+
+type Call struct {
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Arguments json.RawMessage `json:"arguments"`
+}
+
+type Message struct {
+	Role       Role   `json:"role"`
+	Content    string `json:"content,omitempty"`
+	Call       *Call  `json:"call,omitempty"`
+	ToolCallID string `json:"tool_call_id,omitempty"`
+}
+
+type ToolDefinition struct {
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	Parameters  json.RawMessage `json:"parameters"`
+}
+
+type Request struct {
+	Messages []Message        `json:"messages"`
+	Tools    []ToolDefinition `json:"tools"`
+}
+
+type Response struct {
+	Finish  Finish  `json:"finish"`
+	Message Message `json:"message"`
+}
+
+## internal/runtime/protocol.go · cloneMessage、newRequest · L85–103
+
+func cloneMessage(message model.Message) model.Message {
+	if message.Call != nil {
+		call := *message.Call
+		call.Arguments = bytes.Clone(call.Arguments)
+		message.Call = &call
+	}
+	return message
+}
+
+func newRequest(history []model.Message) model.Request {
+	return model.Request{
+		Messages: history,
+		Tools: []model.ToolDefinition{{
+			Name:        document.ToolName,
+			Description: "Read the security policy document.",
+			Parameters:  json.RawMessage(document.Parameters),
+		}},
+	}
+}
+
+## internal/runtime/driver.go · Run 中的关联检查与整组接纳 · L104–140
+
+		call := message.Call
+		if _, exists := seen[call.ID]; exists {
+			return result, fmt.Errorf("%w: duplicate call ID %q", ErrProtocol, call.ID)
+		}
+		id, err := documentID(call.Arguments)
+		if err != nil {
+			return result, err
+		}
+		if result.ToolAttempts >= limits.MaxToolCalls || result.ModelAttempts >= limits.MaxModelCalls {
+			return result, fmt.Errorf("%w: tool call requires tool budget and a remaining model call", ErrBudget)
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.ToolAttempts++
+		content, toolErr := d.read(ctx, id)
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		if toolErr != nil {
+			return result, fmt.Errorf("%w: %w", ErrToolFailure, toolErr)
+		}
+		if len(content) > limits.MaxToolResultBytes {
+			return result, fmt.Errorf("%w: tool result exceeds %d bytes", ErrBudget, limits.MaxToolResultBytes)
+		}
+		if !utf8.ValidString(content) {
+			return result, fmt.Errorf("%w: tool result contains invalid UTF-8", ErrProtocol)
+		}
+		history := append(result.History, message, model.Message{Role: model.Tool, ToolCallID: call.ID, Content: content})
+		if err := checkJSONSize(newRequest(history), limits.MaxRequestBytes, "next request"); err != nil {
+			return result, err
+		}
+		if err := contextError(ctx); err != nil {
+			return result, err
+		}
+		result.History = history
+		seen[call.ID] = struct{}{}
+
+## internal/model/scripted.go · Scripted.Generate 对第二轮消息的检查 · L32–42
+
+	case 3:
+		proposal, result := request.Messages[1], request.Messages[2]
+		if proposal.Role == Assistant && proposal.Call != nil && result.Role == Tool &&
+			result.ToolCallID == proposal.Call.ID {
+			return Response{Finish: Final, Message: Message{
+				Role: Assistant, Content: "安全规范要求：" + result.Content,
+			}}, nil
+		}
+	}
+	return Response{}, errors.New("scripted model received unexpected history")
+}

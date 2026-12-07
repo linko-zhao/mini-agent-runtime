@@ -366,3 +366,14 @@ footer {
 .course-units p {
   margin-top: 6px;
 }
+
+#scenario-input { margin-top: 8px; }
+.trace-steps li + li { margin-top: 12px; }
+.trace-steps p + p, #current-step p + p { margin-top: 4px; }
+.trace-terminal { font-weight: 650; }
+#current-step .trace-action { color: var(--text-heading); font-weight: 650; }
+#scenario-lab button[aria-disabled="true"] {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  cursor: default;
+}
