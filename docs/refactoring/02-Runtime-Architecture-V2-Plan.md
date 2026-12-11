@@ -246,14 +246,17 @@ flowchart TD
 | 模块 / 状态 | 输入 | 输出 | 错误与 Unknown 契约 | 写入所有权与扩展 Seam |
 | --- | --- | --- | --- | --- |
 | **Driver** / R0 实现 | `Run(ctx,input string)`；`New` 注入 Model、具体 reader、limits | `Result,error`：Final、完整 History、实际 attempts | 非法协议/参数和明确 Model/Tool error 以 typed terminal error 返回；无持久 Unknown 恢复 | 当前局部事实唯一写者；R2 原位演进，不新增 loop |
-| **Driver** / R2+ 候选演进 | Start 携带可信 principal/config snapshot/limits；R3+ Resume/Cancel command | RunView/interruption/typed error | 外部结果不可知时进入 RecoveryRequired，不能虚构 Tool message；stale command 无新增 I/O | 唯一控制状态写者；新增命令仍进入同一 Driver，不新增 loop |
+| **Driver** / R1a 候选 | Host 提供的可信 principal、本次 Run 的不可变 Tool/policy 配置快照和 limits；Model 只提供调用提案 | 由同一 Driver 返回运行结果或可判定错误 | 未建立可信身份时不得调用 Tool；批授权拒绝时不派发任何调用 | 将可信 principal 和同一配置快照传给 Tool 批预检；仍以 Driver 私有局部事实驱动，不引入 RunState |
+| **Driver** / R2+ 候选演进 | 沿用 R1a 的可信输入；R3+ 增加 Resume/Cancel command | RunView/interruption/typed error | 外部结果不可知时进入 RecoveryRequired，不能虚构 Tool message；stale command 无新增 I/O | R2 原位物化 RunState，Driver 仍是唯一控制状态写者；新增命令不新增 loop |
 | **Model** / R0 实现；Provider R1b | ctx、owned Request、同轮 ToolDefinitions | Response；候选 Usage/typed provider error | 非法 role/finish/ID/args 属协议拒绝；length/incomplete 非 final；已发出 Provider 请求结果不明时不默认盲重发 | 不写 RunState；Provider Adapter 只翻译 wire，不获得 Tool 或 Driver |
-| **Tool** / R1a 候选；R0 仅具体函数 | R1a：Registry/config snapshot、已验证 args、principal、invocation ctx；R2+ 才增加 CallKey/attempt | PreparedBatch、Outcome、可选 EvidenceRef | Denied/Blocked 无新增 I/O；BusinessFailed 是明确业务事实；已派发后超时/断连/损坏为 Unknown，剩余 sibling 停止 | 不写 RunState；本地/MCP Adapter 在 Tool seam 接入，重试策略不得隐藏 attempt |
+| **Tool** / R1a 候选；R0 仅具体函数 | R1a：Driver 传入的可信 principal、固定 Registry/policy 配置快照、已验证 args、invocation ctx；R2+ 才增加 CallKey/attempt | PreparedBatch、Outcome、可选 EvidenceRef | Denied/Blocked 无新增 Tool I/O；BusinessFailed 是明确业务事实；已派发后超时/断连/损坏为 Unknown，剩余 sibling 停止 | 对全批校验并授权，全部通过才允许 Invoke；不写 RunState；本地/MCP Adapter 在 Tool seam 接入，重试策略不得隐藏 attempt |
 | **RunState / Reduce** / R2 候选 | 当前 State、完整 Event（含 clock/ID 等确定数据） | 新 State 或非法转移 error | 非法 Event 不产生部分修改；迟到/stale 结果按 CallKey/attempt/revision 拒绝或核验，不覆盖新事实 | 纯值转换，无 ctx/I/O；只有 Driver 提交；schema 由 R2/R4a 决策 |
 | **Lifecycle / Store / Recovery** / R3–R4 候选 | State/Event、command ID、claim/epoch、外部 evidence | StoredRun、Lease、RecoveryPlan、持久化 ACK/error | commit ACK 丢失先按 command/event ID load 核验；外部 Unknown 保守 hold；CAS 失败不等于外部效果未发生 | 拥有持久包装/lease，不拥有在线控制权；Store/evidence Adapter 按 R4a/b/c 替换 |
 | **ContextEngine** / R5a 候选 | 历史快照、可信 policy、ToolDefinitions、budget；R5b scoped memory | owned ModelInputView、来源选择报告、估算/辅助用量 | 硬预算或必要输入失败则零主模型；摘要辅助失败按 ADR 明确处理；miss 不等于 error | 只写派生 view，不改历史/Memory；Summarizer 是独立计量辅助 I/O |
 | **Memory** / R5b 候选 | scoped query、已提交 revision/range/digest、maintenance operation ID | entries、generation、maintenance report/error | 无记录是 miss；存储错误不能静默当 miss；维护失败不反转已完成 Run，重做按 operation ID 去重 | 只拥有长期数据；Reader 与 post-commit maintenance 分开，Store 由 R5b ADR 选择 |
 | **Scheduler** / R6 候选 | Host Submit、cancel、worker/lease trigger、资源预算 | 入队 ACK/backpressure、RunView 转发、worker/queue 指标 | 队列满返回明确 backpressure；stale worker/lease 不得新派发或提交；取消不表示外部效果已撤销 | 只管理 Run 级调度与资源；复用 Driver Interface，不接纳工具结果或另建 RunState；分布式 Adapter 需新 ADR |
+
+**R1a 可信身份链（候选）：** Host 在信任边界内验证调用者身份并确定 `principal`，连同服务端选定的配置快照交给 Driver。Driver 在本次 Run 内固定两者，不从提案或参数提取身份，再将二者交给 Tool 按快照中的策略逐项授权。模型文本、Tool 参数、MCP annotations、Memory 和可见工具定义都不能授予权限；任何一项未获授权，整批不执行。身份来源的具体实现和 Go 签名由 R1a 规格决定。
 
 跨模块错误值必须可判定并保留 `errors.Is/As` 原因；展示给模型的安全 Tool 错误、返回 Host 的 terminal error、写入 ledger 的外部事实和 Observe 的诊断是不同投影，不能用字符串或单次 `error != nil` 互相替代。
 
@@ -380,8 +383,10 @@ ContextEngine 返回 owned messages、同轮 defs、来源/选择报告、预算
 | --- | --- | --- | --- |
 | **直接 final** / R0 实现 | Host→Driver→Model→Driver→Host | Driver 校验 Finish/role/content，接纳 assistant final 后返回 Result | Model 不写 history；未校验响应不得成为 Final |
 | **Tool→Model→final** / R0 实现 | Driver 先校验提案 CallID/name/args 和剩余预算→固定 document.Read→Driver→下一次 Generate | Tool 返回后检查 ctx/error/result bytes/UTF-8，使用已验证提案 ID 构造关联结果；assistant proposal 与 tool result 作为完整组一次接纳，再进入模型 | Tool 不能自行写 history；不接纳半组；不绕过剩余模型预算 |
-| **协议/参数预检失败** / R0 实现 | Model→Driver；Driver 不调用 Tool | 非法角色/Finish/CallID/name/args、重复 ID 或 budget 拒绝发生在 Tool I/O 前，以 typed terminal error 返回 | 不执行本次提案；不把可见 definition 当完整运行时校验 |
-| **整批授权/策略拒绝** / R1 候选 | Model/Host→Driver→Tool preflight；拒绝后不进入 Invoke | 对整批检查注册、schema、principal/policy/budget；Denied/Blocked 无新增 Tool I/O，结果交由 Driver 接纳 | 整批非法或拒绝不得产生任何 Tool 效果；审批不替代认证授权 |
+| **协议/参数预检失败** / R0 实现 | Model→Driver；Driver 不调用 Tool | 非法角色/Finish/CallID/name/args 或重复 ID 在读前以 `ErrProtocol` 返回 | 不执行本次提案；不把可见 definition 当完整运行时校验 |
+| **读前预算失败** / R0 实现 | Model→Driver；Driver 不调用 Tool | 模型提案响应超出字节限额，或工具次数／后续模型次数不足，返回 `ErrBudget`；保留已经发起的 Model attempts 和之前已接纳的历史 | 不增加 Tool attempts，不接纳本次提案 |
+| **读后预算失败** / R0 实现 | Model→Driver→`document.Read`→Driver→Host；不再调用 Model | 工具结果超出字节限额，或加入候选消息组后下一轮请求超出字节限额，返回 `ErrBudget`；保留实际 Model/Tool attempts，不接纳本次 assistant/tool 消息组 | 不把已发生的读取算成未执行，不接纳半组 |
+| **整批授权/策略拒绝** / R1a 候选 | Host→Driver→Tool 传递可信身份和配置；Model→Driver 仅提供提案 | Tool 批预检检查注册、schema、principal/policy/budget；Denied/Blocked 无新增 Tool I/O，结果交由 Driver 接纳 | 整批非法或拒绝不得产生任何 Tool 效果；审批不替代认证授权 |
 | **明确 Model/Tool 失败** / R0 实现；候选分类 | Model/Tool→Driver→Host | R0 model/tool error 以 typed terminal error 返回并保留实际 attempts；候选区分协议、基础设施与 BusinessFailed | 不用零 attempts 掩盖已发起 I/O；不把业务失败证明为无任何副作用 |
 | **结果 Unknown** / R1 分类；R2/R4 恢复候选 | Model/Tool→Driver；R1 停止同批，R2 才进入 RecoveryRequired | R1 返回可判定的 Unknown 并停止，不伪造回填；R2 记录 attempt/已知 evidence；R4 通过只读 receipt 查询或人工处置后再接纳事实 | 不虚构 success/failure/not-started；不立即重发未知写；不让 Observe 猜测结果 |
 | **取消** / R0 实现；R3+ 命令候选 | Host/context→Driver；Driver 不再启动新动作 | R0 在 I/O 前后检查派生 ctx，保留已发生 attempts，未接纳响应可丢弃；候选提交 Cancelled 后保留 pending/unknown evidence | 取消不回滚读取或外部写；不承诺不合作 Adapter 瞬时停止；Cancelled 不复活同 Run |
@@ -390,6 +395,8 @@ ContextEngine 返回 owned messages、同轮 defs、来源/选择报告、预算
 | **稳定检查点恢复** / R4a 候选 | 新 Host/进程 Resume→同一 Driver→durable Store | 验证 schema/config、load 稳定 Ready/WaitingApproval/Terminal，取得 claim 后按对应状态继续；WaitingApproval 再核验其 decision binding，Ready 不要求审批 decision | 不把 R4a 当外部效果恢复；不执行不确定外部写；不以反序列化成功代替 durable ACK/claim |
 | **外部效果恢复与接管** / R4b/R4c 候选 | Host Resume→同一 Driver→Store/evidence；R4c 额外验证 claim/epoch | 先按 operation identity 只读核验 receipt/NotStarted/Unknown，再复用已知结果或保守 hold；R4c 拒绝 stale commit，旧 owner 状态不明时不新派发 | 不盲重发未知写；不把 CAS 当外部 fencing；不让旧 owner 或第二恢复 loop 绕过 Driver |
 | **终止返回** / R0 实现；R4 durable 候选 | Driver→Host | R0 校验 final 后返回；durable 阶段先收到状态 ACK 再宣称已恢复/已持久终止 | 不把 Store commit 响应丢失当未提交；不以进程返回证明外部 exactly-once |
+
+R0 读后两种 `ErrBudget` 分支在 [Driver 源码](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L112-L140) 中都位于读取之后、历史接纳之前。在 [`TestR0X04_ByteBudgets` 的 `tool_result` 和 `next_request` 用例](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L220-L264) 的超限分支中，Model 和 Tool 各调用一次，历史只保留用户消息。
 
 控制权的每次转移都以显式输入/输出为界：Model 只建议，Tool 只执行并报告，Store 只保存/读取，Scheduler 只提供执行机会；**只有 Driver 能把这些结果接纳为控制事实**。下图和后续时序均为候选目标，R0 的实际停止/取消语义以 [R0 规格](../architecture/stages/R0.md) 与验收证据为准。
 
@@ -495,7 +502,7 @@ sequenceDiagram
   D->>S: commit full ordered tool message group once
 ~~~
 
-工具批前校验完整 ID、名称、注册、schema 的运行时最低限、policy、principal，整批否决时无工具效果。业务参数由工具再验证；结构 JSON 校验不等于完整 schema。授权策略按资源和租户，先实现教学场景中的能力级 ACL，再扩展真实 Host 验证。Visible definitions 是 capability presentation，不是授权。审批等待时授权可能过期；resume 重新校验 principal、资源、schema/config/digest、decision 与 request ID；不得默认复用旧执行权。
+工具批前校验完整 ID、名称、注册、schema 的运行时最低限、policy、principal，整批否决时无工具效果。业务参数由工具再验证；结构 JSON 校验不等于完整 schema。R1a 先覆盖教学场景的能力级 ACL，但身份仍由 Host 建立并按 §4.3 传递；后续再扩展资源、租户授权和 Host 验证方式。Visible definitions 是 capability presentation，不是授权。审批等待时授权可能过期；resume 重新校验 principal、资源、schema/config/digest、decision 与 request ID；不得默认复用旧执行权。
 
 | Outcome/事实 | 证据 | 驱动动作 |
 |---|---|---|
@@ -668,7 +675,7 @@ Memory store 以租户/会话 scope + entry identity 管理，来源使用 trans
 
 | 阶段 | 未决事项 | 必须回答的阻断问题 |
 | --- | --- | --- |
-| R1a | Registry snapshot、schema 校验库、授权/policy 表达、重试与结果分类 | 整批非法如何零 I/O；可见、授权、审批、执行如何分离 |
+| R1a | Host 可信身份来源、Registry snapshot、schema 校验库、授权/policy 表达、重试与结果分类 | Host 如何建立可信身份；整批非法如何做到零 Tool I/O；可见、授权、审批、执行如何分离 |
 | R1b | 真实 Provider、MCP 协议版本、transport、官方 SDK 与依赖版本 | wire/usage/错误如何映射；未知远端结果如何停止；协议版本如何固定 |
 | R2 | State/Event 粒度、reducer 契约、CallKey/attempt、partial group 与 Unknown | 如何保持单写者、确定性转换、完整消息组和迟到结果隔离 |
 | R3 | Approval binding/expiry/reject、命令幂等、内存 Store/claim | 等待是否释放资源；撤权/过期/stale decision 如何零新增效果 |
