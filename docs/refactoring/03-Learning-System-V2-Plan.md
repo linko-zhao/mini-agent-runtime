@@ -283,6 +283,6 @@ L01 以 R0 的模型与固定只读工具闭环为起点，关联 K0/K1 和 K3 �
 
 按 [Roadmap](04-Refactoring-Roadmap.md) 执行“日增量证据→单元验收/独立发布→阶段 Gate A/B”。已验收日增量可以先制作对应单元，不必等待整个阶段；阶段 Gate A/B 仍综合检查全部能力与课程。L01 的样板、人工首发和 Gate B 是固定历史证据，见 [Gate B 与首发记录](../course-v2/R0-Gate-B.md)，当前发布状态只读 STATUS 与 manifest。
 
-MAR 维护教学语义、源码展示与实验要求，见 [TEACHING-GUIDE](../../TEACHING-GUIDE.md)；现有页面遵循 [DESIGN](../../DESIGN.md)。正式发布条目由 MAR 写入 [manifest](../course-v2/manifest.json)；Profile 只读项目事实，不保存另一份知识地图、先修条件或状态。
+MAR 维护教学语义、源码展示与实验要求，见 [TEACHING-GUIDE](../../TEACHING-GUIDE.md)；现有页面遵循 [DESIGN](../../DESIGN.md)。正式发布条目由 MAR 写入 [manifest](../course-v2/manifest.json)。
 
 验证失败、证据冲突、越权路径或基线变化时停止，不补假证据，不更改 Runtime/个人代码来迁就课件。未验收能力只能明确标为设计推演，不能作为 tested 能力发布。自动化恢复条件由 Roadmap 统一管理；实际批准前不写 Runtime、不操作个人工作区、不触发旧调度。

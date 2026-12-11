@@ -117,7 +117,7 @@ flowchart TD
 | [STATUS](../../STATUS.md) | 当前能力、详细设计、发布与授权状态汇总；状态变化与证据在同一提交更新 |
 | 02 Runtime Plan | 目标架构、候选契约和跨阶段不变量，不写当前完成度 |
 | [03 Learning Plan](03-Learning-System-V2-Plan.md#43-工程证据映射与状态契约) | 知识地图（K ID、知识与课程前置、阶段映射）的定义及事实来源索引，不复制发布状态 |
-| [knowledge-map.json](../course-v2/knowledge-map.json) | K ID 到工程模块/类型、Scenario ID 与 Gap 的关联；Scenario 的输入、实际命令与观测结果以固定验收记录为准 |
+| [knowledge-map.json](../course-v2/knowledge-map.json) | K ID 到工程模块/类型、Scenario ID 与 Gap 的关联。`tested` 场景的输入、命令与实测结果以固定验收记录为准；设计/理论的 `proposed`、`simulation` 按 [教学证据路线](../course-v2/pipeline.md#证据路线) 引用获批设计或固定历史证据 |
 | [manifest.json](../course-v2/manifest.json) | MAR 正式单元、版本、顺序、源码 SHA 与发布凭证；不是候选内容或个人学习进度清单 |
 | 04 Roadmap | 日增量流程、权限、门禁、自动化和冲突处理 |
 | ADR / increment/stage spec | 已确认决策与获批实施范围；批准设计不证明已实现 |
@@ -148,7 +148,7 @@ flowchart TD
 | Learning Toolkit | 固定版本安装、读取项目 Profile、通用 Markdown author/review、通用 Source/Schema/Validator 和生产审查编排 | MAR Profile 只读并适配 §6.1 的事实来源；不判断 Runtime 是否实现、不维护第二份工程状态或课程进度、不回写权威来源 |
 | Learning Design System（LDS） | 共享 Tokens、组件、页面、交互及无障碍规范 | MAR 提供 Runtime 专属教学语义与场景要求；不复制公共 UI 或实现共享 Renderer。本次不迁移现有页面 |
 
-**接入与升级。** Toolkit/LDS 各自的维护方提供版本与兼容性约束；MAR 维护方负责独立批准采用的组合及升级。接入提交必须记录可复现的 Toolkit 与 LDS 确切版本（不可变发行版或完整 SHA），以及所需 Profile、Source/Schema、渲染接口的兼容版本；不跟随 `latest` 或移动分支。升级前在获批隔离候选上验证 Profile 只读、通用审查与 MAR 专业门禁、构建及适用的离线/键盘/无障碍行为；记录命令、结果、未验证项和回退基线，失败不切换固定版本，也不改正式发布。是否已接入只查 [STATUS](../../STATUS.md)。
+**接入与升级。** Toolkit/LDS 各自的维护方提供版本与兼容性约束；MAR 维护方负责批准并记录采用的组合。首次接入和每次升级都须独立授权，并在生效前由 MAR 在获批隔离候选上验证 Profile 只读、通用审查与 MAR 专业门禁、构建及适用的离线/键盘/无障碍行为。接入或升级提交记录确切的 Toolkit/LDS 版本（不可变发行版或完整 SHA，不跟随 `latest` 或移动分支）、兼容的 Profile、Source/Schema 与渲染接口版本，以及命令、结果、未验证项和回退基线。验证失败则继续使用原流程或原固定版本，不改正式发布。是否已接入只查 [STATUS](../../STATUS.md)。
 
 **内容状态 ≠ 交付状态。** MAR 在候选审查记录中记录 Draft（草稿）、Reviewed（已完成审查并记录结论）、Content Ready（内容及其证据通过适用的通用和 MAR 门禁）。Built 记录某个候选版本的构建产物，不代表审查通过，也不改变正式清单。Published 仅由获独立发布授权的 MAR 流程在内容就绪、交付物通过发布前检查后确认，写入正式 manifest 与发布证据，并同提交更新 STATUS。Toolkit 审查输出或构建产物不能直接写正式清单或提升 STATUS。工程能力/验收状态仅随获批工程或设计增量及其证据更新。
 
