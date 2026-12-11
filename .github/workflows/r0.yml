@@ -18,6 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 0 # Course checks read source files at fixed historical SHAs.
           persist-credentials: false
       - uses: actions/setup-go@v6
         with:
