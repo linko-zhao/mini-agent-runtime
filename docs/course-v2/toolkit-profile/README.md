@@ -7,14 +7,20 @@
 | 单元、目标与课型 | 在同一快照运行 `python3 docs/course-v2/course_map.py next`；仅 `ready` 时读取 `unit`、`knowledge` 与 `context.topicAndType`、`context.objective`。目标是 Learning Plan §4.1 的原单元目标/安排列，课型在同一行，不补猜后续单元。 |
 | 前置 | `context.unitPrerequisites` 是已发表的单元依赖，正式条目从 `progress.release_record` 读取并和 `progress.authority` 核对。`context.knowledgePrerequisites` 是直接 K ID 依赖；需回溯时按 `documents.curriculum` §2 展开，不等于个人掌握。 |
 | 工程证据 | `stage`、`sourceSha`、`context.sourcePaths` 定位固定提交中的模块；`context.evidence` 绑定验收记录路径与 Scenario ID。结果、命令和未验证项从对应验收记录读，不从 Scenario 名或工作树推断。`documents.knowledge_map` 只维护 K ID 到这些证据/待决契约的关联。 |
-| 参考文档 | 从 `documents` 读取课程路线、教学规范、Runtime 候选契约及教学流程。真实实现以 `sourceSha` 源码为准；Runtime Plan 不是实现证据。 |
-| 输出位置 | `content.roots` 内的 `<unit>/` 是**隔离快照**的候选目录，`content.metadata` 是其中的元数据文件名。只有另获制作授权才可写候选；不得写发布目录、STATUS 或 manifest。 |
+| 参考文档 | 从 `documents` 读取教学规范、DESIGN、L01 首发凭证、课程路线、Runtime 候选契约及教学流程。正式 L01 正文由 `progress.release_record` 的条目定位；真实实现以 `sourceSha` 源码为准，Runtime Plan 不是实现证据。 |
+| 输出位置 | `content.roots` 内的 `<unit>/` 是闭环在**运行副本**里的候选目标，`content.metadata` 是其中的元数据文件名。运行输出须在输入快照之外的获批新目录，不得写正式发布目录、STATUS 或 manifest。 |
 
 `blocked` 只消费 `blockers`，不生成候选；`none` 不自动分配新课号；命令非零或 Toolkit 进度诊断非空时停止。每次选题重新读同一快照中的事实来源，不把 CLI 输出、知识图谱、工程状态、Scenario 结果或发布条目保存为 Profile 数据。课型枚举由 Toolkit v1 要求显式声明；加载器核验枚举存在于课型规范中，候选课型仍从 Learning Plan 读取，不把枚举当选题数据。
 
+## 交给 Toolkit 的输入
+
+1. MAR 操作者在同一隔离快照回读 `baseSha`、选择器、STATUS、manifest 和独立制作授权；既有实现只读取已验收的固定 `sourceSha`、[#29 交接原件](../../architecture/engineering/pipeline.md#6-机器可检查交接)和实际 Scenario 结果。核对源码路径、符号和行号，沿真实调用关系选出本课能证明的行为。纯理论/复盘改用已批准设计或固定历史证据，对新推演标 `simulation`/`proposed`；不为其补造 Go。
+2. 按 Toolkit [单课闭环 v1](https://github.com/linko-zhao/learning-toolkit/blob/b259a035b65ca3f418dd966a9ce710a8899ff2e177ad814dbd813eb83279a6c3/spec/lesson-workflow-v1.md)填操作计划：`id ← unit`，`content_root ←` 获批 Profile 内容根，`prerequisites ← context.unitPrerequisites`（已发布项只需 `id`，K ID 仍来自 MAR），`engineering ← [{path, sha256}]`。`path` 是快照根相对的固定源码或验收记录原件，`sha256` 取实际文件字节，不是 Git `sourceSha`；当前树同名文件未与固定原件核对时不得交接。固定包摘要和独立 worker 由部署负责人按上游契约填入，不来自候选或 Profile。
+3. 用 Profile 已声明的规范和只读映射给 author/reviewer 提供领域上下文：从 `unit`、`knowledge`、`context` 取得目标、课型、前置、Scenario 线索与验收记录，从原件取方法链、事实限制和结果。Toolkit 验证文件摘要，不证明这些字节足以支持教学结论；MAR 独立判断。若计划无法安全把这些原始材料提供给双方，则停止，不套用私有字段或绕过隔离。见 [L01/L02 实例](../../architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md)。
+
 ## Toolkit 兼容缺口与维护方反馈
 
-对照 Toolkit [`b259a035b65ca3f418dd966a9ce710a8899ff2e177ad814dbd813eb83279a6c3` 的 Profile v1 Schema](https://github.com/linko-zhao/learning-toolkit/blob/b259a035b65ca3f418dd966a9ce710a8899ff2e177ad814dbd813eb83279a6c3/schemas/project-profile.schema.json)：`documents` 能声明引用，`mar-status-manifest` 能读取发布进度，但没有受支持的入口将 MAR 的只读选题结果及固定工程证据作为生产输入。`validation.command` 是校验命令，不是解析接口，不应混用。评估时由调用方显式运行 MAR CLI 并按上表映射；不要在 Profile 加私有字段、任意命令钩子或缓存事实。
+对照 Toolkit [`b259a035b65ca3f418dd966a9ce710a8899ff2e177ad814dbd813eb83279a6c3` 的 Profile v1 Schema](https://github.com/linko-zhao/learning-toolkit/blob/b259a035b65ca3f418dd966a9ce710a8899ff2e177ad814dbd813eb83279a6c3/schemas/project-profile.schema.json)：`documents` 能声明引用，`mar-status-manifest` 能读取发布进度；上游操作计划能锁定 `engineering` 原件字节，但不会从 Profile 自动执行 MAR 选题、解析 K ID 或接管证据等级。`validation.command` 不是选题或证据解析接口；评估采用上面的显式交接，不添加私有字段、任意命令钩子或事实缓存。
 
 已向 [Toolkit 总跟踪 #1 反馈](https://github.com/linko-zhao/learning-toolkit/issues/1#issuecomment-7609216397)：定义一种由调用方提供、在生成前读取并核验的项目选题/证据输入；需能区分 `ready` / `blocked` / `none`，在阻断时不启动生产，并保留固定 SHA、Scenario 与报告的引用。保持 Toolkit 无 MAR 阶段判断、无事实回写，不增加通用工作流语言。兼容性基线不等于采用版本；生效仍依 [Roadmap](../../refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 独立授权。
 

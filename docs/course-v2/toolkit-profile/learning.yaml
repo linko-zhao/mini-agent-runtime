@@ -7,6 +7,8 @@ documents:
   knowledge_map: docs/course-v2/knowledge-map.json
   lesson_spec: docs/refactoring/03-Learning-System-V2-Plan.md
   teaching_guide: TEACHING-GUIDE.md
+  design: DESIGN.md
+  publication_reference: docs/course-v2/R0-Gate-B.md
   runtime_contract: docs/refactoring/02-Runtime-Architecture-V2-Plan.md
   teaching_pipeline: docs/course-v2/pipeline.md
   mar_inputs: docs/course-v2/toolkit-profile/README.md
