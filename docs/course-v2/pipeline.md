@@ -6,6 +6,8 @@
 
 本契约由 MAR 定义选题、Runtime 事实、教学深度、专业接受和正式发布。共享 Markdown author/review、Source Schema、Validator、资源安全与有限修订由 Learning Toolkit 承担；版本锁及 CI 见 Toolkit [#18](https://github.com/linko-zhao/learning-toolkit/issues/18)、[#19](https://github.com/linko-zhao/learning-toolkit/issues/19)、[#20](https://github.com/linko-zhao/learning-toolkit/issues/20)。本文件只定义适配；MAR 实际接入及新课试产由 [#34](https://github.com/linko-zhao/mini-agent-runtime/issues/34) 独立授权和验收。现有 MAR 候选与 [#31 门禁](../../TEACHING-GUIDE.md#可重复质量门禁) 不因本契约迁移或失效。
 
+Toolkit 未获批准接入、或接入验证失败时，已独立授权的 HTML 候选继续走[既有 HTML 制作入口](generation-prompt.md)与 #31，不将 HTML 当作新的 Markdown 源。
+
 ## 1. 一次只准备一个单元
 
 每次生产只处理一个有明确知识依赖的单元。先从仓库根运行只读选择器，再核对独立授权；`ready` 只表示知识与工程证据就绪，不表示可以制作或发布。
@@ -62,7 +64,7 @@ python3 docs/course-v2/course_map.py next
 | MAR 专业验收 | 由 MAR 维护者按 [教学规范](../../TEACHING-GUIDE.md)核对本课阶段与 K ID、知识/单元前置、Runtime 控制权和生命周期、固定 SHA 与源码/摘录/调用关系、Scenario 的输入到结果能否复现及证据等级是否准确。关掉或不打开源码证据，仍须能复述设计并推演失败。结论与实际证据记入该候选的 MAR 审查记录，不重复 Schema 校验或通用评审打分。 |
 | #31 质量回归 | 复用[现有门禁](../../TEACHING-GUIDE.md#可重复质量门禁)验证已发布集合、固定源码和页面表现。已有 HTML 检查适用于正式课程及其隔离预览，不拿它当 Markdown Source Validator；桌面/390px、键盘、离线和可访问性等发布前实测待有页面再运行。 |
 
-内容按 **Draft → Toolkit Reviewed → MAR Content Accepted（Content Ready）** 记录。维护者须确认通用 `pass`、MAR 专业检查均通过且指向**同一**候选摘要，再独立授权写入该候选的内容接受证据；使用闭环时由获授权所有者调用 `lesson-approve`，不由 author、reviewer 或 Toolkit 自动晋级。候选字节、原证据、前置或基线变化后，旧结论不可复用，先停并重新审查。失败、缺核心证据或并发冲突都不推进正式进度。
+内容按 **Draft → Toolkit Reviewed → MAR Content Accepted（Content Ready）** 记录。维护者须确认通用 `pass`、MAR 专业检查均通过且指向**同一**候选摘要。使用闭环时，MAR 审查还需记录确切的 Reviewed `result_sha256`，由获授权所有者从可信环境执行 `lesson-approve --expect <result_sha256>`（完整调用见上游单课闭环）。该批准在运行目录生成独立的 `content-ready.json`，不改已审查候选元数据，不由 worker 或 Toolkit 自动晋级。候选字节、原证据、前置或基线变化后，旧结论不可复用，先停并重新审查。失败、缺核心证据或并发冲突都不推进正式进度。
 
 **Built / Published 是独立交付状态。** 未构建 HTML 不阻塞 Markdown Content Ready；Built 仅记录对应候选版本的产物，不授予发布。发布前须完成对应的页面及发布一致性门禁，任一适用检查未执行、失败或证据不足即停止。
 
@@ -71,7 +73,7 @@ python3 docs/course-v2/course_map.py next
 发布必须有独立授权。一次发布只接纳一个已验收候选，将单元文件、课程入口、manifest、发布/验证记录和 STATUS 作为同一原子变更审查；不创建标签，不修改个人工作区、归档或调度。
 
 1. **重读基线**：确认当前 main、`baseSha`、STATUS、Learning Plan、manifest 和固定工程证据。main 已移动、同范围有并发改动或证据冲突时停止；在新基线重新审查候选后再发布，禁止强推或覆盖。
-2. **构造期望状态**：从已审查候选生成 manifest 条目。新单元首个正式版本为 `1.0`；`id/order/stage/title/path/version/sourceSha` 与 Learning Plan 和讲义一致，`status` 只能为 `published`，`publishedOn` 是实际发布日期。
+2. **构造期望状态**：从 MAR Content Ready 且通过发布前门禁的候选生成 manifest 条目。新单元首个正式版本为 `1.0`；`id/order/stage/title/path/version/sourceSha` 与 Learning Plan 和讲义一致，`status` 只能为 `published`，`publishedOn` 是实际发布日期。
 3. **核对相对路径与证据**：`path` 相对 manifest；`evidence.gateA` 指向固定工程验收，`evidence.gateB` 指向对应版本的单元教学/发布验收并引用内容审查和页面实测，`evidence.attachment` 是已验收附件。路径须存在且与本版本和 `sourceSha` 一致，`scenarios` 全部能在工程验收证据中找到。实践存在时才填写 `practice`，其契约、来源文件、命令和预期失败类别必须真实。
 4. **发布前回读**：确认课程入口只出现一个对应链接，manifest 只出现已正式发布单元，STATUS 摘要与 manifest 一致。未发布候选不得为了“预留”而写入 manifest。
 5. **发布后验证**：运行 `python3 scripts/check-course-structure.py` 和 `python3 docs/course-v2/course_map.py check`，回读最终 ID、版本、路径、SHA、证据和 STATUS，并再次检查幂等结果。任一失败即停止交付，按正常增量修正；不得把部分写入称为发布成功。

@@ -1,3 +1,3 @@
-# 历史生成提示词入口
+# 既有 HTML 候选制作入口
 
-原独立 HTML 生成提示词仅保留在[历史验收提交](https://github.com/linko-zhao/mini-agent-runtime/blob/089abedac49fd87e912fb4d28daf259ab08f7c8b/docs/course-v2/generation-prompt.md)，不用于新的 Markdown 生产。新单元按 [MAR 教学领域契约](pipeline.md)准备项目输入；获独立接入与制作授权后，调用固定安装的 Toolkit `lesson-author` / `lesson-review`，不复制其提示词或审查流程。
+Toolkit 未获 MAR 接入批准或接入验证失败时，另获授权的 HTML 候选可继续使用[接入前固定的生成提示词](https://github.com/linko-zhao/mini-agent-runtime/blob/96ea127c1e9a68bdd578eb901ce7a093a9e0d3cb/docs/course-v2/generation-prompt.md)，并执行当前 [#31 质量门禁](../../TEACHING-GUIDE.md#可重复质量门禁)。此入口不授予制作、构建或发布权限；新的 Markdown 生产遵循 [MAR 教学领域契约](pipeline.md)，调用获批的 Toolkit，不将 HTML 候选转写冒充新课。

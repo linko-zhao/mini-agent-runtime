@@ -16,7 +16,7 @@
 
 1. MAR 操作者在同一隔离快照回读 `baseSha`、选择器、STATUS、manifest 和独立制作授权；既有实现只读取已验收的固定 `sourceSha`、[#29 交接原件](../../architecture/engineering/pipeline.md#6-机器可检查交接)和实际 Scenario 结果。核对源码路径、符号和行号，沿真实调用关系选出本课能证明的行为。纯理论/复盘改用已批准设计或固定历史证据，对新推演标 `simulation`/`proposed`；不为其补造 Go。
 2. 按 Toolkit [单课闭环 v1](https://github.com/linko-zhao/learning-toolkit/blob/b259a035b65ca3f418dd966a9ce710a8899ff2e177ad814dbd813eb83279a6c3/spec/lesson-workflow-v1.md)填操作计划：`id ← unit`，`content_root ←` 获批 Profile 内容根，`prerequisites ← context.unitPrerequisites`（已发布项只需 `id`，K ID 仍来自 MAR），`engineering ← [{path, sha256}]`。`path` 是快照根相对的固定源码或验收记录原件，`sha256` 取实际文件字节，不是 Git `sourceSha`；当前树同名文件未与固定原件核对时不得交接。固定包摘要和独立 worker 由部署负责人按上游契约填入，不来自候选或 Profile。
-3. 用 Profile 已声明的规范和只读映射给 author/reviewer 提供领域上下文：从 `unit`、`knowledge`、`context` 取得目标、课型、前置、Scenario 线索与验收记录，从原件取方法链、事实限制和结果。Toolkit 验证文件摘要，不证明这些字节足以支持教学结论；MAR 独立判断。若计划无法安全把这些原始材料提供给双方，则停止，不套用私有字段或绕过隔离。见 [L01/L02 实例](../../architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md)。
+3. 操作者在获批的隔离输入快照中写一份当次只读交接简报（普通 Markdown），通过 Profile v1 已有的 `documents` 路径映射（例如 `documents.mar_handoff`）声明该文件。简报标明 `baseSha`、L/K ID、目标、前置、`sourceSha`、真实方法关系、Scenario 与限制，并引用上一步摘要锁定的原件；不得保存为第二份进度或覆盖原件。author 与独立 reviewer 各从自己的 `project` 根读取该 Profile 文档和原件，不从作者对话、日志或已写候选恢复事实。闭环固定所声明文档及 `engineering` 原件的字节；MAR 承担语义核验。快照或原件不能安全交给两者时停止，不从可变工作树补摘或跳过隔离。见 [L01/L02 实例](../../architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md)。
 
 ## Toolkit 兼容缺口与维护方反馈
 
