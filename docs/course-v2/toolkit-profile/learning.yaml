@@ -1,0 +1,29 @@
+# Compatibility candidate only. Load at the root of an isolated MAR snapshot.
+profile_version: 1
+project: mini-agent-runtime
+documents:
+  agent: AGENTS.md
+  curriculum: docs/refactoring/03-Learning-System-V2-Plan.md
+  knowledge_map: docs/course-v2/knowledge-map.json
+  lesson_spec: docs/refactoring/03-Learning-System-V2-Plan.md
+  teaching_guide: TEACHING-GUIDE.md
+  runtime_contract: docs/refactoring/02-Runtime-Architecture-V2-Plan.md
+  teaching_pipeline: docs/course-v2/pipeline.md
+  mar_inputs: docs/course-v2/toolkit-profile/README.md
+progress:
+  authority: STATUS.md
+  release_record: docs/course-v2/manifest.json
+  adapter: mar-status-manifest
+content:
+  roots: [docs/course-v2/toolkit-profile]
+  metadata: lesson-source.json
+  lesson_types: [原理型, 运行机制型, 架构设计型, 工程实践型, 故障研究型, 综合型]
+resources:
+  roots: [docs/course-v2, docs/architecture, internal, integration]
+generation:
+  mode: markdown-only
+validation:
+  command: [python3, docs/course-v2/course_map.py, check]
+publishing:
+  enabled: false
+extensions: {}

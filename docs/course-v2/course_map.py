@@ -87,6 +87,20 @@ def local_path(base, reference):
     return path
 
 
+def require_gate_a(path, sha, scenarios):
+    evidence = path.read_text()
+    if not re.search(rf"^\| 已验收基线 \| `{sha}` \|$", evidence, re.M):
+        raise MapError(f"{path.name}: Gate A baseline mismatch for {sha}")
+    if not scenarios:
+        raise MapError(f"{path.name}: no accepted Scenario IDs")
+    recorded = set()
+    for labels in re.findall(r"^\| ([^|]+) \|", evidence, re.M):
+        recorded.update(re.split(r"、\s*", labels))
+    for scenario in scenarios:
+        if scenario not in recorded:
+            raise MapError(f"Scenario {scenario} absent from {path.name}")
+
+
 def validate(root):
     root = root.resolve()
     index_path = root / "docs/course-v2/knowledge-map.json"
@@ -100,6 +114,8 @@ def validate(root):
     plan = plan_path.read_text()
     status = status_path.read_text()
     manifest = read_json(manifest_path)
+    if manifest.get("schemaVersion") != 1:
+        raise MapError("unsupported manifest schemaVersion")
 
     topic_rows = table_rows(plan, r"^\| (K\d+) \|.*$")
     topics = unique_rows(topic_rows, "plan knowledge")
@@ -143,6 +159,9 @@ def validate(root):
             require_stage({"stage": stage}, stages, kid)
 
     reject_cycles(topics, "knowledge")
+    planned_scenarios = unique_rows(
+        table_rows(plan, r"^\| (X\d+[A-Z]?) \|.*$"), "planned Scenario"
+    )
 
     indexed_topics = {}
     for topic in index.get("topics", []):
@@ -168,6 +187,8 @@ def validate(root):
             sha = item.get("sha", accepted.get(stage))
             if not sha or not re.fullmatch(r"[0-9a-f]{40}", sha):
                 raise MapError(f"{kid}: implementation at {stage} lacks a resolvable full SHA")
+            if stage in accepted and sha != accepted[stage]:
+                raise MapError(f"{kid}: implementation SHA differs from Accepted stage {stage}")
             require_git_object(root, f"{sha}^{{commit}}")
             if not item.get("paths"):
                 raise MapError(f"{kid}: implementation at {stage} has no source paths")
@@ -188,12 +209,10 @@ def validate(root):
                 raise MapError(f"{kid}: accepted evidence contradicts unaccepted stage {stage}")
             accepted_evidence_stages.add(stage)
             evidence_path = local_path(index_path, item.get("source", ""))
-            evidence = evidence_path.read_text()
-            if not item.get("scenarios"):
-                raise MapError(f"{kid}: accepted evidence at {stage} has no Scenario IDs")
-            for scenario in item["scenarios"]:
-                if scenario not in evidence:
-                    raise MapError(f"{kid}: Scenario {scenario} absent from {item['source']}")
+            if not evidence_path.is_relative_to(root):
+                raise MapError(f"{kid}: Gate A evidence outside project root")
+            require_gate_a(evidence_path, accepted[stage], item.get("scenarios"))
+            item["source"] = evidence_path.relative_to(root).as_posix()
         for item in topic["implemented"]:
             stage = item["stage"]
             if stage in accepted and stage not in accepted_evidence_stages:
@@ -205,9 +224,7 @@ def validate(root):
             if not item.get("required"):
                 raise MapError(f"{kid}: missing evidence at {stage} has no required task")
             for scenario in item.get("scenarios", []):
-                if not re.fullmatch(r"(?:R0-)?X\d+[A-Z]?", scenario):
-                    raise MapError(f"{kid}: invalid Scenario ID {scenario}")
-                if scenario not in plan:
+                if scenario not in planned_scenarios:
                     raise MapError(f"{kid}: Scenario {scenario} absent from Learning Plan")
         pending_stages = {item["stage"] for item in topic["pendingContracts"]}
         missing_stages = {item["stage"] for item in topic["missingEvidence"]}
@@ -232,6 +249,12 @@ def validate(root):
         unit["knowledge"] = re.findall(r"K\d+", row[3])
         if len(unit["stages"]) != 1 or not unit["knowledge"]:
             raise MapError(f"{unit_id}: unit needs one stage and at least one K ID")
+        stage = require_stage({"stage": unit["stages"][0]}, stages, unit_id)
+        for kid in unit["knowledge"]:
+            if kid not in topics:
+                raise MapError(f"{unit_id}: unknown knowledge topic {kid}")
+            if stage not in topics[kid]["stages"]:
+                raise MapError(f"{unit_id}: {kid} does not target stage {stage}")
         for dependency in unit["prerequisites"]:
             if dependency not in units:
                 raise MapError(f"{unit_id}: unknown unit prerequisite {dependency}")
@@ -250,43 +273,43 @@ def validate(root):
         if unit.get("status") != "published":
             raise MapError(f"{unit_id}: manifest must contain only published units")
         stage = unit.get("stage")
+        if stage != units[unit_id]["stages"][0]:
+            raise MapError(f"{unit_id}: manifest/Plan stage mismatch")
         if stage not in accepted:
             raise MapError(f"{unit_id}: Published unit contradicts unaccepted stage {stage}")
         sha = unit.get("sourceSha", "")
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise MapError(f"{unit_id}: Published unit lacks a full sourceSha")
-        require_git_object(root, f"{sha}^{{commit}}")
+        if sha != accepted[stage]:
+            raise MapError(f"{unit_id}: sourceSha differs from Accepted stage {stage}")
         local_path(manifest_path, unit.get("path", ""))
         evidence = unit.get("evidence", {})
-        for key in ("gateA", "gateB", "attachment"):
+        gate_a = local_path(manifest_path, evidence.get("gateA", ""))
+        require_gate_a(gate_a, sha, evidence.get("scenarios"))
+        for key in ("gateB", "attachment"):
             local_path(manifest_path, evidence.get(key, ""))
-        gate_a = local_path(manifest_path, evidence["gateA"]).read_text()
-        if not evidence.get("scenarios"):
-            raise MapError(f"{unit_id}: Published unit has no Scenario IDs")
-        for scenario in evidence["scenarios"]:
-            if scenario not in gate_a:
-                raise MapError(f"{unit_id}: Scenario {scenario} absent from Gate A evidence")
         published[unit_id] = unit
-        status_publication = stages[stage]["cells"][3].split("；", 1)[0]
-        if unit_id not in re.findall(r"L\d+", status_publication):
-            raise MapError(f"{unit_id}: manifest/STATUS publication mismatch")
+        for dependency in units[unit_id]["prerequisites"]:
+            if dependency not in manifest_ids:
+                raise MapError(f"{unit_id}: Published unit lacks published prerequisite {dependency}")
+    status_releases = {}
     for stage, entry in stages.items():
         status_publication = entry["cells"][3].split("；", 1)[0]
-        for unit_id in re.findall(r"L\d+", status_publication):
-            if unit_id not in published:
-                raise MapError(f"{unit_id}: STATUS/manifest publication mismatch")
+        for unit_id, version in re.findall(r"\*\*(L\d+) v([^\s*]+) Published\*\*", status_publication):
+            if unit_id in status_releases:
+                raise MapError(f"duplicate STATUS publication ID: {unit_id}")
+            status_releases[unit_id] = (stage, version)
+    if status_releases != {unit_id: (unit["stage"], unit["version"]) for unit_id, unit in published.items()}:
+        raise MapError("STATUS/manifest publication mismatch (ID, stage or version)")
     if "L01" in published:
         l01 = published["L01"]
         if f"v{l01['version']}" not in units["L01"]["raw"] or l01["sourceSha"] not in units["L01"]["raw"]:
             raise MapError("L01 Plan/manifest version or source SHA mismatch")
 
     return {
-        "root": root,
-        "plan": plan,
         "topics": topics,
         "indexed_topics": indexed_topics,
         "units": units,
-        "stages": stages,
         "accepted": accepted,
         "published": published,
     }
@@ -349,7 +372,8 @@ def select_next(context, requested_topic=None):
                 blockers.append({"type": "publication", "task": f"publish prerequisite {dependency} first"})
         if stage not in context["accepted"]:
             blockers.append(engineering_blocker(stage, f"unit {unit_id} lacks its engineering baseline"))
-        scenarios = []
+        source_paths = []
+        evidence_by_source = {}
         for kid in unit["knowledge"]:
             evidence = [
                 item for item in context["indexed_topics"][kid]["acceptedEvidence"]
@@ -362,16 +386,33 @@ def select_next(context, requested_topic=None):
                     "task": f"{kid}: no accepted evidence for unit {unit_id} at {stage}",
                 })
             for item in evidence:
-                scenarios.extend(item["scenarios"])
+                evidence_by_source.setdefault(item["source"], {}).update(dict.fromkeys(item["scenarios"]))
+            for item in context["indexed_topics"][kid]["implemented"]:
+                if item["stage"] == stage:
+                    source_paths.extend(item["paths"])
         if blockers:
             return {"status": "blocked", "unit": unit_id, "blockers": blockers}
+        evidence = [
+            {"source": source, "scenarioIds": list(ids)}
+            for source, ids in evidence_by_source.items()
+        ]
         return {
             "status": "ready",
             "unit": unit_id,
             "knowledge": unit["knowledge"],
             "stage": stage,
             "sourceSha": context["accepted"][stage],
-            "scenarioIds": list(dict.fromkeys(scenarios)),
+            "scenarioIds": list(dict.fromkeys(sid for item in evidence for sid in item["scenarioIds"])),
+            "context": {
+                "topicAndType": unit["cells"][1],
+                "objective": unit["cells"][4],
+                "unitPrerequisites": unit["prerequisites"],
+                "knowledgePrerequisites": {
+                    kid: context["topics"][kid]["prerequisites"] for kid in unit["knowledge"]
+                },
+                "sourcePaths": list(dict.fromkeys(source_paths)),
+                "evidence": evidence,
+            },
         }
     return {"status": "none", "reason": "all planned units are published"}
 

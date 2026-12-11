@@ -60,6 +60,8 @@
 
 Learning Toolkit 与 Learning Design System 的职责已划分；MAR 尚无批准的接入或版本组合，现有 MAR 检查与页面基线继续适用。接入、兼容性审查与升级按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 单独授权。
 
+[#28 的只读 Profile 候选与兼容缺口](docs/course-v2/toolkit-profile/README.md)仅用于隔离验证，不是已采用的根 Profile。
+
 ## 自动化、归档与变更规则
 
 - 自动化没有恢复、写 Runtime、创 Issue、发布或调整调度的通用授权。实际批准前不得写 Runtime、操作个人工作区或触发旧调度；本状态不声称已重新查询外部调度器。

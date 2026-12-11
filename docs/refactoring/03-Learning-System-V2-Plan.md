@@ -157,7 +157,7 @@ L02–L06 均保留为后续候选，未在本任务回填版本、日期或发�
 | 已发布单元、版本、源码 SHA 与发布证据 | [manifest](../course-v2/manifest.json) | 本文与 STATUS 只保留可核对的摘要；索引不写发布状态 |
 | 个人 Mastery / Implementation | 学习者的独立记录或个人工作区 | main、manifest 和选择器不推断、不回写个人状态 |
 
-状态不能互相推导：Planned 不是 Implemented，Implemented 不是 Accepted，Accepted 不是 Published，Published 也不代表个人掌握或实践。`sourceSha`/Accepted SHA 必须是可解析的完整 40 位提交；已发布单元的 stage 必须在 STATUS 为 Accepted，路径、Gate A/B、附件和 Scenario 证据必须存在。未发布候选不写入 manifest，现有 L01 条目和记录不由映射任务修改。
+状态不能互相推导：Planned 不是 Implemented，Implemented 不是 Accepted，Accepted 不是 Published，Published 也不代表个人掌握或实践。`sourceSha`/Accepted SHA 必须是可解析的完整 40 位提交；已发布单元的 stage 必须与计划一致，`sourceSha` 必须与 STATUS 的 Accepted SHA 及 Gate A 记录的「已验收基线」一致。已验收 Scenario ID 取自 Gate A 的行为证据表（同一格用 `、` 分隔）；发布路径、Gate B 和附件必须存在。未发布候选不写入 manifest，现有 L01 条目和记录不由映射任务修改。
 
 从仓库根运行以下只读命令。选择器按 §4.1 顺序检查第一个未发布单元，前置未发布、阶段未验收或对应 K ID 缺少该阶段证据时返回 `blocked`，不会跳过后续单元；指定 K ID 时同时展开知识前置和缺失证据。
 
@@ -168,6 +168,8 @@ python3 docs/course-v2/course_map.py next K4
 ```
 
 当前可核验示例：`next` 返回 `ready / L02`，使用 R0 固定 SHA、L01 已发布事实和 K1 的 R0 验收证据；`next K4` 返回 `blocked`，明确列出 K3 所需的 R1a 工程/X02 证据及 K4 所需的 R1b 工程/X03 证据，工程任务归 Issue #23。`check` 检查重复 ID、失效依赖/循环、未知阶段、缺失或不存在的证据、不可解析 SHA，以及 Plan/STATUS/manifest/索引之间的状态矛盾；这些结果不授予实现或发布权限。
+
+`ready` 结果同时投影单元目标、知识与单元前置、固定源码路径和 Scenario 对应记录。供 Toolkit 使用的字段映射及 Profile v1 兼容性边界见 [MAR Profile 候选](../course-v2/toolkit-profile/README.md)；它不改变制作、发布或工具接入授权。
 
 ## 5. 每日教学单元：学习体验先于页面章节
 
