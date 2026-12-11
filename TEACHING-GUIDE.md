@@ -26,6 +26,8 @@
 
 ## 可重复质量门禁
 
+MAR 的专业审查（固定源码、Runtime 行为、Scenario、理解验收与发布一致性）不由 Toolkit 通用 review 替代。下列现有检查仍生效；通用 Markdown Schema 与资源校验的迁移依 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)。
+
 每次生成或修订候选后，在仓库根目录运行：
 
 ```sh

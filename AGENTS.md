@@ -1,6 +1,6 @@
 # Mini Agent Runtime · AI 协作规范
 
-## 当前阶段（2026-12-06）
+## 当前状态与授权
 
 当前工程能力、课程发布、详细设计与自动化授权以 [STATUS.md](STATUS.md) 为唯一汇总入口；固定 SHA 的源码、测试与验收记录是具体证据。R1–R7 的目标/候选设计不等于详细 stage spec 或实现。后续工程、课件、阶段标签和自动化分别授权。R0 的历史启动授权见 [R0-T0 确认记录](docs/architecture/stages/R0-T0.md)，不得据此推定后续授权。
 
@@ -15,7 +15,7 @@
 2. 已确认 [ADR](docs/architecture/adr/README.md) 与 [Runtime Architecture V2 Plan](docs/refactoring/02-Runtime-Architecture-V2-Plan.md)：单一 Driver、权威 State、真实行为与渐进式演进；重大变更通过 ADR。目标/候选契约不得提前当作实现。
 3. 已批准的阶段/日增量规格与 [Greenfield Implementation Roadmap](docs/refactoring/04-Refactoring-Roadmap.md)：前置依赖、可写范围、独立授权、安全、验证、Gate A/B 和失败暂停。
 4. [Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) 的独立知识体系、单元与阶段映射。不设固定 56 单元/每阶段七节约束；新正式发布从 L01 开始，已发布 ID 不重编号。
-5. [DESIGN.md](DESIGN.md) 的视觉与交互基线；不可因此强制沿用旧课件内容组织、六章节、模板、CSS/JS。
+5. [DESIGN.md](DESIGN.md) 是现有 MAR 页面的视觉与交互基线，不是共享设计系统的副本；通用表现层与 MAR 教学语义的边界见 Roadmap。
 
 [历史审计](docs/refactoring/01-Current-Architecture-Audit.md) 仅记录归档前源代码及测试局限，不代表当前实现，也不是新接口或课程设计依据。
 
@@ -33,8 +33,6 @@
 
 课件写作、源码与实验凭证、理解验收及生成质量门禁遵循 [TEACHING-GUIDE.md](TEACHING-GUIDE.md)。发布授权与 Gate B 依路线图执行。
 
-Project A 与 B 先共享整体框架，再按每日增量推进研究→设计→实现→验证→课件。每个增量有唯一目标、前置、范围、非目标、验证和知识映射；纯理论/复盘单元可以没有代码变更。日增量验收不冒充整个阶段 Gate A，课程单元验收不冒充整个阶段 Gate B；阶段门禁仍按 Roadmap 完整执行。
-
-工程与教学授权、可写路径、失败暂停和冲突处理依 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md)。后续工程可与已验收内容学习并行，不等待整个阶段或 R0–R5 完成；禁止以旧代码/课件、原 Day34 日序或 old COUNT 推导新教学内容及进度。新课程发布、理解掌握、个人实现三进度独立。
+开工前按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) 核对前置、独立授权和可写路径；遇到验证失败、基线变化或冲突按该文暂停。涉及 Toolkit Profile、通用 author/review、共享 UI、版本升级或正式清单写入，先读 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)。
 
 自动化未获明确恢复授权前不写 Runtime、不操作个人工作区、不触发旧调度。获准后也只处理已验收且明确发布授权的单元，追上证据即暂停，不擅自实现、创 Issue 或发布；日增量通过不自动获得阶段或发布授权。

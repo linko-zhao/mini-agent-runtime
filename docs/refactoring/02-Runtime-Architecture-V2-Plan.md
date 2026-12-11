@@ -2,11 +2,11 @@
 
 **Project A｜统一、可恢复、可渐进演进的 Go Agent Runtime**
 
-版本：Issue #21 目标架构 + Issue #24 契约蓝图 / 2026-12-06｜Document 01 是历史审计证据，不是新实现依据。R0 已在 `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 通过 [Gate A](../architecture/stages/R0-Acceptance.md)，当前 `cmd`、`internal`、`integration` 与该基线一致；本文其余接口、目录、图和测试均为目标设计，不是实际实现。
+版本：Issue #21 目标架构 + Issue #24 契约蓝图 / 2026-12-06｜Document 01 是历史审计证据，不是新实现依据。本文以 [R0 Gate A](../architecture/stages/R0-Acceptance.md) 的固定基线为对照，其余接口、目录、图和测试为目标设计。
 
 ## 0. 本文的规范边界
 
-本文描述 **目标架构、模块边界与跨阶段不变量**，不是一次性交付的 Go 接口规范。第 3 章区分目标系统与 R0 实际源码；第 4–7 章的类型和契约均为成熟阶段候选设计，字段、命名、Phase、Store、ContextEngine 等不得直接作为早期实施要求。当前唯一详细工程规格是已验收的 [R0](../architecture/stages/R0.md)；R1–R7 仍须各自 stage spec、ADR 与授权。决策状态见 [ADR 索引](../architecture/adr/README.md)，实施顺序与门禁见 [04 Roadmap](04-Refactoring-Roadmap.md)。目标设计与阶段事实冲突时记 Gap，不能宣称未实现能力已存在。
+本文描述 **目标架构、模块边界与跨阶段不变量**，不是一次性交付的 Go 接口规范。第 3 章区分目标系统与 R0 基线源码；第 4–7 章的类型和契约均为成熟阶段候选设计，字段、命名、Phase、Store、ContextEngine 等不得直接作为早期实施要求。[R0 详细规格](../architecture/stages/R0.md) 说明该基线范围；当前详细设计与实现状态只查 [STATUS](../../STATUS.md)。决策见 [ADR 索引](../architecture/adr/README.md)，实施授权与门禁见 [04 Roadmap](04-Refactoring-Roadmap.md)。目标设计与阶段事实冲突时记 Gap，不能宣称未实现能力已存在。
 
 ## 1. 设计目标和非目标
 
@@ -698,3 +698,4 @@ Memory store 以租户/会话 scope + entry identity 管理，来源使用 trans
 - 唯一主模型调用路径、消息组完整、权限先于效果、停止不等于撤销、未知不作失败事实等不变量按阶段能力验证。R0 的无写 Tool 不承诺恢复、持久性或 exactly-once。
 - 当前实现、详细设计、课程发布和授权状态以根 [STATUS](../../STATUS.md) 为唯一汇总入口；[R0 Gate A](../architecture/stages/R0-Acceptance.md) 是固定历史证据，R1–R7 候选设计不构成实施授权。
 - Issue #21 的模块覆盖与 ADR 对照见 [架构设计审查](../architecture/reviews/2026-12-06-issue-21-runtime-architecture.md)；Issue #24 的类型/控制权契约、R0 对照、验证和后续依赖见 [契约蓝图审查](../architecture/reviews/2026-12-06-issue-24-runtime-contracts.md)。阶段门禁、工程/课程并行、回退和发布授权均以 [04 Roadmap](04-Refactoring-Roadmap.md) 为准；本设计不构成独立工程、标签、发布或调度授权。
+- 每日工程增量与固定 SHA 证据交接按 [Engineering Pipeline](../architecture/engineering/pipeline.md)；课程对已实现能力的表述以 MAR 验收证据为准，不由共享生产工具判断，见 [Roadmap：MAR 与共享工具链](04-Refactoring-Roadmap.md#mar-与共享工具链)。

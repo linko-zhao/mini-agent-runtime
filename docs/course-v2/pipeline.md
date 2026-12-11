@@ -4,6 +4,8 @@
 
 规范来源：[Learning Plan](../refactoring/03-Learning-System-V2-Plan.md) · [Roadmap](../refactoring/04-Refactoring-Roadmap.md) · [TEACHING-GUIDE](../../TEACHING-GUIDE.md) · [DESIGN](../../DESIGN.md) · [Engineering Pipeline](../architecture/engineering/pipeline.md)。知识依赖只读 Learning Plan，工程事实只读 STATUS 与固定验收记录，发布事实只读 [manifest](manifest.json)；本文件不复制这些状态。
 
+本流程负责 MAR 教学领域契约；采用 Toolkit 后，通用 Markdown author/review 及校验按 [MAR 与共享工具链](../refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 执行。候选审查与构建不等于发布；接入前继续执行下列现有流程。
+
 ## 1. 一次只准备一个单元
 
 每次生产只处理一个有明确知识依赖的单元。先从仓库根运行只读选择器，再核对独立授权；`ready` 只表示知识与工程证据就绪，不表示可以制作或发布。

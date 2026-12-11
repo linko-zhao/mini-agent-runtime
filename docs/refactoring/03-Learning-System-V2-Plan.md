@@ -152,7 +152,7 @@ L02–L06 均保留为后续候选，未在本任务回填版本、日期或发�
 | 数据 | 唯一维护来源 | 其他文件允许保存的内容 |
 |---|---|---|
 | K ID、知识/单元前置、目标阶段与能力目标 | 本文 §2、§4.1 | 索引只按 K ID 关联工程与证据，不复制知识依赖或单元顺序 |
-| 工程模块/类型、待决契约、Scenario 与待补证据 | `knowledge-map.json` | 本文只解释契约和选择示例，不维护第二份逐主题证据表 |
+| K ID 与工程模块/类型、待决契约、Scenario ID 及待补证据的关联 | [knowledge-map.json](../course-v2/knowledge-map.json) | 实际模块/类型以固定源码为证；候选契约见 Runtime Plan；Scenario 的输入、命令与结果以固定验收或设计记录为证，索引不复制原始证据 |
 | 已实现、已验收及阶段固定 SHA | [STATUS](../../STATUS.md) 与其链接的固定验收记录 | 索引引用阶段；实现未验收时必须自行提供完整 `sha`，不得借用其他阶段 SHA |
 | 已发布单元、版本、源码 SHA 与发布证据 | [manifest](../course-v2/manifest.json) | 本文与 STATUS 只保留可核对的摘要；索引不写发布状态 |
 | 个人 Mastery / Implementation | 学习者的独立记录或个人工作区 | main、manifest 和选择器不推断、不回写个人状态 |
@@ -279,12 +279,10 @@ L01 以 R0 的模型与固定只读工具闭环为起点，关联 K0/K1 和 K3 �
 
 ## 10. 课程实施与质量门禁
 
-每日生成、候选审查、发布事务和幂等规则的执行契约见 [Daily Learning Pipeline](../course-v2/pipeline.md)，可复用提示词见[生成提示词](../course-v2/generation-prompt.md)。本节保留知识体系与阶段门禁，不另建第二套发布流程。
+每日制作、候选审查、发布事务和幂等规则见 [MAR 教学流程](../course-v2/pipeline.md)；内容与交付状态、Toolkit 通用 author/review 和 LDS 表现层的边界见 [Roadmap](04-Refactoring-Roadmap.md#mar-与共享工具链)。本计划不另建生产、发布或进度系统。
 
 按 [Roadmap](04-Refactoring-Roadmap.md) 执行“日增量证据→单元验收/独立发布→阶段 Gate A/B”。已验收日增量可以先制作对应单元，不必等待整个阶段；阶段 Gate A/B 仍综合检查全部能力与课程。L01 的样板、人工首发和 Gate B 是固定历史证据，见 [Gate B 与首发记录](../course-v2/R0-Gate-B.md)，当前发布状态只读 STATUS 与 manifest。
 
-在 `docs/course-v2/` 维护已发布单元、入口、manifest、可复现凭证、必要本地共享资源及验证记录。知识地图/课程路线以本文为源，视觉以根 DESIGN 为源，实际 unit manifest 只管理已批准单元 ID、顺序、阶段/增量、完整 SHA、证据、版本和发布状态，不另建冲突计划。无课件不创建空资源目录。
-
-每次生产：读取最新 main、STATUS 与 manifest → 核验增量/阶段 SHA、授权、契约和可写路径 → 选择单元问题与先修 → 写连续讲义 → 核对事实/参考版本 → 比对实验与 Go 或设计证据 → 验证渲染、可访问性、离线、移动端和键盘 → 经独立发布授权更新索引/manifest/STATUS 并回读。理论/复盘单元使用设计或历史证据及无代码理解验收，不伪造 Go fixture。
+MAR 维护教学语义、源码展示与实验要求，见 [TEACHING-GUIDE](../../TEACHING-GUIDE.md)；现有页面遵循 [DESIGN](../../DESIGN.md)。正式发布条目由 MAR 写入 [manifest](../course-v2/manifest.json)；Profile 只读项目事实，不保存另一份知识地图、先修条件或状态。
 
 验证失败、证据冲突、越权路径或基线变化时停止，不补假证据，不更改 Runtime/个人代码来迁就课件。未验收能力只能明确标为设计推演，不能作为 tested 能力发布。自动化恢复条件由 Roadmap 统一管理；实际批准前不写 Runtime、不操作个人工作区、不触发旧调度。

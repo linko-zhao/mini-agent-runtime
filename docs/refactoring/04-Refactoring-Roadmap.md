@@ -1,6 +1,6 @@
 # 04 · Greenfield Implementation Roadmap
 
-日期：2026-12-04（历史评审）｜治理更新：2026-12-06（Issue #25）。当前能力与授权状态统一见根 [STATUS](../../STATUS.md)，本文件不复制状态表。
+日期：2026-12-04（历史评审）｜治理：[Issue #25](https://github.com/linko-zhao/mini-agent-runtime/issues/25)。当前能力与授权状态统一见根 [STATUS](../../STATUS.md)，本文件不复制状态表。
 
 规范来源：[02 目标架构](02-Runtime-Architecture-V2-Plan.md) · [03 教学体系](03-Learning-System-V2-Plan.md) · [ADR](../architecture/adr/README.md) · [R0 实施规格](../architecture/stages/R0.md)。历史审计仅风险记录。
 
@@ -87,14 +87,14 @@ flowchart TD
 
 ## 4. 教学验收：单元与 Gate B(stage)
 
-逐日生成、候选审查、发布事务与幂等规则按 [Daily Learning Pipeline](../course-v2/pipeline.md) 执行；本节定义阶段门禁与授权边界。
+逐日制作、候选审查、发布事务与幂等规则按 [MAR 教学流程 #30](../course-v2/pipeline.md) 执行；本节定义阶段门禁与授权边界。
 
 按 [教学规范](../../TEACHING-GUIDE.md#gate-b-教学质量检查) 验收讲义、源码、实验、理解迁移与页面证据。关闭源码折叠区时，工程设计和运行逻辑仍须可独立阅读。
 
 - **单元验收**：以已验收日增量或阶段的完整 SHA 为事实来源，定义先修、场景、实际证据和 tested/simulation/proposed 标签。理论/复盘单元可无代码变更，但必须有明确设计/历史证据与无代码理解验收。
 - **新内容类型**：首次出现时确认对应样板、交互和可访问性；不要求为每个未来阶段预建模板。L01 的首样板、人工首发和 Gate B 证据是固定历史记录，不作为后续自动发布授权。
 - **Gate B(stage)**：在阶段 Gate A 后综合检查该阶段全部计划单元、知识覆盖、实验与真实源码一致性；单个单元发布不等于阶段 Gate B。
-- **发布**：每次正式发布须独立授权，只写获批课程/manifest/证据路径，回读 unit ID、版本、完整 SHA、入口和幂等结果；在同一提交更新 STATUS。发布不是工程开发授权。
+- **发布**：每次正式发布须独立授权，由 MAR 按教学流程写入获批课程/入口/manifest/证据路径并回读结果，同一提交更新 STATUS。制作、构建与发布均不授予工程开发权限。
 - **个人进度**：Publication、Mastery、Implementation 分离；课程制作和自动化不得修改个人工作区或固定验收基线。
 
 ## 5. 自动化恢复门禁（未获恢复授权）
@@ -116,30 +116,45 @@ flowchart TD
 | --- | --- |
 | [STATUS](../../STATUS.md) | 当前能力、详细设计、发布与授权状态汇总；状态变化与证据在同一提交更新 |
 | 02 Runtime Plan | 目标架构、候选契约和跨阶段不变量，不写当前完成度 |
-| 03 Learning Plan | 知识 ID、依赖、单元类型与教学路线，不复制发布状态 |
+| [03 Learning Plan](03-Learning-System-V2-Plan.md#43-工程证据映射与状态契约) | 知识地图（K ID、知识与课程前置、阶段映射）的定义及事实来源索引，不复制发布状态 |
+| [knowledge-map.json](../course-v2/knowledge-map.json) | K ID 到工程模块/类型、Scenario ID 与 Gap 的关联；Scenario 的输入、实际命令与观测结果以固定验收记录为准 |
+| [manifest.json](../course-v2/manifest.json) | MAR 正式单元、版本、顺序、源码 SHA 与发布凭证；不是候选内容或个人学习进度清单 |
 | 04 Roadmap | 日增量流程、权限、门禁、自动化和冲突处理 |
-| ADR / increment/stage spec | 已确认决策与获批实施范围；Accepted/Designed 不等于实现 |
+| ADR / increment/stage spec | 已确认决策与获批实施范围；批准设计不证明已实现 |
 | Gate A/B、首发和设计审查记录 | 指定 SHA/版本的不可变历史证据，不改写成最新状态 |
-| DESIGN / TEACHING-GUIDE | 视觉交互与课件质量规范 |
+| [DESIGN](../../DESIGN.md) / [TEACHING-GUIDE](../../TEACHING-GUIDE.md) | 现有 MAR 页面基线 / Runtime 教学语义、源码展示与实验验收 |
 
-README 和规划入口只链接上述来源。出现差异时以当前源码和固定验收证据核查，记录 Gap 并修正索引；不得同时维护两份冲突规范或静默改写历史。
+[README](../../README.md) 和规划入口链接上述来源，[AGENTS](../../AGENTS.md) 给出协作入口。出现差异时以当前源码和固定验收证据核查，记录 Gap 并修正索引；不维护第二份规则或静默改写历史。
 
 ### 6.2 工作流权限与可写路径
 
 | 工作流 | 明确授权后可写 | 始终禁止/需另行授权 | 失败处理 |
 | --- | --- | --- | --- |
 | 工程研究/设计 | 获批设计、ADR、increment/stage spec、设计审查，以及设计状态变化时的 STATUS | Go/CI、课件、标签和发布须另行授权 | 只记录设计结论与未决项，不创建空包/接口 |
-| 工程实现/验证 | 获批 `go.mod`、`cmd`、`internal`、`integration`、`.github` 及对应工程证据/STATUS | 课件、个人工作区、归档、发布和自动化须另行授权 | 验证失败不提升 STATUS，不交付为已验收能力 |
-| 教学制作/验证 | 获批 `docs/course-v2`、样板、附件与教学验证记录/STATUS | Runtime/CI、个人工作区、归档和工程 Gate A 结论 | 证据不一致停止发布，不修 Runtime 来迁就课件 |
-| 发布/标签 | 获批 manifest/入口/发布记录及同提交 STATUS，或经独立授权创建指定标签 | 不得从制作授权推导发布/标签；不得移动固定 SHA/tag | 回读或幂等失败则停止，保留原发布状态 |
+| [工程实现/验证 #29](../architecture/engineering/pipeline.md) | 获批 `go.mod`、`cmd`、`internal`、`integration`、`.github` 及对应工程证据/STATUS | 课件、个人工作区、归档、发布和自动化须另行授权 | 验证失败不提升 STATUS，不交付为已验收能力 |
+| 教学制作/验证 | 获批候选课件、样板、附件与教学验证记录；STATUS 只可同步候选事实 | 不写 Runtime/CI、个人工作区、归档、工程 Gate A；正式入口、manifest 与 Published 状态须发布授权 | 证据不一致停止发布，不修 Runtime 来迁就课件 |
+| 发布 / 阶段标签（各自授权） | 获批课程文件、入口、manifest、发布记录及同提交 STATUS；标签授权只允许创建指定标签 | 不得从制作推导发布，也不得从发布推导标签；不得移动固定 SHA/tag | 校验、回读或幂等失败即暂停；不得交付部分结果，按发布事务处理 |
 | 自动化 | 仅用户明确批准的任务、路径和日程 | 个人工作区和归档始终禁止；Runtime、Issue 和旧调度须各自明确授权 | 证据不足、冲突、越界或失败立即暂停并报告 |
 | 个人学习实践 | 学习者自己的分支、fork、worktree 和练习 fixtures | main 参考实现与自动化不得覆盖个人代码 | 个人失败不改变发布、掌握或 main 状态 |
 
 所有工作流开工前核对最新 main 和范围。并行改动只落在各自授权路径；发生同范围并发提交、基线移动、规范冲突或未审查 schema 时暂停，重读并审查后再提交，禁止强推或覆盖他人变更。回退使用正常增量提交；任何未决外部效果先冻结相关调度、保留 ledger/evidence，不以 git revert 当业务回滚。
 
+### MAR 与共享工具链
+
+| 所有者 | 职责 | 边界 |
+| --- | --- | --- |
+| MAR 工程（#29） | 选题、设计及实施授权、Go 实现、真实测试；通过后交付固定 SHA、验收记录与 Scenario 证据 | Runtime 领域事实仅由 MAR 的源码、测试和验收记录证明 |
+| MAR 教学（#30 / #31） | 用固定工程证据确定教学目标、讲解深度、源码展示、实验与理解验收；检查 Runtime 专业正确性、课程依赖及正式发布一致性 | 接入后通用 Markdown author/review、Schema/资源检查交给 Toolkit；[现有 MAR 门禁](../../TEACHING-GUIDE.md#可重复质量门禁) 在获准替换并验证覆盖前继续生效 |
+| Learning Toolkit | 固定版本安装、读取项目 Profile、通用 Markdown author/review、通用 Source/Schema/Validator 和生产审查编排 | MAR Profile 只读并适配 §6.1 的事实来源；不判断 Runtime 是否实现、不维护第二份工程状态或课程进度、不回写权威来源 |
+| Learning Design System（LDS） | 共享 Tokens、组件、页面、交互及无障碍规范 | MAR 提供 Runtime 专属教学语义与场景要求；不复制公共 UI 或实现共享 Renderer。本次不迁移现有页面 |
+
+**接入与升级。** Toolkit/LDS 各自的维护方提供版本与兼容性约束；MAR 维护方负责独立批准采用的组合及升级。接入提交必须记录可复现的 Toolkit 与 LDS 确切版本（不可变发行版或完整 SHA），以及所需 Profile、Source/Schema、渲染接口的兼容版本；不跟随 `latest` 或移动分支。升级前在获批隔离候选上验证 Profile 只读、通用审查与 MAR 专业门禁、构建及适用的离线/键盘/无障碍行为；记录命令、结果、未验证项和回退基线，失败不切换固定版本，也不改正式发布。是否已接入只查 [STATUS](../../STATUS.md)。
+
+**内容状态 ≠ 交付状态。** MAR 在候选审查记录中记录 Draft（草稿）、Reviewed（已完成审查并记录结论）、Content Ready（内容及其证据通过适用的通用和 MAR 门禁）。Built 记录某个候选版本的构建产物，不代表审查通过，也不改变正式清单。Published 仅由获独立发布授权的 MAR 流程在内容就绪、交付物通过发布前检查后确认，写入正式 manifest 与发布证据，并同提交更新 STATUS。Toolkit 审查输出或构建产物不能直接写正式清单或提升 STATUS。工程能力/验收状态仅随获批工程或设计增量及其证据更新。
+
 ## 7. 当前授权边界与后续依赖
 
 - Issue #25 只统一治理文档，不授权 Go 实现、新课件、标签、发布或自动化。
-- [Issue #26](https://github.com/linko-zhao/mini-agent-runtime/issues/26) 可在本治理基线上审查现有 Go 骨架；任何实际 Go 改动仍须符合其范围和明确授权，已有骨架足够时不做无益重构。
+- #29 的工程证据是 #30 教学选题和 #31 专业审查的输入；Toolkit/LDS 接入、版本/兼容性验证及任何通用检查迁移另行授权。#25 不改变现有门禁或候选的就绪状态。
 - R1a 及后续能力由 [Issue #23](https://github.com/linko-zhao/mini-agent-runtime/issues/23) 跟踪，逐增量完成 spec/ADR、独立授权、真实验证与 STATUS 更新；R0 的历史启动授权不能复用。
 - 历史归档、R0/L01 固定证据、个人工作区和旧自动化不因本治理更新而改变。
