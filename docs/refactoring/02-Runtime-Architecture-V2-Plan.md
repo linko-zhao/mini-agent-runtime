@@ -16,7 +16,7 @@
 
 ### 1.1 核心不变量
 
-1. 同一个 Run 只有一份权威运行事实；R0/R1 由 Driver 私有局部历史及计数承载，R2 才物化为显式 RunState。任何视图、checkpoint payload、事件、memory 或数据库记录都不是第二个在线状态。
+1. 同一个 Run 只有一份权威运行事实；R0 由 Driver 私有局部历史及计数承载，R1 计划沿用，R2 才物化为显式 RunState。任何视图、checkpoint payload、事件、memory 或数据库记录都不是第二个在线状态。
 2. 只有 Driver 能提交控制状态。模型、工具、scheduler、用户审批返回结果/命令；不能直接改 RunState。
 3. 外部 I/O 与控制事实的接纳分开；R0 同步调用后校验再接纳，R2+ reducer 不做 I/O，具备 revision/owner/attempt 的阶段才检查相应凭据。
 4. 每次主模型决策只有一个 Generate 入口；Context 只提供输入视图，Summary 的辅助模型调用单独标识、计费和审计。
@@ -43,7 +43,7 @@
 
 | 方案 | 优点 | 局限 | 选择 |
 |---|---|---|---|
-| 同步 imperative loop + 钩子 | 入门清晰、低成本、局部 IO 直观 | 暂停/跨进程无法基于调用栈恢复，钩子越来越多，权威状态容易分离 | R0/R1 的实际实现；R2 原位演进到 state-driven |
+| 同步 imperative loop + 钩子 | 入门清晰、低成本、局部 IO 直观 | 暂停/跨进程无法基于调用栈恢复，钩子越来越多，权威状态容易分离 | R0 已实现同步 loop，R1 计划沿用；R2 原位演进到 state-driven |
 | 显式状态驱动 Driver | reducer 可测试，阶段可持久化，step/decision/结果可解释，适合单请求串行演进 | 状态事件设计/持久化复杂度；需要区分程序控制与外部事实 | **选定**，纯函数 + 同步 driver，持久化按需 |
 | 通用事件驱动图/持久工作流 | 动态拓扑、高并发、异步编排/恢复更自然 | graph/runtime、事件路由、幂等、版本化复杂；过早妨碍教学 | 后续上层/对照，不成为当前必要依赖 |
 
@@ -59,13 +59,14 @@
 flowchart LR
   U["调用者 / CLI / 后续 API"] --> H["Host：可信身份、配置、依赖组装"]
   AH["Approval / Cancel / Resume"] --> H
-  SCH["Scheduler：有界队列与 worker"] --> D
+  SCH["Scheduler：Run 队列、worker 与资源上限"] --> D
   H --> D["Runtime Driver：唯一执行核心"]
   H -. "R6 Submit / backpressure" .-> SCH
-  D --> RS["RunState：权威运行事实"]
+  D -->|"按原调用顺序接纳并提交工具结果"| RS["RunState：权威运行事实"]
   D --> M["Model / Provider Adapter"]
   M --> LLM["LLM endpoint"]
   D --> T["Tool Registry / Executor"]
+  T -->|"执行结果 Outcome"| D
   T --> L["Local application tool"]
   T --> MC["MCP Adapter"]
   MC --> MS["MCP server"]
@@ -128,15 +129,15 @@ flowchart TD
 | 模块 / 引入阶段 | 职责与写入所有权 | 非职责 | 依赖方向 | 扩展 Seam |
 | --- | --- | --- | --- | --- |
 | **Host** / R0 CLI 已有；可信 Host 随 R1/R3 增强 | 唯一 composition root；解析配置、组装依赖、验证调用者身份，调用 Start/Resume/Cancel/Get；R6 可提供 queued Submit | 不实现 Agent loop，不直接执行 Tool，不复制 Driver 历史或另建队列 | 依赖 runtime、R6 Scheduler 及具体 Adapters；runtime/scheduler 不依赖 Host | 新入口复用同一 Driver；同步调用与 queued Submit 分流；principal/config 校验按阶段扩展 |
-| **runtime.Driver** / R0；R2 原位演进 | 每 Run 唯一写者；唯一主 `Generate` 调用点；校验、授权协调、外部 I/O 与事实接纳、预算和终止 | 不做 wire 编解码、存储实现、队列调度或业务 Tool 实现 | 依赖 model/tool/runstate/contextview/lifecycle/observe；不被这些模块反向依赖 | R0 `Run`；R3 增加 Resume 等命令；R6 Scheduler 复用同一 Interface |
+| **runtime.Driver** / R0；R2 原位演进 | 每 Run 唯一写者；唯一主 `Generate` 调用点；校验、授权协调、预算和终止；R6 按原调用顺序接纳并提交并行工具结果 | 不做 wire 编解码、存储实现、Run 队列调度或业务 Tool 实现 | 依赖 model/tool/runstate/contextview/lifecycle/observe；不被这些模块反向依赖 | R0 `Run`；R3 增加 Resume 等命令；R6 Scheduler 复用同一 Interface |
 | **runstate** / R2 | 显式 State/Event、纯 `Reduce`、revision 和合法转移；Driver 提交后的唯一权威事实 | 不持有 live ctx/client，不调度、不做 I/O，不直接接收模型或工具写入 | 只依赖中立值类型；被 runtime/lifecycle/observe 使用 | State/Event schema 由 R2 ADR 冻结；迁移由 R4a 处理 |
 | **model / provider** / R0 协议；R1b 真实 Adapter | 中立 Message/Request/Response；Provider Adapter 翻译 wire、usage 和错误；无 RunState 写权 | 不运行 loop、不执行 Tool、不授权、不写 Memory；辅助摘要不得冒充主 Generate | runtime 依赖 model；provider 依赖 model 和厂商 SDK，model 不依赖 provider | `Model.Generate` 是唯一主决策 seam；按真实 Provider 新增 Adapter，不复制协议 |
-| **tool** / R1a；R0 仅有具体只读函数 | Registry snapshot、可见定义、整批预检、policy/授权、PreparedBatch、Invoke；把本地/MCP 结果分类为 Outcome | 不更新 RunState、不调用模型、不自行审批或隐藏重试；可见性不等于授权 | runtime 依赖 tool；tool 使用本地/MCP Adapter 与策略值，并拥有 Outcome 映射 | `Registry`/`Executor`/具体 Tool Interface 由 R1a 定义；R6 才扩展受控并行 |
+| **tool** / R1a；R0 仅有具体只读函数 | Registry snapshot、可见定义、整批预检、policy/授权、PreparedBatch；Executor 执行本地/MCP 调用并返回分类后的 Outcome | 不按调用顺序接纳或提交结果，不更新 RunState、不调用模型、不自行审批或隐藏重试；可见性不等于授权 | runtime 依赖 tool；tool 使用本地/MCP Adapter 与策略值，并拥有 Outcome 映射 | `Registry`/`Executor`/具体 Tool Interface 由 R1a 定义；R6 Executor 才扩展受控并行 |
 | **mcp** / R1b | MCP session、discovery、协议/transport 生命周期；返回 MCP result、RPC error 与 transport error | 不拥有模型 CallID、业务 principal、Runtime 重试/审批或 tool.Outcome；RPC error 不证明未执行 | tool 依赖 mcp；mcp 不依赖 runtime/model/tool，协议结果由 tool Adapter 翻译 | 固定协议版本后接官方 SDK/transport；原子替换 discovery/config snapshot |
 | **lifecycle / HITL / recovery** / R3、R4a/b/c | R3 暂停与审批命令；R4a 持久化；R4b intent/receipt/核验；R4c claim/epoch 与恢复执行权 | 不另起执行 loop，不把 CAS 当外部 exactly-once，不把快照序列化当 durable ACK | runtime 依赖 lifecycle；lifecycle 依赖 runstate/store seam，不依赖 scheduler | 内存 Store → 事务 Store → evidence/claim Adapter；每步独立验收 |
 | **contextview** / R5a | 从已接纳历史构建 owned ModelInputView；完整 turn/tool group、来源、预算、可选摘要 | 不覆盖历史、不执行主 Generate、不直接修改 Memory | runtime 依赖 contextview；R5a 只依赖 model 值类型，R5b 才增加 memory.Reader | R5a 固定策略组合；R5b 增加 scoped memory selection；摘要为独立计量辅助 I/O，不设通用插件链 |
 | **memory** / R5b | 长期数据的 scope、来源、TTL、generation、查询与 post-commit 维护 | 不作为权威 RunState，不把摘要/检索文本提升为指令，不跨租户授权 | contextview 通过 Reader 读取；Driver 在事实提交后触发 maintenance；memory 不 import contextview/runtime | Store 与维护策略由 R5b ADR 决定；更新失败不反转已完成 Run |
-| **scheduler** / R6 | 接收 Host Submit；多 Run 有界队列、worker、取消/背压、lease/renewal、受控工具并行与稳定归并 | 不复制 Driver loop，不绕过 RunState，不承诺无界并发或分布式调度 | Host 调用 Submit；scheduler 依赖 runtime/lifecycle/observe；runtime 不依赖 scheduler | 从单进程有界实现开始；分布式队列须新 ADR，不是默认目标 |
+| **scheduler** / R6 | 接收 Host Submit；管理 Run 级调度与资源：有界队列、worker、取消/背压、租约协调和并发上限 | 不派发批内工具调用、不归并或提交工具结果，不复制 Driver loop 或 RunState，不承诺无界并发或分布式调度 | Host 调用 Submit；scheduler 依赖 runtime/lifecycle/observe；runtime 不依赖 scheduler | 从单进程有界实现开始；分布式队列须新 ADR，不是默认目标 |
 | **observe** / R2 投影；R6 trace/metrics | 消费已提交事件形成只读事件/快照投影、低基数指标和脱敏 trace | 不控制状态、不保证业务副作用、不作为恢复事实源或通用事件总线 | runtime/scheduler 发出事实；observe 只读 runstate 投影 | Exporter/backend 后置选择；观测失败策略不得改变已提交事实 |
 | **evaluation** / R7 | 固定 fixture、质量/安全/恢复评估、回归报告与阈值门禁；通过公共 Interface 驱动 | 不在线调度生产 Run，不读取私有状态代替行为，不以自报指标替代测试证据 | 测试/评估代码依赖 runtime/observe；生产 runtime 不依赖 evaluation | 数据集、评分器和 SLO 由 R7 规格定义；早期 Go tests 是证据但不等于本模块已实现 |
 | **safety** / R0–R7 逐阶段 | 身份、allowlist/schema、授权/审批、budget、provenance、资源隔离、脱敏与威胁模型的横切约束 | 不集中于一个万能 Safety loop，不在 R7 才首次出现，不信任模型声明的权限 | 策略值由 Host 注入 runtime/tool/contextview/lifecycle/scheduler；安全模块不反向驱动 | 先就近实现并验收；出现共享策略语义后才提取共享包，变更由对应 ADR 管理 |
@@ -163,11 +164,11 @@ flowchart LR
 | Host | [`cmd/runtime/main.go`](../../cmd/runtime/main.go) 组装 Scripted、固定 reader、limits 并调用 `Driver.Run` | 无 API、可信 principal、Approval/Resume 命令；按 R1/R3 真实需求增强，不提前建 host 包 |
 | Driver | [`internal/runtime/driver.go`](../../internal/runtime/driver.go) 是唯一 loop 和生产 `Generate` 调用点，持有私有 history/计数 | 无显式状态机、持久化或 scheduler；R2 原位演进，R6 复用同一核心 |
 | Model / Provider | [`internal/model/model.go`](../../internal/model/model.go) 定义中立协议；[`scripted.go`](../../internal/model/scripted.go) 为确定性 Model | 无真实 Provider、usage、streaming 或 wire Adapter；R1b 按选型实现 |
-| Tool / MCP | [`internal/document/document.go`](../../internal/document/document.go) 只有固定进程内只读读取，Driver 显式选择 | 无 Registry/Executor、多 Tool、批预检、通用 ACL 或 MCP；R1a/R1b 引入并迁移具体能力 |
+| Tool / MCP | [`internal/document/document.go`](../../internal/document/document.go) 只有固定进程内只读读取，Driver 显式选择 | 无 Registry/Executor、多 Tool、批预检、通用 ACL 或 MCP；R1a/R1b 引入并迁移具体能力，R6 才引入批内并行 |
 | RunState | history、已见 CallID、attempt 计数是 Driver 私有局部事实 | 无显式 State/Event/reducer/revision/ledger；R2 才物化 |
 | Lifecycle / HITL / Recovery | 仅有同步 Run、context 取消和 typed terminal error | 无 Approval、Checkpoint/Store、Resume、claim、receipt 或恢复；R3/R4a/b/c 分段引入 |
 | Context / Memory | 每轮复制完整 history 和固定 ToolDefinition；字节预算在 Driver | 无 Context view、摘要、token 预算或长期 Memory；R5a/R5b 引入 |
-| Scheduler | 调用者同步执行一个 Run，无队列/worker/并行 Tool | 无多请求调度、lease/renewal、背压；R6 引入 |
+| Scheduler | 调用者同步执行一个 Run，无队列或 worker | 无多 Run 调度、lease/renewal、背压；R6 引入 |
 | Observe | [`Result`](../../internal/runtime/driver.go) 返回 Final、History、ModelAttempts、ToolAttempts；集成测试观察真实调用 | 无事件投影、trace、metrics/exporter；R2/R6 引入，Result 不升级为第二事实源 |
 | Evaluation | [`integration/runtime_test.go`](../../integration/runtime_test.go) 与 [`architecture_test.go`](../../integration/architecture_test.go) 验证 R0 行为和唯一 Generate | 无质量数据集、评分器、SLO 或安全评估模块；R7 建立，不能把单测称作 Evaluation 平台 |
 | Safety | 固定 allowlist、严格 JSON/ID/角色校验、字节/次数/时间预算、取消、无网络/凭据 | 无通用认证授权、租户、审批、provenance、威胁模型；按 R1–R7 增量补齐 |
@@ -211,16 +212,16 @@ R0 **没有** `Tool`、`RunState`、`RunStore`、`ContextEngine`、`Memory` 或 
 ~~~mermaid
 flowchart TD
   Host["Host\nStart / Resume / Cancel commands"] --> D["Driver\n唯一控制写者"]
-  Scheduler["Scheduler\nSubmit / worker trigger"] --> D
+  Scheduler["Scheduler\nRun 队列 / worker / 资源上限"] --> D
   D --> CV["ContextEngine.Build\nInputContext → ModelInputView"]
   CV --> Req["Model.Request\nowned Messages + ToolDefinitions"]
   Req --> M["Model.Generate\nResponse / Usage / error"]
   M --> D
-  D --> RS["RunState\nHistory / Pending / Calls / Budget / Final"]
+  D -->|"按原调用顺序接纳并提交工具结果"| RS["RunState\nHistory / Pending / Calls / Budget / Final"]
   RS --> Msg["Message → Call"]
   RS --> CR["CallRecord → Attempt"]
   D --> Tool["Tool.Executor\nPreparedBatch / Outcome / EvidenceRef"]
-  Tool --> D
+  Tool -->|"执行结果；R6 可乱序返回"| D
   D --> LC["Lifecycle\nStoredRun / Lease / RecoveryPlan"]
   LC --> RS
   RS --> Event["accepted Event"] --> Obs["Observe projection"]
@@ -232,13 +233,13 @@ flowchart TD
 
 数据归属规则：
 
-- **Driver** 拥有控制权和提交顺序；Model、Tool、Scheduler 只返回响应、Outcome 或命令，不能直接修改 RunState。
+- **Driver** 拥有控制权和提交顺序；R6 工具结果即使乱序返回，也由 Driver 按原调用顺序接纳并提交。Model、Tool、Scheduler 不能直接修改 RunState。
 - **RunState** 拥有已接纳 History、Pending/CallRecord/Attempt、Budget 和 Final；`Revision` 是逻辑事实序号，不等于 Store version、lease epoch、Provider/RPC ID 或 trace ID。
 - **Lifecycle** 拥有持久记录包装和恢复执行权证据：`StoredRun.Version`、`Lease/OwnerEpoch` 与 State.Revision 各自独立；Store 返回已保存事实，不驱动下一步。
 - **Context** 拥有派生 `ModelInputView` 和来源/预算报告；它读取历史快照但不覆盖历史。R5a 不依赖 Memory，R5b 才增加 scoped Reader。
 - **Memory** 拥有长期数据及其 scope/source/TTL/generation；Reader 返回输入数据，maintenance 只消费已提交 revision，二者都不是在线 RunState。
-- **Tool** 拥有 Registry/config snapshot、PreparedBatch 和 Outcome 分类；真实外部效果由 receipt/evidence 证明，不由返回 error 的有无推断。
-- **Scheduler** 只拥有队列、worker 和背压状态；每个 Run 的权威事实仍在同一 Driver/RunState 中。
+- **Tool** 拥有 Registry/config snapshot、PreparedBatch 和 Outcome 分类；Executor 执行工具调用（R6 可受控并行）并返回 Outcome，不归并或提交。真实外部效果由 receipt/evidence 证明，不由返回 error 的有无推断。
+- **Scheduler** 只管理 Run 级调度与资源（队列、worker、背压、并发上限及租约协调），不持有工具结果或 RunState；运行事实仍由 Driver 提交。
 
 ### 4.3 模块输入、输出、错误与扩展 Seam
 
@@ -252,7 +253,7 @@ flowchart TD
 | **Lifecycle / Store / Recovery** / R3–R4 候选 | State/Event、command ID、claim/epoch、外部 evidence | StoredRun、Lease、RecoveryPlan、持久化 ACK/error | commit ACK 丢失先按 command/event ID load 核验；外部 Unknown 保守 hold；CAS 失败不等于外部效果未发生 | 拥有持久包装/lease，不拥有在线控制权；Store/evidence Adapter 按 R4a/b/c 替换 |
 | **ContextEngine** / R5a 候选 | 历史快照、可信 policy、ToolDefinitions、budget；R5b scoped memory | owned ModelInputView、来源选择报告、估算/辅助用量 | 硬预算或必要输入失败则零主模型；摘要辅助失败按 ADR 明确处理；miss 不等于 error | 只写派生 view，不改历史/Memory；Summarizer 是独立计量辅助 I/O |
 | **Memory** / R5b 候选 | scoped query、已提交 revision/range/digest、maintenance operation ID | entries、generation、maintenance report/error | 无记录是 miss；存储错误不能静默当 miss；维护失败不反转已完成 Run，重做按 operation ID 去重 | 只拥有长期数据；Reader 与 post-commit maintenance 分开，Store 由 R5b ADR 选择 |
-| **Scheduler** / R6 候选 | Host Submit、cancel、worker/lease trigger、资源预算 | 入队 ACK/backpressure、RunView 转发、worker/queue 指标 | 队列满返回明确 backpressure；stale worker/lease 不得新派发或提交；取消不表示外部效果已撤销 | 只拥有队列/worker；复用 Driver Interface，不另建 RunState；分布式 Adapter 需新 ADR |
+| **Scheduler** / R6 候选 | Host Submit、cancel、worker/lease trigger、资源预算 | 入队 ACK/backpressure、RunView 转发、worker/queue 指标 | 队列满返回明确 backpressure；stale worker/lease 不得新派发或提交；取消不表示外部效果已撤销 | 只管理 Run 级调度与资源；复用 Driver Interface，不接纳工具结果或另建 RunState；分布式 Adapter 需新 ADR |
 
 跨模块错误值必须可判定并保留 `errors.Is/As` 原因；展示给模型的安全 Tool 错误、返回 Host 的 terminal error、写入 ledger 的外部事实和 Observe 的诊断是不同投影，不能用字符串或单次 `error != nil` 互相替代。
 
@@ -276,7 +277,7 @@ flowchart TD
 
 - 每 Run 同一时刻只有一个控制写者；不同 Run 不共享可变 history、CallID 集合或 Result。共享 Model/Tool/Store 必须声明并发安全，R0 已由独立并发 Run 和 race 测试覆盖当前范围。
 - R3 等待审批释放 worker/claim；R4c 以 claim/epoch 拒绝 stale commit，但不能据此推断旧 worker 的外部请求已停止。证据不足时 hold，不启动新效果。
-- R6 才允许多 Run worker 和受控 Tool 并行；并行结果按原 CallKey 顺序归并。迟到结果只能作为带 CallKey/attempt/evidence 的候选事实，不能绕过 Driver 直接写状态。
+- R6 才允许多 Run worker，以及 Tool Executor 在限额内并行执行同批符合条件的工具调用。Executor 返回 Outcome；Driver 按提案中的原调用顺序接纳并提交，不按返回先后归并。迟到结果只能作为带 CallKey/attempt/evidence 的候选事实，不能绕过 Driver 直接写状态。
 - Observe、Evaluation 和 Memory maintenance 不持有在线写锁；它们消费已提交快照/事件，失败不得把已接纳事实改成另一结果。
 
 ### 4.5 关键 Go 形态示例（候选，不冻结早期实现）
@@ -469,7 +470,7 @@ Driver 用显式 transition 拆分 Start/Advance/Resume，一次 claim 内可同
 
 ### 5.4 工具调用
 
-**图状态：目标规划；不是当前实现证据。**
+**图状态：目标规划；仅示意初期串行工具执行，不是当前实现证据。** R6 允许 Executor 受控并行执行，Driver 仍按原调用顺序接纳并提交结果；只有完整有序的消息组才进入下一次主模型调用。
 
 ~~~mermaid
 sequenceDiagram
@@ -623,7 +624,7 @@ Memory store 以租户/会话 scope + entry identity 管理，来源使用 trans
 | R4c Ownership | R4b | 可信单活接管、claim/CAS/epoch 与 stale commit；旧 owner 不确定时阻止新派发 | 区分新旧执行权与外部 fencing；不假称多 worker 已实现。R4a/b/c 全通过才 R4 完整 |
 | R5a Context | R4c | owned ModelInputView、完整 turn/组、输入预算、可选摘要 | 与历史分离、超限零主模型、来源标识、辅助 I/O 独立 |
 | R5b Memory | R5a | 独立长期数据、scope/source/TTL、维护及 generation | 污染/失效/跨租户拒绝，维护失败不反转完成；R5a/b 全通过才 R5 完整 |
-| R6 Concurrent / Observable | R5b，且复用 R4c 所有权语义 | bounded queue、worker lease/renewal/fencing、并行工具和稳定归并、trace/metrics | 多 run/背压/失效/隔离，低基数指标；按需求细化里程碑 |
+| R6 Concurrent / Observable | R5b，且复用 R4c 所有权语义 | Scheduler 管理 Run 队列、worker 及资源，协调 lease/renewal/fencing；Tool Executor 受控并行执行并返回 Outcome；Driver 按原调用顺序接纳并提交；trace/metrics | 验证多 Run 背压、取消、worker 竞争/失效、资源隔离和低基数指标；让原顺序靠后的调用 Outcome 先从 Executor 交到 Driver，验证 Driver 仍按原调用顺序接纳并提交，只向模型回填完整有序组，Scheduler 不参与归并 |
 | R7 Production-oriented | R6 及全部历史关键回归 | Evaluation、Safety 综合验证、可靠性、Deployment 与版本治理 | fixture 评估、故障/版本回退演练、SLO/威胁模型；不承诺企业级平台 |
 
 安全不是 R7 才引入：R0 固定 allowlist/严格参数/无凭据，R1 权限与协议不可信，R2 不确定事实与状态隔离，R3 再授权，R4 副作用与执行权，R5 provenance/tenant，R6 资源隔离与敏感观测，R7 综合威胁模型及回归。后阶段基线均要求前阶段回归通过。
@@ -675,7 +676,7 @@ Memory store 以租户/会话 scope + entry identity 管理，来源使用 trans
 | R4b | operation identity、intent/receipt、后端幂等资格、Unknown 人工处置 | crash window 如何区分未开始/已成功/不可知；谁允许重放 |
 | R4c | 单活证据、claim/epoch、stale commit、外部 fencing/hold | CAS 不能停止旧 worker 时如何阻止新派发和旧提交 |
 | R5a/b | tokenizer/估算、摘要预算与 cache、Memory Store/scope/TTL/generation | 超限是否零主模型；辅助调用如何计费；污染、ABA、跨租户如何拒绝 |
-| R6 | 队列/worker 数量、工具并行、lease/renewal、背压、观测 exporter | 竞争、取消、稳定归并、资源隔离、敏感数据脱敏如何验证 |
+| R6 | 队列/worker 数量、工具并行上限、lease/renewal、背压、观测 exporter | 如何验证 worker 竞争、取消、工具乱序返回时 Driver 仍按原调用顺序提交，以及资源隔离和敏感数据脱敏 |
 | R7 | Evaluation 数据集/评分器/阈值、SLO、威胁模型、部署目标与回退 | 质量门禁是否可复现；升级/回退是否保留状态与外部效果证据 |
 
 ### 8.3 目标风险与控制
