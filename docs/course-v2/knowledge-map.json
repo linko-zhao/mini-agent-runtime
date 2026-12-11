@@ -89,9 +89,9 @@
     {
       "id": "K10",
       "implemented": [],
-      "pendingContracts": [{"stage": "R6", "contract": "internal/scheduler Submit、队列/worker、背压、lease/fencing 与稳定归并"}],
+      "pendingContracts": [{"stage": "R6", "contract": "Scheduler 管理 Run 级调度与资源（Submit、有界队列、worker、背压、lease/fencing 协调）；Tool Executor 受控并行执行并返回 Outcome；Driver 按原调用顺序接纳并提交"}],
       "acceptedEvidence": [],
-      "missingEvidence": [{"stage": "R6", "scenarios": ["X10"], "required": "队列拥堵、取消、worker 竞争、隔离与乱序稳定归并证据"}]
+      "missingEvidence": [{"stage": "R6", "scenarios": ["X10"], "required": "多 Run 背压、取消、worker 竞争与资源隔离；让原顺序靠后的调用 Outcome 先到达 Driver，验证 Driver 仍按原调用顺序接纳并提交，只向模型回填完整有序工具消息组"}]
     },
     {
       "id": "K11",
