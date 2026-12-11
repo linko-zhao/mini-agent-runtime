@@ -48,7 +48,7 @@ def require_list(value, context, allow_empty=True):
 def require_path(value, context):
     require_text(value, context)
     path = PurePosixPath(value)
-    if path.is_absolute() or ".." in path.parts or "." in path.parts:
+    if path.is_absolute() or not path.parts or ".." in path.parts:
         raise HandoffError(f"{context}: unsafe repository-relative path {value!r}")
     return path
 
@@ -91,7 +91,7 @@ def validate(record):
     ]
     scope = require_keys(record["scope"], ("summary", "paths"), "scope")
     require_text(scope["summary"], "scope.summary")
-    scope_paths = require_list(scope["paths"], "scope.paths", allow_empty=False)
+    scope_paths = require_list(scope["paths"], "scope.paths", allow_empty=kind == "theory")
     safe_scope_paths = [
         require_path(path, f"scope.paths[{index}]")
         for index, path in enumerate(scope_paths)
@@ -134,7 +134,7 @@ def validate(record):
     blockers = []
     if not spec["approved"]:
         blockers.append("spec is not approved")
-    if not authorized_roots:
+    if safe_scope_paths and not authorized_roots:
         blockers.append("no authorized write paths")
     if kind == "implementation" and not authorization["implementation"]:
         blockers.append("implementation is not authorized")

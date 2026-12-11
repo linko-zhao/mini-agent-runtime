@@ -73,6 +73,8 @@
 
 从 [handoff-template.json](handoff-template.json) 创建一份 JSON。模板字段对应：选题、前置、spec/ADR、授权与实际路径、非目标、不变量、测试矩阵、真实结果、未验证项和交接产物。`results` 只记录已执行项；候选矩阵没有结果时应保持阻断。
 
+零写入的 `theory` 可将 `scope.paths` 和 `authorization.writePaths` 都设为 `[]`，无需实现授权。`authorization.issue` 仍需填写，可引用获批设计或固定历史证据。规格审批、证据结果、固定 SHA 和交接产物仍需核对。实际写入路径仍须获授权；仓库根目录（例如 `.` 或 `./`）不能用作授权路径。
+
 ```sh
 python3 docs/architecture/engineering/check_handoff.py check <handoff.json>
 ```
@@ -95,4 +97,6 @@ python3 docs/architecture/engineering/check_handoff.py check \
 # blocked，退出 1；未批准 R1a 不得实现
 ```
 
-示例和本次验证见 [Issue #29 记录](../reviews/2026-12-07-issue-29-engineering-pipeline.md)。
+R0 示例只列 [R0-T0](../stages/R0-T0.md) 授权且实际改动的工程路径。门禁矩阵引用固定 Gate A SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 的 CI；[Gate A 记录](../stages/R0-Acceptance.md) 中另有本地源码提交 `c2eb890e549a39911880942c13b2cfb328b670f2` 的实测，不与固定 SHA 混用。
+
+初版验证见 [Issue #29 历史记录](../reviews/2026-12-07-issue-29-engineering-pipeline.md)，边界复验见 [Issue #29](https://github.com/linko-zhao/mini-agent-runtime/issues/29)。

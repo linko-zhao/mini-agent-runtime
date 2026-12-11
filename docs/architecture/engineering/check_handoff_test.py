@@ -77,6 +77,55 @@ class HandoffCliTest(unittest.TestCase):
             json.loads(result.stdout)["blockers"],
         )
 
+    def test_repository_root_is_not_a_write_path(self):
+        data = json.loads((EXAMPLES / "r0-accepted.json").read_text())
+        data["scope"]["paths"] = ["personal/runtime"]
+        for root in (".", "./", "././."):
+            with self.subTest(root=root):
+                data["authorization"]["writePaths"] = [root]
+                result = self.check_data(data)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertIn("authorization.writePaths[0]: unsafe", result.stderr)
+
+    def test_zero_write_theory_requires_evidence_but_not_write_authorization(self):
+        data = json.loads((EXAMPLES / "r0-accepted.json").read_text())
+        data["kind"] = "theory"
+        data["authorization"] = {
+            "issue": "固定 R0 Gate A 证据；无需写入授权",
+            "implementation": False,
+            "writePaths": [],
+        }
+        data["scope"] = {"summary": "复盘唯一 Driver；不改文件", "paths": []}
+        data["testMatrix"] = [{
+            "id": "reasoning",
+            "category": "theory",
+            "command": "人工推演 R0-X01A 并核对 Gate A",
+            "purpose": "解释唯一 Driver 怎样保持完整消息组",
+        }]
+        data["results"] = [{
+            "id": "reasoning",
+            "exitCode": 0,
+            "sha": data["handoff"]["commitSha"],
+            "evidence": "R0-X01A：第二轮收到完整且有序的消息组",
+        }]
+        result = self.check_data(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["status"], "ready")
+
+        data["results"] = []
+        result = self.check_data(data)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["blockers"], [
+            "missing successful result: reasoning",
+        ])
+
+    def test_implementation_cannot_omit_scope_paths(self):
+        data = json.loads((EXAMPLES / "r0-accepted.json").read_text())
+        data["scope"]["paths"] = []
+        result = self.check_data(data)
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("scope.paths: expected a non-empty list", result.stderr)
+
     def test_result_sha_must_match_handoff_commit(self):
         data = json.loads((EXAMPLES / "r0-accepted.json").read_text())
         data["results"][0]["sha"] = "aecb602fa768b43aefa56b147d738ab00be69ec7"

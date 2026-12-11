@@ -23,27 +23,30 @@
     "implementation": true,
     "writePaths": [
       "go.mod",
-      "cmd",
-      "internal",
+      "cmd/runtime",
+      "internal/document",
+      "internal/model",
+      "internal/runtime",
       "integration",
-      ".github/workflows/r0.yml",
-      "docs/architecture/stages",
-      "STATUS.md"
+      ".github/workflows/r0.yml"
     ]
   },
   "scope": {
-    "summary": "一次同步 Run、一个固定只读工具、有限串行模型/工具调用及真实 CLI。",
+    "summary": "R0-T0 授权且实际变更的离线 Runtime、CLI、测试和 CI；设计确认及验收文档是独立证据，不计入此实现范围。",
     "paths": [
       "go.mod",
-      "cmd/runtime",
-      "internal/model",
-      "internal/document",
-      "internal/runtime",
-      "integration",
-      ".github/workflows/r0.yml",
-      "docs/architecture/stages/R0.md",
-      "docs/architecture/stages/R0-Acceptance.md",
-      "STATUS.md"
+      "cmd/runtime/main.go",
+      "internal/document/document.go",
+      "internal/model/model.go",
+      "internal/model/scripted.go",
+      "internal/runtime/driver.go",
+      "internal/runtime/errors.go",
+      "internal/runtime/protocol.go",
+      "internal/runtime/protocol_test.go",
+      "integration/architecture_test.go",
+      "integration/cli_test.go",
+      "integration/runtime_test.go",
+      ".github/workflows/r0.yml"
     ]
   },
   "nonGoals": [
@@ -80,7 +83,7 @@
     {
       "id": "build",
       "category": "build",
-      "command": "CGO_ENABLED=0 go build -o \"$out/runtime\" ./cmd/runtime",
+      "command": "go build -o \"$RUNNER_TEMP/runtime\" ./cmd/runtime",
       "purpose": "真实 CLI 构建"
     },
     {
@@ -101,37 +104,37 @@
       "id": "regular",
       "exitCode": 0,
       "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
-      "evidence": "R0-Acceptance：协议单测和集成套件通过"
+      "evidence": "固定 Gate A SHA 的 R0 CI：普通测试通过"
     },
     {
       "id": "race",
       "exitCode": 0,
       "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
-      "evidence": "R0-Acceptance：race 套件通过"
+      "evidence": "固定 Gate A SHA 的 R0 CI：race 测试通过"
     },
     {
       "id": "vet",
       "exitCode": 0,
       "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
-      "evidence": "R0-Acceptance：无诊断"
+      "evidence": "固定 Gate A SHA 的 R0 CI：vet 通过"
     },
     {
       "id": "build",
       "exitCode": 0,
       "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
-      "evidence": "R0-Acceptance：CLI 构建通过"
+      "evidence": "固定 Gate A SHA 的 R0 CI：CLI 构建通过；本地 CGO_ENABLED=0 构建用的是 c2eb890e549a39911880942c13b2cfb328b670f2"
     },
     {
       "id": "architecture",
       "exitCode": 0,
       "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
-      "evidence": "R0-Acceptance：AST/import 审查只有一个 Driver Generate 调用点"
+      "evidence": "固定 Gate A SHA 的 R0 CI：普通套件含唯一 Generate 调用点与依赖方向断言"
     },
     {
       "id": "scenario",
       "exitCode": 0,
       "sha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
-      "evidence": "R0-Acceptance：R0-X01A/B、X02–X07 行为证据"
+      "evidence": "固定 Gate A SHA 的 R0 CI：普通套件含 R0-X01A/B、X02–X07；Gate A 记录的离线 strace 是 c2eb890e549a39911880942c13b2cfb328b670f2 上的本地实测"
     }
   ],
   "unverified": [
@@ -141,7 +144,9 @@
   "handoff": {
     "commitSha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
     "artifacts": [
-      "docs/architecture/stages/R0-Acceptance.md"
+      "docs/architecture/stages/R0-T0.md",
+      "docs/architecture/stages/R0-Acceptance.md",
+      "https://github.com/linko-zhao/mini-agent-runtime/actions/runs/47476998051"
     ]
   }
 }
