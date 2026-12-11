@@ -157,7 +157,7 @@ L02–L06 均保留为后续候选，未在本任务回填版本、日期或发�
 | 已发布单元、版本、源码 SHA 与发布证据 | [manifest](../course-v2/manifest.json) | 本文与 STATUS 只保留可核对的摘要；索引不写发布状态 |
 | 个人 Mastery / Implementation | 学习者的独立记录或个人工作区 | main、manifest 和选择器不推断、不回写个人状态 |
 
-状态不能互相推导：Planned 不是 Implemented，Implemented 不是 Accepted，Accepted 不是 Published，Published 也不代表个人掌握或实践。`sourceSha`/Accepted SHA 必须是可解析的完整 40 位提交；已发布单元的 stage 必须与计划一致，`sourceSha` 必须与 STATUS 的 Accepted SHA 及 Gate A 记录的「已验收基线」一致。已验收 Scenario ID 取自 Gate A 的行为证据表（同一格用 `、` 分隔）；发布路径、Gate B 和附件必须存在。未发布候选不写入 manifest，现有 L01 条目和记录不由映射任务修改。
+状态不能互相推导：Planned 不是 Implemented，Implemented 不是 Accepted，Accepted 不是 Published，Published 也不代表个人掌握或实践。`sourceSha`/Accepted SHA 必须是可解析的完整 40 位提交。当前检查器只支持阶段条目：已发布单元的 stage 必须与计划一致，`sourceSha` 必须与 STATUS 的 Accepted SHA 及 Gate A 记录的「已验收基线」一致；[日增量证据路线](../course-v2/pipeline.md#证据路线)另有契约，不能借用阶段 SHA。已验收 Scenario ID 取自 Gate A 的行为证据表（同一格用 `、` 分隔）；发布路径、Gate B 和附件必须存在。未发布候选不写入 manifest，现有 L01 条目和记录不由映射任务修改。
 
 从仓库根运行以下只读命令。选择器按 §4.1 顺序检查第一个未发布单元，前置未发布、阶段未验收或对应 K ID 缺少该阶段证据时返回 `blocked`，不会跳过后续单元；指定 K ID 时同时展开知识前置和缺失证据。
 

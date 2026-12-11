@@ -16,7 +16,7 @@
 
 对照 Toolkit [`b259a035b65ca3f418dd966a9ce710a8899ff2e177ad814dbd813eb83279a6c3` 的 Profile v1 Schema](https://github.com/linko-zhao/learning-toolkit/blob/b259a035b65ca3f418dd966a9ce710a8899ff2e177ad814dbd813eb83279a6c3/schemas/project-profile.schema.json)：`documents` 能声明引用，`mar-status-manifest` 能读取发布进度，但没有受支持的入口将 MAR 的只读选题结果及固定工程证据作为生产输入。`validation.command` 是校验命令，不是解析接口，不应混用。评估时由调用方显式运行 MAR CLI 并按上表映射；不要在 Profile 加私有字段、任意命令钩子或缓存事实。
 
-转交 [Toolkit 总跟踪 #1](https://github.com/linko-zhao/learning-toolkit/issues/1) 的最小请求：定义一种由调用方提供、在生成前读取并核验的项目选题/证据输入；需能区分 `ready` / `blocked` / `none`，在阻断时不启动生产，并保留固定 SHA、Scenario 与报告的引用。保持 Toolkit 无 MAR 阶段判断、无事实回写，不增加通用工作流语言。兼容性基线不等于采用版本；生效仍依 [Roadmap](../../refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 独立授权。
+已向 [Toolkit 总跟踪 #1 反馈](https://github.com/linko-zhao/learning-toolkit/issues/1#issuecomment-7609216397)：定义一种由调用方提供、在生成前读取并核验的项目选题/证据输入；需能区分 `ready` / `blocked` / `none`，在阻断时不启动生产，并保留固定 SHA、Scenario 与报告的引用。保持 Toolkit 无 MAR 阶段判断、无事实回写，不增加通用工作流语言。兼容性基线不等于采用版本；生效仍依 [Roadmap](../../refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 独立授权。
 
 ## #28 本地验收
 
@@ -29,5 +29,6 @@ MAR 开工基线 `66d1d90789fcb45590db91fe20b502c05e1aae9c` 与远端 main 一�
 | `python3 docs/course-v2/course_map.py next`；同命令附 `K4` | L02 `ready`，带 R0 固定源码与验收记录；K4 `blocked`，缺 R1a/X02 与 R1b/X03，工程前置走 #23。 |
 | 在固定 Toolkit 源码运行 `npm ci --ignore-scripts --no-audit --no-fund`，用 Node 调用 `loadProjectProfile(snapshot)`、`readProjectProgress(profile)` 与 MAR `next` | 真实 MAR 隔离快照加载 Profile v1；仅 L01 Published，零进度诊断。手动映射得到 `ready/L02` 与 `blocked/K4`，发布禁用。 |
 | `git cat-file -t 78be98ad43752c007767bf1e66d4d8bd3e09ab59`；与该 SHA 比较 Go 源码与 module；与开工 main 比较 manifest | 固定 SHA 是 commit；Go 实现及 L01 清单无差异。 |
+| 双轴审查修复后：`python3 -m unittest discover -s scripts -p test_course_map.py`，以及重跑 `check`、`next`、`next K4` | 4 项通过；新增重复 Scenario 与摘要不得替代行为证据的回归覆盖。三个 CLI 结果保持不变。 |
 
 未运行 Toolkit author/review、渲染或新一轮 Runtime Gate A；未激活 Profile、改变发布状态或操作旧调度。接入前需 Toolkit 处理上述缺口，或由 MAR 单独批准并验收显式调用流程。

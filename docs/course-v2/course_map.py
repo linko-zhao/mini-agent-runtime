@@ -93,9 +93,16 @@ def require_gate_a(path, sha, scenarios):
         raise MapError(f"{path.name}: Gate A baseline mismatch for {sha}")
     if not scenarios:
         raise MapError(f"{path.name}: no accepted Scenario IDs")
+    table = re.search(r"^## 行为证据\n\n\| 场景 \| 测试断言 \|\n\|[- |]+\|\n((?:\|.*\|\n)+)", evidence, re.M)
+    if not table:
+        raise MapError(f"{path.name}: missing Gate A behavior table")
     recorded = set()
-    for labels in re.findall(r"^\| ([^|]+) \|", evidence, re.M):
-        recorded.update(re.split(r"、\s*", labels))
+    for row in table[1].splitlines():
+        for scenario in cells(row)[0].split("、"):
+            scenario = scenario.strip()
+            if scenario in recorded:
+                raise MapError(f"{path.name}: duplicate accepted Scenario ID {scenario}")
+            recorded.add(scenario)
     for scenario in scenarios:
         if scenario not in recorded:
             raise MapError(f"Scenario {scenario} absent from {path.name}")
@@ -244,6 +251,7 @@ def validate(root):
         row = unit["cells"]
         if len(row) != 5:
             raise MapError(f"{unit_id}: expected five unit-table columns")
+        unit["topicAndType"], unit["objective"] = row[1], row[4]
         unit["prerequisites"] = re.findall(r"L\d+", row[2])
         unit["stages"] = re.findall(r"R\d+[a-z]?", row[3])
         unit["knowledge"] = re.findall(r"K\d+", row[3])
@@ -404,8 +412,8 @@ def select_next(context, requested_topic=None):
             "sourceSha": context["accepted"][stage],
             "scenarioIds": list(dict.fromkeys(sid for item in evidence for sid in item["scenarioIds"])),
             "context": {
-                "topicAndType": unit["cells"][1],
-                "objective": unit["cells"][4],
+                "topicAndType": unit["topicAndType"],
+                "objective": unit["objective"],
                 "unitPrerequisites": unit["prerequisites"],
                 "knowledgePrerequisites": {
                     kid: context["topics"][kid]["prerequisites"] for kid in unit["knowledge"]

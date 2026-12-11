@@ -81,6 +81,7 @@ class CourseMapCliTest(unittest.TestCase):
             (PLAN, "运行机制型 | L01 |", "运行机制型 | L99 |", "unknown unit prerequisite L99"),
             (PLAN, "R0；K1 | 手推", "R0；K99 | 手推", "unknown knowledge topic K99"),
             (GATE_A, "R0-X02 | 非法", "R0-X02A | 非法", "Scenario R0-X02 absent"),
+            (GATE_A, "R0-X03、R0-X04 |", "R0-X02、R0-X04 |", "duplicate accepted Scenario ID R0-X02"),
             (GATE_A, R0, "0" * 40, "Gate A baseline mismatch"),
             (MANIFEST, '"status": "published"', '"status": "draft"', "only published units"),
             (MANIFEST, R0, "c2eb890e549a39911880942c13b2cfb328b670f2", "sourceSha differs from Accepted"),
@@ -96,3 +97,14 @@ class CourseMapCliTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(diagnostic, result.stderr)
                 self.assertEqual(result.stdout, "")
+
+    def test_summary_label_does_not_replace_behavior_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.make_snapshot(directory)
+            report = root / GATE_A
+            text = report.read_text().replace("| 正常场景 |", "| R0-X02 |")
+            report.write_text(text.replace("R0-X02 | 非法", "R0-X02A | 非法"))
+            result = self.run_map("next", root=root)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("Scenario R0-X02 absent", result.stderr)
+            self.assertEqual(result.stdout, "")
