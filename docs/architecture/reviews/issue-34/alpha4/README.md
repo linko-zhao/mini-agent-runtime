@@ -1,4 +1,4 @@
-# #34 · L02 阅读验收
+# #34 · L02 阅读验收（Content Ready）
 
 [阅读讲义](L02/content.md) · [独立报告](run/round-0-review-0/review.md) · [审查结果](run/result.json) · [原始实验记录](L02/r0-go-capture.txt)
 
@@ -33,8 +33,10 @@ node "$cli" lesson-check --run "$R" --format json
 
 ## 所有者复核
 
-2026-12-13，课程所有者在 #34 对话中确认「已阅读，可通过」。阅读验收通过，绑定提交 `54c3f2591dc21bfa835a3760e026731da8aee8ad` 的 L02 讲义与下列 Reviewed 结果。复核时远端 main、固定输入和安装锁均未变化，运行目录中的候选与报告和仓库记录逐字节一致。按 Toolkit 单课闭环 v1，仍需所有者在与 Agent 隔开的可信环境中执行批准命令。
+2026-12-13，课程所有者在 #34 对话中确认「已阅读，可通过」。阅读验收通过，绑定提交 `54c3f2591dc21bfa835a3760e026731da8aee8ad` 的 L02 讲义与下列 Reviewed 结果。复核时远端 main、固定输入和安装锁均未变化，运行目录中的候选与报告和仓库记录逐字节一致。
 
-本轮状态为 **Reviewed**，源包仍为 Draft。结果文件 SHA-256 为 `1dfec105c379ae6132e81e70c7bbc817cecd85eb264c963934c9e4e0cb323816`。本文目录保留原始候选和运行记录，实际运行目录为 `/private/tmp/mar34-alpha4.hB5uSCJX/review`。临时目录可能被清理，批准前需要复核环境、固定输入和摘要。不得复用旧报告批准不同字节的候选。
+所有者随后确认已执行 `lesson-approve`。[批准凭证](run/content-ready.json) 记录的批准人为 `linko-zhao`，项目为 `mini-agent-runtime`，单元为 L02。凭证绑定的 [Reviewed 结果](run/result.json) SHA-256 为 `1dfec105c379ae6132e81e70c7bbc817cecd85eb264c963934c9e4e0cb323816`，与阅读验收时一致。
 
-未执行 lesson-approve、生成 Content Ready、构建 HTML、验收浏览器、发布或恢复自动化。
+从 `/private/tmp/mar34-alpha4.hB5uSCJX/review` 原样归档批准凭证，文件 SHA-256 为 `d32d567df640189e331f008f26e90d11f5c2d9eae9d2aa88f4f4c592ca09fa0b`。批准后重新比对固定输入、运行记录、独立报告、候选和附件，摘要一致。固定安装的 `verify` 和单课 `validate` 均退出 0，零诊断。远端 main 仍为开工基线。
+
+**L02 Markdown 内容已通过验收，尚未发布。** 按宿主契约，源包保留 Draft，审查结果保留 Reviewed，独立批准凭证记录 Content Ready。未构建 HTML、变更正式清单或启用调度。

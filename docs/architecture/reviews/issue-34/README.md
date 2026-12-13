@@ -1,6 +1,6 @@
 # #34 · L02 Markdown 独立审查
 
-[最新 alpha.4 阅读验收与 Reviewed 结果](alpha4/README.md) · 下文保留 alpha.2 阶段的审查记录。
+[alpha.4 阅读验收与 Content Ready 凭证](alpha4/README.md) · 下文保留 alpha.2 阶段的审查记录。
 
 [阅读修订稿](L02/content.md) · [来源](L02/sources.json) · [原始实验记录](L02/r0-go-capture.txt) · [制作交接](issue34-handoff.md)
 
