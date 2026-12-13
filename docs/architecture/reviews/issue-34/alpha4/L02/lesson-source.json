@@ -1,0 +1,25 @@
+{
+  "schema_version":"1.0", "project":"mini-agent-runtime", "id":"L02", "type":"运行机制型", "title":"消息角色、CallID 与完整工具组",
+  "objectives":["手推第二轮消息角色、关联 ID 和调用计数", "解释非法提议、重复 ID 与半组对接纳历史的影响"],
+  "prerequisites":["L01"], "body":"content.md",
+  "sections":[
+    {"id":"question","heading":"问题：第二次模型调用凭什么相信结果？","kind":"orientation"},
+    {"id":"mechanism","heading":"角色是责任边界，ID 是关联而不是授权","kind":"mechanism"},
+    {"id":"experiment","heading":"实验：对照三条固定测试路径","kind":"experiment"},
+    {"id":"acceptance","heading":"理解验收","kind":"acceptance"},
+    {"id":"answers","heading":"参考答案"}
+  ],
+  "resources":[
+    {"id":"trace","kind":"diagram","path":"docs/course-v2/toolkit-profile/L02/trace.mmd","description":"正常路径中完整工具组的顺序", "source_ids":["driver","model"],"format":"mermaid","question":"结果关联哪个提议，缺少结果会怎样？","alt":"user 问题后为 assistant 的 c1 提议，再为 tool 的 c1 结果；完整序列进入下一次 Generate。"},
+    {"id":"scenario","kind":"experiment","path":"integration/runtime_test.go","description":"固定 R0 集成测试入口", "source_ids":["tests"],"parameters":{"document_id":"security-policy","call_id":"c1"},"scenarios":["R0-X01A","R0-X02"],"expected_observations":["正常路径第二轮包含完整 c1 组","非法结果 ID 读取前拒绝，重复 ID 保留首次完整组"],"run_level":"integration","version":"78be98ad43752c007767bf1e66d4d8bd3e09ab59"},
+    {
+      "id":"r0-go-run", "kind":"evidence", "path":"docs/course-v2/toolkit-profile/L02/r0-go-capture.txt",
+      "description":"#34 在固定 R0 归档复跑 L02 场景的命令、环境、原始输出与退出码", "source_ids":["tests"], "classification":"executed",
+      "environment":"Darwin arm64, Go 1.27.4, sandbox-exec denies network",
+      "command":"/usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*)' /usr/bin/env GOTOOLCHAIN=go1.27.4 GOPROXY=off GOSUMDB=sum.golang.org GOFLAGS=-buildvcs=false /opt/homebrew/bin/go test -count=1 -v ./integration -run 'TestR0X(01A|02)'",
+      "result":"docs/course-v2/toolkit-profile/L02/r0-go-capture.txt", "captured_by":"MAR #34 操作者（OMP 主会话）",
+      "captured_at":"2026-12-12T03:44:03Z", "version":"78be98ad43752c007767bf1e66d4d8bd3e09ab59"
+    }
+  ],
+  "sources":"sources.json", "acceptance":["acceptance"], "status":"draft", "extensions":{}
+}

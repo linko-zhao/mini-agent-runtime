@@ -1,0 +1,64 @@
+{
+  "mode": "host",
+  "version": 1,
+  "project": "mini-agent-runtime",
+  "id": "L02",
+  "candidate": "docs/course-v2/toolkit-profile/L02",
+  "review_level": "standard",
+  "run_sha256": "5752a6d41a50a7924ec3ebc66ae9013c0a714e2603f8cc52b6d196c2ca24013d",
+  "digest": {
+    "metadata_sha256": "763e75b49c0da31c82562f54e552fcb7671acfe8b483a33231143778147dace5",
+    "body_sha256": "0a6473c1ea702a082996799341f83b9cd85fc98235fd359b7993a350a3902b9c",
+    "sources_sha256": "ee9135b3b983deb17698f3b8800d4f9183ac2893e0440f192c055c90976238de",
+    "resources": {
+      "trace": "e5305572832936ad070f8008e806f3a9cced9016de15f402f3722704fe70220f",
+      "scenario": "d5b631fd992c16a853255306ab81bf4092928f40bffa928cbb32055a9c5766d1",
+      "r0-go-run": "b5cf98648c0f28594f9d2c4b37a3545d2cd185a3f203f1cbb40995aed5715b50"
+    }
+  },
+  "revision": 0,
+  "prerequisites": [
+    {
+      "id": "L01"
+    }
+  ],
+  "engineering": [
+    {
+      "path": "internal/model/model.go",
+      "sha256": "bcd0f91cac766dc16f23ad53fe34392109631a0ac1ee2d59a482c569fadb76c0"
+    },
+    {
+      "path": "internal/runtime/driver.go",
+      "sha256": "eef9c906af81461a7e90d5c31be270ede585d881933dd2cc267a0f690e35593c"
+    },
+    {
+      "path": "internal/runtime/protocol.go",
+      "sha256": "0c593dc6c3f965a33c8a997c2e5e2c05caa8ef0a7a555fc144d5a4cf3de495c1"
+    },
+    {
+      "path": "integration/runtime_test.go",
+      "sha256": "d5b631fd992c16a853255306ab81bf4092928f40bffa928cbb32055a9c5766d1"
+    },
+    {
+      "path": "docs/architecture/engineering/examples/r0-accepted.json",
+      "sha256": "1fc7a896bec317cf428463110747c6d53aebc15f25ad9da36a5225ea60eb583d"
+    },
+    {
+      "path": "docs/architecture/stages/R0-Acceptance.md",
+      "sha256": "4b963f0dccbe621215e673fee7cf507be48ad12a3cdeebf75a3b291e40c821d1"
+    },
+    {
+      "path": "docs/course-v2/toolkit-profile/r0-l02-go.txt",
+      "sha256": "18e19464bf8c93b1333bb66fe1090b55d872821e3d301f3017257a02a7a6882d"
+    }
+  ],
+  "status": "reviewed",
+  "reviews": [
+    {
+      "invocation": "2621c740-18db-47d9-984d-8fe1a8d135c4",
+      "context": "/root/mar34_alpha4_review",
+      "outcome": "pass",
+      "sha256": "8e2fd1105480bf2b8326cb329edfc4ed4fe0092e8e5641cccac9195f178e8ca1"
+    }
+  ]
+}

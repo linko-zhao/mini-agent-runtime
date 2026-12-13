@@ -1,0 +1,52 @@
+{
+  "digest": {
+    "metadata_sha256": "763e75b49c0da31c82562f54e552fcb7671acfe8b483a33231143778147dace5",
+    "body_sha256": "0a6473c1ea702a082996799341f83b9cd85fc98235fd359b7993a350a3902b9c",
+    "sources_sha256": "ee9135b3b983deb17698f3b8800d4f9183ac2893e0440f192c055c90976238de",
+    "resources": {
+      "trace": "e5305572832936ad070f8008e806f3a9cced9016de15f402f3722704fe70220f",
+      "scenario": "d5b631fd992c16a853255306ab81bf4092928f40bffa928cbb32055a9c5766d1",
+      "r0-go-run": "b5cf98648c0f28594f9d2c4b37a3545d2cd185a3f203f1cbb40995aed5715b50"
+    }
+  },
+  "inventory": {
+    "/private/tmp/mar34-alpha4.hB5uSCJX/project/docs/course-v2/toolkit-profile/L02": [
+      16877,
+      37891889
+    ],
+    "/private/tmp/mar34-alpha4.hB5uSCJX/project/docs/course-v2/toolkit-profile/L02/content.md": [
+      33188,
+      37891892,
+      1797155223365.7556
+    ],
+    "/private/tmp/mar34-alpha4.hB5uSCJX/project/docs/course-v2/toolkit-profile/L02/lesson-source.json": [
+      33188,
+      37891893,
+      1797155191769.8186
+    ],
+    "/private/tmp/mar34-alpha4.hB5uSCJX/project/docs/course-v2/toolkit-profile/L02/r0-go-capture.txt": [
+      33188,
+      37891890,
+      1797155191768.9998
+    ],
+    "/private/tmp/mar34-alpha4.hB5uSCJX/project/docs/course-v2/toolkit-profile/L02/sources.json": [
+      33188,
+      37891891,
+      1797155191769.2598
+    ],
+    "/private/tmp/mar34-alpha4.hB5uSCJX/project/docs/course-v2/toolkit-profile/L02/trace.mmd": [
+      33188,
+      37891894,
+      1797155191770.128
+    ]
+  },
+  "run_sha256": "5752a6d41a50a7924ec3ebc66ae9013c0a714e2603f8cc52b6d196c2ca24013d",
+  "author": "codex:/root:mar34-alpha4.hB5uSCJX",
+  "reviews": [
+    {
+      "scope": "Combined teaching and project review",
+      "invocation": "2621c740-18db-47d9-984d-8fe1a8d135c4",
+      "output": "/private/tmp/mar34-alpha4.hB5uSCJX/review/round-0-review-0"
+    }
+  ]
+}

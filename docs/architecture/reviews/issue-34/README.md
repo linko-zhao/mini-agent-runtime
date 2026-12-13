@@ -1,5 +1,7 @@
 # #34 · L02 Markdown 独立审查
 
+[最新 alpha.4 阅读验收与 Reviewed 结果](alpha4/README.md) · 下文保留 alpha.2 阶段的审查记录。
+
 [阅读修订稿](L02/content.md) · [来源](L02/sources.json) · [原始实验记录](L02/r0-go-capture.txt) · [制作交接](issue34-handoff.md)
 
 2026-12-13，Darwin arm64。开工时本地与远端 main 均为 `b73517648dc0cdcfdf19f0c2617ba2e2bdef3aee`。选择器只认 L01 已发布，K0 → K1，L02 ready。沿用 #34 单独制作的 Markdown 草稿。历史 [L02 HTML 试点](../../../course-v2/l02-candidate/REVIEW.md) 仍保留原状态。
