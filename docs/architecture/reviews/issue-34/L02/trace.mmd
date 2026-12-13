@@ -1,0 +1,4 @@
+flowchart LR
+ U["user: 问题"] --> A["assistant: Call.ID = c1"]
+ A --> T["tool: ToolCallID = c1 与文档内容"]
+ T --> N["下一次 Generate 的消息序列"]

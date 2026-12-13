@@ -1,0 +1,57 @@
+{
+  "baseSha": "b73517648dc0cdcfdf19f0c2617ba2e2bdef3aee",
+  "sourceSha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+  "id": "L02",
+  "content_root": "docs/course-v2/toolkit-profile",
+  "package_manifest": "8d335de783bb5c71f2267c9a0e18ae28c2ca8ac7b94e7d0b0accfd0e4ade4b9a",
+  "prerequisites": [
+    {
+      "id": "L01"
+    }
+  ],
+  "engineering": [
+    {
+      "path": "internal/model/model.go",
+      "sha256": "bcd0f91cac766dc16f23ad53fe34392109631a0ac1ee2d59a482c569fadb76c0"
+    },
+    {
+      "path": "internal/runtime/driver.go",
+      "sha256": "eef9c906af81461a7e90d5c31be270ede585d881933dd2cc267a0f690e35593c"
+    },
+    {
+      "path": "internal/runtime/protocol.go",
+      "sha256": "0c593dc6c3f965a33c8a997c2e5e2c05caa8ef0a7a555fc144d5a4cf3de495c1"
+    },
+    {
+      "path": "integration/runtime_test.go",
+      "sha256": "d5b631fd992c16a853255306ab81bf4092928f40bffa928cbb32055a9c5766d1"
+    },
+    {
+      "path": "docs/architecture/engineering/examples/r0-accepted.json",
+      "sha256": "1fc7a896bec317cf428463110747c6d53aebc15f25ad9da36a5225ea60eb583d"
+    },
+    {
+      "path": "docs/architecture/stages/R0-Acceptance.md",
+      "sha256": "4b963f0dccbe621215e673fee7cf507be48ad12a3cdeebf75a3b291e40c821d1"
+    },
+    {
+      "path": "docs/course-v2/toolkit-profile/r0-l02-go.txt",
+      "sha256": "18e19464bf8c93b1333bb66fe1090b55d872821e3d301f3017257a02a7a6882d"
+    }
+  ],
+  "authority": {
+    "learning.yaml": "74e1f04f8bdf5f4439ab9a16c925f6761ada7276d68fe097ff8302bb014f3d4b",
+    "STATUS.md": "01bba3eeb27b66110eba954caf3027fd67d44e2cb1670e9c3f3ab1610370bee8",
+    "docs/course-v2/manifest.json": "76353de9ad7faa6b60ba170e572d66b1d434ec0be0a04d39428c44c2048bdb8c",
+    "docs/course-v2/toolkit-profile/issue34-handoff.md": "ead8cf9afecbd8d39e5bcdeafe7d05e84d52be1ac4c92471d86f8c1a2ccc5016",
+    "AGENTS.md": "bb95f7d2cc49468e8e4224a89625193c7cbc678fe3005d124457a9a80b7d18a4",
+    "docs/refactoring/03-Learning-System-V2-Plan.md": "d9fc213cfff00fc8ccd0cb8598a200b4be72756d7d13f731326b36fab67c7175",
+    "docs/course-v2/knowledge-map.json": "587d16a5d150b8fff4017d25028e2f72d69c4f889e9e8528f63c0e1feef80ae1",
+    "TEACHING-GUIDE.md": "25ccdf1eab176a3d2509507abb8bd75f1b450899b30fc6b9174591763008c4e1",
+    "DESIGN.md": "53a790915089a98558db2b6e5c9be8127207d5cfa2792e53c8243d88227e8b19",
+    "docs/course-v2/R0-Gate-B.md": "3bd2276ad71c60c7cd41dd45cdec8fcec3d07f5e3b1c0dcad869b9393e164c1e",
+    "docs/refactoring/02-Runtime-Architecture-V2-Plan.md": "66053684df0c3467dc193323e46085c1a24dda96e1d35153997c395627a7d9a3",
+    "docs/course-v2/pipeline.md": "50dad5b064a142822d9015ff30fa044ab388b96ff5f63bb8f75c06200fa21140",
+    "docs/course-v2/toolkit-profile/README.md": "dbac7464be328feb5365ff576812211a30826219eaa058481867c05fcf8f9a45"
+  }
+}
