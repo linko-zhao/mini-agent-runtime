@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "reviewer": "Codex GPT-6 (/root/rereview)",
+  "report": "review.md",
+  "outcome": "pass",
+  "candidate": {
+    "metadata_sha256": "763e75b49c0da31c82562f54e552fcb7671acfe8b483a33231143778147dace5",
+    "body_sha256": "dbfdbec73e28537dd0ab690309dc93ec4b5f3859f6319378c412118e554f972d",
+    "sources_sha256": "ee9135b3b983deb17698f3b8800d4f9183ac2893e0440f192c055c90976238de",
+    "resources": {
+      "trace": "e5305572832936ad070f8008e806f3a9cced9016de15f402f3722704fe70220f",
+      "scenario": "d5b631fd992c16a853255306ab81bf4092928f40bffa928cbb32055a9c5766d1",
+      "r0-go-run": "b5cf98648c0f28594f9d2c4b37a3545d2cd185a3f203f1cbb40995aed5715b50"
+    }
+  },
+  "reviewed_at": "2026-12-13T07:51:47.281Z",
+  "report_sha256": "6ae465ca1f23d86204e675ddaedbecc37631711cfe0f9d8a042d06fc7fd1b5b9"
+}

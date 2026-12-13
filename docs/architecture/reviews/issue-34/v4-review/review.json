@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "report": "review.md",
+  "report_sha256": "3f539bf2ff5da43608215525f5878a4c49050ceb6e02dff1cdebfe749843321c",
+  "reviewer": "Codex GPT-6 /root/spec",
+  "reviewed_at": "2026-12-13T07:48:30Z",
+  "outcome": "changes-required",
+  "candidate": {
+    "metadata_sha256": "763e75b49c0da31c82562f54e552fcb7671acfe8b483a33231143778147dace5",
+    "body_sha256": "3acf819fb88a2eb7f180a3d1d370046b05097913db5bde82a3026bf2ef6720e1",
+    "sources_sha256": "ee9135b3b983deb17698f3b8800d4f9183ac2893e0440f192c055c90976238de",
+    "resources": {
+      "trace": "e5305572832936ad070f8008e806f3a9cced9016de15f402f3722704fe70220f",
+      "scenario": "d5b631fd992c16a853255306ab81bf4092928f40bffa928cbb32055a9c5766d1",
+      "r0-go-run": "b5cf98648c0f28594f9d2c4b37a3545d2cd185a3f203f1cbb40995aed5715b50"
+    }
+  }
+}

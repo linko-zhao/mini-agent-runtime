@@ -7,7 +7,7 @@ L01 已区分模型建议与真实读取。现在假设用户问“Agent 安全�
 
 先不看后文，写下每种情形的模型调用数／工具尝试数，以及第二轮输入或停止时累计接纳的历史：
 
-1. **X01A**：第一次提议 `c1`，读取成功；第二次模型看到哪些角色、ID？最终回答之后历史又多什么？
+1. **X01A**：第一次提议 `c1`，读取成功且结果和下一请求均通过检查。第二次模型返回合法的最终回答。它收到哪些角色、ID？最终回答之后历史又多什么？
 2. **X02 错结果 ID**：模型返回的 assistant 提议同时填了 `ToolCallID=wrong`。是否先读取再检查？如果填的恰好也是 `c1` 呢？
 3. **X02 重复 ID**：第一组 `c1` 成功接纳，第二次模型又提议 `c1`。此前历史会回滚吗？
 
@@ -16,7 +16,9 @@ L01 已区分模型建议与真实读取。现在假设用户问“Agent 安全�
 
 [模型协议](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/model.go#L25-L57)中，`Request.Messages` 是输入，`Response` 是模型输出。user 表示请求；assistant 可以提出调用，也可以给最终回答；tool 表示 Runtime 产生的工具结果。assistant 的 `Call.ID` 是提议的标识；tool 的 `Message.ToolCallID` 是结果指向的标识。它们值相同才能关联，但不是同一个字段，也不是执行授权。R0 的模型响应中 assistant 的 `ToolCallID` 必须为空：即使填成 `c1` 也不合法。最终回答必须有内容且不能夹带调用；调用提议不能混入正文。见 [`validateResponse`](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L48-L92)。
 
-Driver 在一次 `Run` 初始化 user 历史；每次 Generate 前复制消息及调用参数，模型收到的是视图，不是可直接修改的权威历史。合法提议还要通过 ID、参数及剩余额度等检查，才能开始固定读取。工具尝试计数在调用读取函数之前增加；读取失败、取消或结果检查失败时，尝试已经发生，却不代表任何新消息已接纳。成功结果及下一请求检查通过后，Driver 才把 assistant 提议和带相同 ID 的 tool 结果一起接纳，再进入下一轮。源码见 [`Driver.Run`](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L60-L141)。
+Driver 在一次 `Run` 初始化 user 历史；每次 Generate 前复制消息及调用参数，模型收到的是视图，不是可直接修改的权威历史。合法提议还要通过 ID、参数及剩余额度等检查，才能开始固定读取。
+
+看取消发生在哪一步。若 Driver 在读取前的检查中发现取消，工具尝试数不变。通过这道检查后，Driver 先把 `ToolAttempts` 加一，再调用读取函数。此后即使读取失败、检测到取消或结果检查失败，这次尝试仍计数，历史中却没有新增消息。成功结果及下一请求检查通过后，Driver 才把 assistant 提议和带相同 ID 的 tool 结果一起接纳，再进入下一轮。源码见 [`Driver.Run`](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L60-L141)。
 
 [阅读完整组示意图](trace.mmd)：箭头表示消息顺序及其提供给下一次 Generate 的关系，不表示网络传输。图中 `c1` 左侧是模型提出的调用 ID，右侧是 Runtime 绑定的结果 ID。**技术问题：**如果 tool 结果被删去，下一轮还知道提议是否真正完成吗？不能仅凭提议得出完成事实。
 
@@ -34,11 +36,11 @@ GOTOOLCHAIN=go1.27.4 GOPROXY=off GOSUMDB=sum.golang.org GOFLAGS=-buildvcs=false 
   go test -count=1 -v ./integration -run 'TestR0X(01A|02)'
 ```
 
-**实测记录。** [本次试产的原始采集记录](r0-go-capture.txt)包含采集者、时间、固定 SHA、`sandbox-exec` 调用、Go 输出和退出码。操作者在 Darwin arm64、Go 1.27.4 的禁网进程中执行，三个顶层测试均通过。下列计数和历史来自通过的测试断言；日志本身不逐项打印历史。这次只复跑指定测试，不代表真实 Provider 或完整 [R0 Gate A](https://github.com/linko-zhao/mini-agent-runtime/blob/b73517648dc0cdcfdf19f0c2617ba2e2bdef3aee/docs/architecture/stages/R0-Acceptance.md) 复验。
+**实测记录。** [本次试产的原始采集记录](r0-go-capture.txt)包含采集者、时间、固定 SHA、`sandbox-exec` 调用、Go 输出和退出码。操作者在 Darwin arm64、Go 1.27.4 的禁网进程中执行，三个顶层测试均通过。日志只列出测试结果。[共同断言 requireOutcome](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L40-L50)核对错误、两项计数和历史长度。X01A 还逐条比对请求与返回历史。这次只复跑指定测试，不代表真实 Provider 或完整 [R0 Gate A](https://github.com/linko-zhao/mini-agent-runtime/blob/b73517648dc0cdcfdf19f0c2617ba2e2bdef3aee/docs/architecture/stages/R0-Acceptance.md) 复验。
 
 1. X01A 为 **2／1**；第二轮是 `user → assistant(Call.ID=c1) → tool(ToolCallID=c1)`，其后最终 assistant 被接纳，完整返回历史共四条。替换 fixture 也改变最终答案。
-2. 错结果 ID 为 **1／0**，`protocol` 错误，历史仅 user；协议禁止 assistant 的任何非空结果 ID，因此填相同 ID 也不例外。这一相同 ID 的结论来自协议源码，不是该测试变体实测。
-3. 重复 ID 为 **2／1**，`protocol` 错误；首次完整组保留，停止时历史为 user、assistant(c1)、tool(c1)，没有第二次读取。
+2. 错结果 ID 为 **1／0**，`protocol` 错误，断言历史长度为 1。沿 Driver 的初始化和拒绝分支可知，留下的只有 user。协议禁止 assistant 的任何非空结果 ID，因此填相同 ID 也不例外。这一相同 ID 的结论来自协议源码，不是该测试变体实测。
+3. 重复 ID 为 **2／1**，`protocol` 错误；测试断言历史长度为 3，末条 `ToolCallID` 为 `c1`。结合 Driver 成对接纳、查重后立即返回的顺序，可以推得首次完整组保留，停止时历史为 user、assistant(c1)、tool(c1)，没有第二次读取。
 
 **设计反例，不是上述实测：**假设读取已经成功，但后续下一请求大小检查失败，Driver 不把新组赋给 History；此时可能是 1／1 而历史仍只有 user。不要据此说“没有读取”。另一种假设是系统只保存提议半组：下一轮无法从历史分辨读取是否完成，这正是 R0 成对接纳要避免的歧义，而不是 R0 的观察结果。
 
