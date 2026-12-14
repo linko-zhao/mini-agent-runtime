@@ -14,6 +14,7 @@ GATE_A = Path("docs/architecture/stages/R0-Acceptance.md")
 MANIFEST = COURSE / "manifest.json"
 INDEX = COURSE / "knowledge-map.json"
 R0 = "78be98ad43752c007767bf1e66d4d8bd3e09ab59"
+ARCHIVED_COURSE = ROOT / "docs/course-archive/main-2026-12-14/course-v2"
 
 GIT_DIR = subprocess.check_output(
     ["git", "-C", str(ROOT), "rev-parse", "--absolute-git-dir"], text=True,
@@ -35,33 +36,53 @@ class CourseMapCliTest(unittest.TestCase):
 
     def make_snapshot(self, directory):
         root = Path(directory)
-        for path in (PLAN, GATE_A, MANIFEST, INDEX, Path("STATUS.md"), COURSE / "R0-Gate-B.md",
-                     COURSE / "l01/index.html", COURSE / "l01/r0-source-excerpts.txt"):
+        for path in (PLAN, GATE_A, INDEX, Path("STATUS.md")):
             target = root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, target)
+        for path in (MANIFEST, COURSE / "R0-Gate-B.md",
+                     COURSE / "l01/index.html", COURSE / "l01/r0-source-excerpts.txt"):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ARCHIVED_COURSE / path.relative_to(COURSE), target)
+        status = root / "STATUS.md"
+        text = status.read_text()
+        self.assertIn("新一轮尚未发布；首个单元为 L01", text)
+        status.write_text(text.replace(
+            "新一轮尚未发布；首个单元为 L01", "**L01 v1.0 Published**", 1,
+        ))
         return root
 
-    def test_next_prepares_l02_and_explains_why_k4_is_blocked(self):
+    def test_zero_publication_restarts_at_l01(self):
         check = self.output("check")
-        self.assertEqual(check["publishedUnits"], ["L01"])
+        self.assertEqual(check["publishedUnits"], [])
         ready = self.output("next")
-        self.assertEqual((ready["status"], ready["unit"], ready["sourceSha"]), ("ready", "L02", R0))
-        inputs = ready["context"]
-        self.assertEqual(inputs["unitPrerequisites"], ["L01"])
-        self.assertEqual(inputs["knowledgePrerequisites"], {"K1": ["K0"]})
-        self.assertIn("手推第二轮消息", inputs["objective"])
-        self.assertIn("internal/runtime/protocol.go", inputs["sourcePaths"])
-        self.assertEqual(inputs["evidence"], [{
-            "source": str(GATE_A), "scenarioIds": ["R0-X01A", "R0-X01B", "R0-X02", "R0-X03"],
-        }])
-        blocked = self.output("next", "K4")
-        self.assertEqual(blocked["status"], "blocked")
-        self.assertEqual({item["stage"] for item in blocked["blockers"] if item["type"] == "engineering"},
-                         {"R1a", "R1b"})
-        self.assertEqual({sid for item in blocked["blockers"] for sid in item.get("scenarioIds", [])},
-                         {"X02", "X03"})
-        self.assertNotIn("context", blocked)
+        self.assertEqual((ready["status"], ready["unit"], ready["sourceSha"]), ("ready", "L01", R0))
+        self.assertEqual(ready["knowledge"], ["K0", "K1", "K3"])
+        self.assertEqual(ready["context"]["unitPrerequisites"], [])
+
+    def test_next_prepares_l02_and_explains_why_k4_is_blocked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.make_snapshot(directory)
+            check = self.output("check", root=root)
+            self.assertEqual(check["publishedUnits"], ["L01"])
+            ready = self.output("next", root=root)
+            self.assertEqual((ready["status"], ready["unit"], ready["sourceSha"]), ("ready", "L02", R0))
+            inputs = ready["context"]
+            self.assertEqual(inputs["unitPrerequisites"], ["L01"])
+            self.assertEqual(inputs["knowledgePrerequisites"], {"K1": ["K0"]})
+            self.assertIn("手推第二轮消息", inputs["objective"])
+            self.assertIn("internal/runtime/protocol.go", inputs["sourcePaths"])
+            self.assertEqual(inputs["evidence"], [{
+                "source": str(GATE_A), "scenarioIds": ["R0-X01A", "R0-X01B", "R0-X02", "R0-X03"],
+            }])
+            blocked = self.output("next", "K4", root=root)
+            self.assertEqual(blocked["status"], "blocked")
+            self.assertEqual({item["stage"] for item in blocked["blockers"] if item["type"] == "engineering"},
+                             {"R1a", "R1b"})
+            self.assertEqual({sid for item in blocked["blockers"] for sid in item.get("scenarioIds", [])},
+                             {"X02", "X03"})
+            self.assertNotIn("context", blocked)
 
     def test_reads_changed_objective_and_does_not_skip_a_blocked_unit(self):
         with tempfile.TemporaryDirectory() as directory:

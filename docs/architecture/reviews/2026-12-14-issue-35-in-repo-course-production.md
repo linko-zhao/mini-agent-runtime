@@ -13,7 +13,7 @@
 | [TEACHING-GUIDE](../../../TEACHING-GUIDE.md) | 保留 MAR 专业教学规则和 #31 门禁，加入 Markdown 检查；自动通过不代替阅读复核。 |
 | [Learning Plan](../../refactoring/03-Learning-System-V2-Plan.md)、[Roadmap](../../refactoring/04-Refactoring-Roadmap.md) | 知识路线继续提供唯一选题事实；共享 Toolkit 接入暂停，重新评估仍须独立授权。 |
 | [检查器](../../../scripts/check-course-structure.py)、[CLI 测试](../../../scripts/test_course_structure.py) | 复用现有公共 CLI 增加 `--markdown`；检查本地链接/附件、完整 40 位源码 SHA、Git 路径和行号范围，不访问网络。 |
-| [历史 HTML 入口](../../course-v2/generation-prompt.md)、[历史 Toolkit Profile](../../course-v2/toolkit-profile/README.md) | 只保留既有候选回读与重新评估基线，不是新 Markdown 的生产入口。 |
+| [历史 HTML 入口](../../course-archive/main-2026-12-14/course-v2/generation-prompt.md)、[历史 Toolkit Profile](../../course-archive/main-2026-12-14/course-v2/toolkit-profile/README.md) | 只保留既有候选回读与重新评估基线，不是新 Markdown 的生产入口。 |
 
 [CI](../../../.github/workflows/r0.yml) 原本只运行 Python、Go 与课程检查，没有 Toolkit 安装或 Worker/Reviewer 调用，本次无需修改；新增测试由现有 `Course quality structure` 步骤自动执行。本任务未迁移目录，未修改 Runtime、正式 L01、manifest、归档、标签或调度。
 
@@ -23,10 +23,10 @@
 | --- | --- |
 | #28 Profile、#30 dry-run、[#34 隔离试产](https://github.com/linko-zhao/learning-toolkit/blob/9328d8b03320285e043707ce494c7cbde15d650b36ada2b91583e440a663bbd1/evals/results/m1-host/report.md) | 固定输入、兼容缺口和独立审查仍可回读；#34 已按暂不计划关闭。试产的 Toolkit Reviewed 不等于 MAR Content Ready，候选仍为 Draft。重新接入须按届时版本和成本另立项。 |
 | [#22 每日自动化](https://github.com/linko-zhao/mini-agent-runtime/issues/22) | 仍延期且未操作调度。恢复准备须基于本仓实际选题、写作与复核入口重写 dry-run；原 Toolkit 安装、固定版本、author/review 与闭环验收门禁是待替换的历史方案。幂等、证据缺失、并发 main、权限、日志和人工接管检查仍适用。 |
-| [#32 完整课件试点](https://github.com/linko-zhao/mini-agent-runtime/issues/32) | 已改为等待 #35 后验收一节完整仓库内 Markdown。#28 选题、#29 固定 SHA/源码/Scenario、#30/#31 阅读与专业复核仍适用；HTML 预览、正式发布和调度不随候选自动发生。既有 [L02 HTML 试点](../../course-v2/l02-candidate/REVIEW.md)保持历史状态。 |
+| [#32 完整课件试点](https://github.com/linko-zhao/mini-agent-runtime/issues/32) | 已改为等待 #35 后验收一节完整仓库内 Markdown。#28 选题、#29 固定 SHA/源码/Scenario、#30/#31 阅读与专业复核仍适用；HTML 预览、正式发布和调度不随候选自动发生。既有 [L02 HTML 试点](../../course-archive/main-2026-12-14/course-v2/l02-candidate/REVIEW.md)保持历史状态。 |
 | #29 / #31 工程与质量检查 | `check_handoff.py` 的 `ready/blocked`、固定完整 SHA、真实 Go/Scenario 结果、`course_map.py check`、HTML 结构/固定摘录和发布一致性检查继续生效。本次只替换课件生产门禁，不移除工程验收。 |
 
-正式 [manifest](../../course-v2/manifest.json) 与 [L01 首发记录](../../course-v2/R0-Gate-B.md) 继续回读；制作、发布、自动化权限仍分别由课程流程和 Roadmap 管理。
+正式 [manifest](../../course-v2/manifest.json) 与 [L01 首发记录](../../course-archive/main-2026-12-14/course-v2/R0-Gate-B.md) 继续回读；制作、发布、自动化权限仍分别由课程流程和 Roadmap 管理。
 
 ## TDD 与隔离故障验证
 

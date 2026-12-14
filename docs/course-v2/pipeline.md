@@ -22,7 +22,7 @@ python3 docs/course-v2/course_map.py next
 | 选题 | `baseSha`（开工 main 的完整 40 位 SHA）、单元 ID、主题、单元类型、目标 stage、K ID、知识与单元前置、可验收目标、非目标。以 [Learning Plan §4.3 与选择器输出](../refactoring/03-Learning-System-V2-Plan.md#43-工程证据映射与状态契约) 为准，不另存事实。 |
 | 工程事实 | `sourceSha`（已验收阶段/增量或批准设计的完整 40 位 SHA）、[#29 工程交接](../architecture/engineering/pipeline.md#6-机器可检查交接) 与原验收/设计记录、源码路径/符号/行号、结构体与接口职责及方法调用方向；Scenario ID、输入、实测命令/环境/结果、证据等级和限制。 |
 | 教学约束 | [TEACHING-GUIDE](../../TEACHING-GUIDE.md) 定义专业讲解与实验，[DESIGN](../../DESIGN.md) 约束适用的页面表现；记录前置单元已讲范围与本单元增量。 |
-| 正式参照 | 从 manifest 定位 [L01](l01/index.html) v1.0 及其 [首发记录](R0-Gate-B.md)；复用事实引用与验收深度，不复制正文或发布状态。 |
+| 历史参照 | 从[归档 manifest](../course-archive/main-2026-12-14/course-v2/manifest.json)定位旧 [L01](../course-archive/main-2026-12-14/course-v2/l01/index.html) v1.0 及其[首发记录](../course-archive/main-2026-12-14/course-v2/R0-Gate-B.md)；只复用事实引用与验收深度，不复制正文或历史发布状态。当前新课只读现行 manifest。 |
 | 权限 | 制作授权、发布授权、各自可写路径和确认记录；二者分别判断，不由本工作流或选择器授予 |
 
 `baseSha` 用于检测并发冲突，`sourceSha` 用于冻结所讲行为，二者不得混用。完整 SHA 必须解析到提交；源码摘录必须来自 `sourceSha`，不能从移动后的工作树拼贴。
@@ -45,7 +45,7 @@ python3 docs/course-v2/course_map.py next
 
 ## 2. 写作 Markdown 并检查来源与附件
 
-制作获批后，在获批候选目录写一份可独立阅读的 `content.md`，例如 `docs/course-v2/l02-candidate/content.md`。目录名不取得发布状态；不写正式课程入口、manifest 或 Published 状态，也不需要 `lesson-source.json`、Toolkit 运行目录或外部服务。
+制作获批后，在获批候选目录写一份可独立阅读的 `content.md`，例如 `docs/course-v2/l01-candidate/content.md`。目录名不取得发布状态；不写正式课程入口、manifest 或 Published 状态，也不需要 `lesson-source.json`、Toolkit 运行目录或外部服务。
 
 | 输出 | MAR 所需证据 |
 | --- | --- |
@@ -58,8 +58,8 @@ python3 docs/course-v2/course_map.py next
 
 ```sh
 python3 scripts/check-course-structure.py --markdown \
-  docs/course-v2/l02-candidate/content.md \
-  docs/course-v2/l02-candidate/REVIEW.md
+  docs/course-v2/l01-candidate/content.md \
+  docs/course-v2/l01-candidate/REVIEW.md
 python3 docs/course-v2/course_map.py check
 ```
 
@@ -99,15 +99,15 @@ Markdown 模式检查代码外的行内链接/图片及同页答案锚点，核�
 | 不同 ID 使用相同路径/order，或 manifest 有条目但文件/证据缺失 | 状态不一致，停止发布并记录 Gap |
 | 发布完成后重试整个操作 | 回读到完全相同期望状态后无新增变更 |
 
-L01 v1.0、其 `sourceSha`、首发记录和两个历史归档保持不动；本工作流不重编号、不迁移也不回填 L02–L06 的发布信息。
+旧 L01 v1.0、其 `sourceSha`、首发记录和两个历史归档分支保持原事实，只从[课件归档](../course-archive/README.md)读取；本流程不回填旧发布日期或状态。新一轮从空 manifest 和 L01 开始，不批量生成或发布 L02–L06。
 
 ## 5. 历史入口与边界
 
-- [Toolkit Profile 候选与 #28 兼容验证](toolkit-profile/README.md)：仅供回顾和后续重新评估，不是根 Profile，不是当前生产前置。
-- [#30 L01/L02 交接 dry-run](../architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md)：保留当时的固定输入、Profile 读取和阻断证据，不证明当前需要 Toolkit。
-- [#30 历史 HTML 工作流验收](../architecture/reviews/2026-12-07-issue-30-learning-pipeline.md)：保留原 HTML 流程审查，不作为新 Markdown 的生产入口。
-- [#32 既有 HTML 候选试点](l02-candidate/REVIEW.md)与[历史 HTML 制作入口](generation-prompt.md)：保留原候选和验收记录；新的 Markdown 生产统一从本文件进入。
-- [#34 Toolkit 隔离试产](https://github.com/linko-zhao/learning-toolkit/blob/9328d8b03320285e043707ce494c7cbde15d650b36ada2b91583e440a663bbd1/evals/results/m1-host/report.md)：固定提交中的历史候选达到 Toolkit Reviewed，但在 MAR 仍为 Draft；不作为 Content Ready、发布或重新接入证据。
+- [Toolkit Profile 候选与 #28 兼容验证](../course-archive/main-2026-12-14/course-v2/toolkit-profile/README.md)：仅供回顾和后续重新评估，不是根 Profile，不是当前生产前置。
+- [#30 L01/L02 交接 dry-run](../course-archive/main-2026-12-14/architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md)：保留当时的固定输入、Profile 读取和阻断证据，不证明当前需要 Toolkit。
+- [#30 历史 HTML 工作流验收](../course-archive/main-2026-12-14/architecture/reviews/2026-12-07-issue-30-learning-pipeline.md)：保留原 HTML 流程审查，不作为新 Markdown 的生产入口。
+- [#32 既有 HTML 候选试点](../course-archive/main-2026-12-14/course-v2/l02-candidate/REVIEW.md)与[历史 HTML 制作入口](../course-archive/main-2026-12-14/course-v2/generation-prompt.md)：保留原候选和验收记录；新的 Markdown 生产统一从本文件进入。
+- [#34 Toolkit 隔离试产](https://github.com/linko-zhao/learning-toolkit/blob/f4b12f385f2c8116b663a1d4b2f0e299cb61b51a4830f199d639a19bf13eac16/evals/results/m1-host/report.md)：固定提交中的历史候选达到 Toolkit Reviewed，但在 MAR 仍为 Draft；不作为 Content Ready、发布或重新接入证据。
 - [#35 仓库内流程验证](../architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md)：记录生效文件、相关 Issue 复核和实际命令结果。
 
 本流程不批量生成课程、不实现 Runtime、不恢复自动化。后续自动化即使获准，也只能处理证据与内容版本均已批准且明确授权发布的单元，追上证据即暂停。

@@ -273,8 +273,6 @@ def check(root, repo_root):
         errors.append(f"manifest and lesson directories differ: {sorted(set(records) ^ actual)}")
     if set(listed) != actual:
         errors.append(f"entrance and lesson directories differ: {sorted(set(listed) ^ actual)}")
-    if not actual:
-        errors.append("no lessons found")
     for path in sorted(actual):
         errors.extend(check_lesson(root / path, records.get(path), path == "l01/index.html", repo_root))
     return actual, errors
@@ -466,7 +464,7 @@ def main(argv=None):
         parser.exit(1, f"error: {error}\n")
     if problems:
         parser.exit(1, "\n".join(problems) + "\n")
-    print("Course structure passed: " + ", ".join(sorted(lessons)))
+    print("Course structure passed: " + (", ".join(sorted(lessons)) or "no published lessons"))
 
 
 if __name__ == "__main__":
