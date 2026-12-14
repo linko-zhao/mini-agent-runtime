@@ -83,3 +83,22 @@ write 只列本席的 `tasks/<role>/evidence`、`tasks/<role>/artifacts` 与 `ta
 仅当旧主控已停、无在途任务且获准交接，使用 `resume --controller "$NEW" --root "$ROOT" --run "$RUN" --handoff "$FILE"`。JSON 记录 from、to、at、stopped、noInFlight、当前 head、runSha256 和证据引用 evidence。先核对实际锁和现场，缺证即停。不要靠删除锁接管。
 
 在仓库根分别运行 `python3 -B tests/test_course_recovery.py` 与 `python3 -B tests/test_course_retry.py` 复查异常路径。测试仅用临时数据，不会启动正式生产。
+
+## 主控核查与复现
+
+派单前核对工具返回的独立身份、上下文是否从空白建立、可用并发数和历史角色清单。同一轮可以排队，只有一个空闲席位时顺序派工，第二席仍使用新的空白上下文。缺少隔离能力时停止，并保存阻断原因。主控不得向下一席转述上一席意见。上下文隔离依赖实际平台，本地收件只能比对身份及凭据。
+
+遇到必须通过的检查未执行、两席对同一事实的证据矛盾且无法裁定，或问题根因不明时，不得自行代签。主控保留已完成任务的原件，在进入下一步前阻断并安排独立核证。记录失败条件、实测对象和补证范围。对有定位和证据的缺陷，即使另一席未发现也需按严重性处理。不得将补派用于绕过整改预算。恰好用完最后一轮仍可复验，禁止继续扣减已经用完的预算。预算计数异常必须查清并恢复可信断点。
+
+在仓库根安装上文所需依赖后运行下列命令。公共行为使用临时 Git 仓库和隔离夹具。两仓的标准输出可逐行比较，日志单独保留。
+
+```sh
+python3 -B docs/production/check.py
+python3 -B tests/test_production_contract.py
+COURSE_TEST_TRACE=1 python3 -B tests/test_course_cli.py
+COURSE_TEST_TRACE=1 python3 -B tests/test_course_recovery.py
+COURSE_TEST_TRACE=1 python3 -B tests/test_course_retry.py
+COURSE_TEST_TRACE=1 python3 -B tests/test_budget_guard.py
+```
+
+第一条检查规范自身。第二条把同一组用例交给本地控制器，SKIP 标明无法由本地接口完整观察的项。正式发布、调度平台与外部裁决均不在本地执行范围。后四条测试用新进程驱动 CLI，独立于真实课件的 Agent 结论。

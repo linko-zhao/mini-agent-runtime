@@ -48,3 +48,5 @@ node scripts/smoke-mar.mjs --html "$TASK/page/preview.html" \
 交付席核对 `scope` 授权、目标及版本，`chain` 独立派工与快照，`gates` 报告、整改、实测及残留，`protected` 正式索引、Runtime、归档、调度与学习状态。仅内容目标明确 S6、S7 未执行。预览须复算页面与交付副本摘要。单元验证不推进发布、阶段验收或学习进度。
 
 在主控收取 S6 成功报告之前准备上述浏览器环境。主控、功能席与视觉席使用相同的显式路径。若使用已安装的 Chrome for Testing，直接把浏览器变量设为该可执行文件的绝对路径。后续状态核查、恢复和交付须保留相同环境，包括 `PLAYWRIGHT_BROWSERS_PATH` 是否设置。
+
+在上述浏览器环境运行 `node tests/test_mar_presentation.mjs --html "$TASK/page/preview.html"`，复测真实预览中的预测控件、工作台状态、长快照阅读和跨折叠历史导航。测试需要至少一组工作台和两处含标题的折叠章节。语义判断和实际截图仍交独立席复核。
