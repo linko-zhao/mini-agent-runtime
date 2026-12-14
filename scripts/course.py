@@ -459,6 +459,8 @@ class Session:
         # Findings and failed commands outlive their original review batches.
         # Verify them at their own stage, even if a later recovery retired the task.
         self.origins = dict.fromkeys(tid for issue in s['issues'] for tid, _ in issue['origins'])
+        # Superseded incomplete reviews remain auditable, without binding live tools.
+        self.origins.update(dict.fromkeys(s.get('incompleteReviews', [])))
         self.archived = {}
         evidence = [item for issue in s['issues'] for item in issue['evidence']]
         for item in evidence + s.get('failedEvidence', []):
@@ -616,9 +618,11 @@ class Session:
         r, s = self.run, self.state
         delivery = reports[0]['role'] == 'delivery'
         page = reports[0]['role'] in PAGE or delivery
-        original = {i['id']: i for i in s['issues'] if i['status'] == 'open'
+        # Match the rechecks included in packet(), including carried P2 residuals.
+        original = {i['id']: i for i in s['issues'] if i['status'] in ('open', 'residual')
                     and (page or i['root'] == 'content')}
         decisions = {k: [] for k in original}
+        reopened = set()
         for data in reports:
             for f in data['findings']:
                 fid = f['findingId']
@@ -645,14 +649,16 @@ class Session:
                 issue['severity'] = min(issue['severity'], f['severity'])
                 if disposition == 'open':
                     issue.update(status='open', disposition='open')
+                    reopened.add(issue['id'])
                 issue['origins'].append([data['taskId'], fid])
                 issue['evidence'].extend(f['evidence'])
         for ident, answers in decisions.items():
             issue = original[ident]
             require(len(answers) == len(reports), 'missing recheck: ' + ident)
-            if set(answers) == {'fixed'}:
+            issue['status'] = 'open'
+            if ident not in reopened and set(answers) == {'fixed'}:
                 issue['status'] = 'fixed'
-            elif set(answers) == {'residual'}:
+            elif ident not in reopened and set(answers) == {'residual'}:
                 require(issue['severity'] == 'P2' and issue.get('attempt'), 'missing P2 attempt')
                 issue['status'] = 'residual'
             issue.setdefault('reviews', []).append(list(s['batch']))
@@ -826,6 +832,24 @@ class Session:
             self.note('complete', 'preview delivery' if r['pageId'] else 'content delivery, S6/S7 not run')
             s['batch'] = []
 
+    def incomplete_review(self, task):
+        # Only fresh evidence for a mandatory gap in an otherwise clean pair.
+        # A negative verdict, finding or missing recheck must survive retries.
+        if task['role'] not in CONTENT + PAGE or task['result'] == 'pass':
+            return False
+        for seat in self.current():
+            if seat['execution'] != 'completed':
+                return False
+            required = self.state['matrix'][seat['role']]
+            data = report(self.root, self.run, seat, required)
+            if data['findings'] or any(c['status'] not in ('pass', 'not_run', 'unverified')
+                                       for c in data['checks']):
+                return False
+            if data['result'] != 'pass' and not any(
+                    c['checkId'] in required and c['status'] != 'pass' for c in data['checks']):
+                return False
+        return True
+
     def act(self):
         a, r, s = self.args, self.run, self.state
         task = self.task(a.task)
@@ -835,14 +859,16 @@ class Session:
         require(tid in s['batch'], 'inactive task')
         base = at(self.root, 'tasks/' + tid)
         if a.retry:
-            require(task['execution'] != 'completed' or task['role'] not in REVIEWS,
-                    'cannot replace a sealed review')
             require(not any(i['status'] == 'open' and any(origin[0] == tid for origin in i['origins'])
                             for i in s['issues']), 'cannot drop unresolved findings')
             require(a.retry.strip() and (r['status'] == 'Blocked' or tid in s['rejected']), 'retry requires resolved failure')
             packet = parse(verify(self.root, s['packets'][tid]))
             if task['execution'] != 'completed':
                 task['execution'] = 'failed'
+            elif task['role'] in REVIEWS:
+                require(not packet['issues'] and self.incomplete_review(task),
+                        'cannot replace a sealed review')
+                s.setdefault('incompleteReviews', []).append(tid)
             s['valid'].remove(tid)
             s['batch'].remove(tid)
             self.note('invalidate', a.retry, [tid])
