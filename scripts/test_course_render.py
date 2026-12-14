@@ -1,3 +1,4 @@
+import base64
 import importlib.util
 import json
 import shutil
@@ -164,6 +165,8 @@ class CourseRenderCliTest(unittest.TestCase):
         for text in ("模拟", "fixture input", "fixture question", "fixture evidence", "first snapshot", "second snapshot"):
             self.assertIn(text, doc.root.content())
         self.assertTrue(doc.find("section", cls="lds-workbench-panel"))
+        alternative, = doc.find("details", cls="lds-figure-alternative")
+        self.assertIn("示例请求先进入执行阶段，再产生确认。", alternative.content())
         self.assertTrue(any("data-mar-static" in n.attrs for n in doc.find("details")))
 
     def test_local_excerpt_is_linked_and_checked_against_single_fixed_line(self):
@@ -173,9 +176,11 @@ class CourseRenderCliTest(unittest.TestCase):
         self.edit_source(f"[固定源码]({fixed})", f'[源码附件](excerpt.txt "{fixed.removesuffix("-L3")}")')
         self.change_bindings(lambda bindings: next(b for b in bindings if b["kind"] == "source").update(target="./excerpt.txt"))
         excerpt = self.candidate / "excerpt.txt"
-        excerpt.write_text("module github.com/linko-zhao/mini-agent-runtime\n", encoding="utf-8")
+        raw = b"module github.com/linko-zhao/mini-agent-runtime\r\n"
+        excerpt.write_bytes(raw)
         doc = self.built()
-        self.assertEqual(len(doc.find("a", download="excerpt.txt")), 1)
+        download, = doc.find("a", download="excerpt.txt")
+        self.assertEqual(base64.b64decode(download.attrs["href"].split(",", 1)[1]), raw)
         self.assertEqual(len(doc.find("a", href=fixed.removesuffix("-L3"))), 1)
         excerpt.write_text("different content\n", encoding="utf-8")
         self.assertIn("does not match fixed source", self.reject().stderr)
@@ -186,11 +191,36 @@ class CourseRenderCliTest(unittest.TestCase):
         (self.candidate / "flow.svg").symlink_to(escaped)
         self.assertIn("escapes candidate", self.reject().stderr)
 
+    def test_fixed_document_anchor_and_code_example_preserve_source_evidence(self):
+        self.add_workspace()
+        sha = "78be98ad43752c007767bf1e66d4d8bd3e09ab59"
+        evidence = f"https://github.com/linko-zhao/mini-agent-runtime/blob/{sha}/docs/architecture/stages/R0-Acceptance.md#行为证据"
+        with self.source.open("a", encoding="utf-8") as stream:
+            stream.write(f"\n[验收记录]({evidence})\n\n```text run-data\n- sourceSha: `{'0' * 40}`\n```\n")
+        doc = self.built()
+        self.assertEqual(len(doc.find("a", href=evidence)), 1)
+        self.assertEqual(len(doc.find("details", data_path="go.mod")), 1)
+
+    def test_raster_requires_decodable_content(self):
+        from PIL import Image
+
+        for suffix in ("png", "jpg", "gif"):
+            with self.subTest(suffix=suffix):
+                self.source.write_text(f"# 图片示例\n\n![绿色方块](asset.{suffix})\n", encoding="utf-8")
+                asset = self.candidate / f"asset.{suffix}"
+                Image.new("RGB", (2, 3), "green").save(asset)
+                self.assertEqual(len(self.built().find("img", alt="绿色方块")), 1)
+                asset.write_bytes(asset.read_bytes()[:8])
+                self.assertIn("image:", self.reject().stderr)
+
     def test_c05_invalid_inputs_do_not_overwrite(self):
         cases = {
             "missing resource": lambda: self.edit_source("flow.svg", "missing.svg"),
             "path escape": lambda: self.edit_source("flow.svg", "../escape.svg"),
             "malformed scenario": lambda: (self.candidate / "scenario.json").write_text('{"scenarioId": "only"}', encoding="utf-8"),
+            "missing prediction feedback": lambda: (self.candidate / "scenario.json").write_text(
+                (FIXTURES / "workspace/scenario.json").read_text(encoding="utf-8").replace('"feedback":', '"unknown":'),
+                encoding="utf-8"),
             "duplicate JSON keys": lambda: (self.candidate / "render.json").write_text('{"contract":"1.0","contract":"1.0","bindings":[]}', encoding="utf-8"),
             "non-finite JSON": lambda: (self.candidate / "render.json").write_text('{"contract":"1.0","bindings":[],"extra":NaN}', encoding="utf-8"),
             "remote image": lambda: self.edit_source("flow.svg", "https://example.com/a.svg"),
@@ -205,7 +235,7 @@ class CourseRenderCliTest(unittest.TestCase):
             "empty anchor": lambda: self.edit_source("## 讲义", "## !!!"),
             "skipped heading level": lambda: self.edit_source("### 子标题_一", "#### 子标题_一"),
             "duplicate target": lambda: self.change_bindings(lambda b: b.append(dict(b[0]))),
-            "ambiguous target": lambda: self.edit_source("![流程示意](flow.svg)", "![流程示意](flow.svg)\n\n![再次展示](flow.svg)"),
+            "ambiguous target": lambda: self.edit_source("](flow.svg)", "](flow.svg)\n\n![再次展示](flow.svg)"),
             "unknown binding field": lambda: self.change_bindings(lambda b: b[0].update(extra=True)),
             "unsafe svg": lambda: (self.candidate / "flow.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', encoding="utf-8"),
         }

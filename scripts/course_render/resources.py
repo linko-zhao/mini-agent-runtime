@@ -3,7 +3,9 @@
 import base64
 import json
 import re
+import warnings
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree as ET
@@ -109,16 +111,32 @@ def validate_svg(data):
 
 
 RASTER = {
-    ".png": ("image/png", (b"\x89PNG\r\n\x1a\n",)),
-    ".jpg": ("image/jpeg", (b"\xff\xd8\xff",)),
-    ".jpeg": ("image/jpeg", (b"\xff\xd8\xff",)),
-    ".gif": ("image/gif", (b"GIF87a", b"GIF89a")),
+    ".png": ("image/png", "PNG"),
+    ".jpg": ("image/jpeg", "JPEG"),
+    ".jpeg": ("image/jpeg", "JPEG"),
+    ".gif": ("image/gif", "GIF"),
 }
 TEXT_EXTENSIONS = {".md", ".txt", ".json", ".go", ".sh", ".csv", ".log"}
 
 
 def data_url(media, data):
     return f"data:{media};base64,{base64.b64encode(data).decode('ascii')}"
+
+
+def validate_raster(data, format_name):
+    from PIL import Image, ImageSequence
+
+    try:
+        with warnings.catch_warnings(), BytesIO(data) as stream:
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(stream, formats=[format_name]) as image:
+                image.verify()
+            stream.seek(0)
+            with Image.open(stream, formats=[format_name]) as image:
+                for frame in ImageSequence.Iterator(image):
+                    frame.load()
+    except (OSError, SyntaxError, Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
+        raise ValueError(f"invalid {format_name} image: {error}") from error
 
 
 def embed(target, *, image=False):
@@ -132,9 +150,8 @@ def embed(target, *, image=False):
             raise ValueError(f"invalid SVG: {error}") from error
         media = "image/svg+xml"
     elif suffix in RASTER:
-        media, signatures = RASTER[suffix]
-        if not data.startswith(signatures):
-            raise ValueError(f"resource does not match {media}")
+        media, format_name = RASTER[suffix]
+        validate_raster(data, format_name)
     elif image or suffix not in TEXT_EXTENSIONS:
         raise ValueError(f"unsupported attachment type: {suffix or '(none)'}")
     else:

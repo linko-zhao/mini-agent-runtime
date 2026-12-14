@@ -10,17 +10,19 @@ from .resources import data_url, load_json
 
 _ORIGIN = "https://github.com/linko-zhao/mini-agent-runtime/blob/"
 _SHA = re.compile(r"[0-9a-f]{40}")
-_SOURCE_LINE = re.compile(r"^- sourceSha: (?:`([0-9a-f]{40})`|([0-9a-f]{40}))$", re.MULTILINE)
+_SOURCE_LINE = re.compile(r"- sourceSha: (?:`([0-9a-f]{40})`|([0-9a-f]{40}))")
+_LINE_ANCHOR = re.compile(r"L([1-9][0-9]*)(?:-L([1-9][0-9]*))?")
 _STATUSES = {"initial", "running", "paused", "wait", "success", "error", "empty", "changed", "unknown"}
 
 
-def source_sha(text):
-    matches = list(_SOURCE_LINE.finditer(text))
-    if not matches and not re.search(r"^- sourceSha:", text, re.MULTILINE):
+def source_sha(metadata):
+    declarations = [line for line in metadata if line.startswith("- sourceSha:")]
+    if not declarations:
         return None
-    if len(matches) != 1:
+    match = _SOURCE_LINE.fullmatch(declarations[0].rstrip())
+    if len(declarations) != 1 or match is None:
         raise ValueError("expected exactly one standalone sourceSha with a complete lowercase SHA")
-    return matches[0].group(1) or matches[0].group(2)
+    return match.group(1) or match.group(2)
 
 
 def _source_url(href):
@@ -34,19 +36,16 @@ def _source_url(href):
     path = unquote(path)
     if any(part in {"", ".", ".."} for part in path.split("/")):
         raise ValueError("invalid source path")
-    return sha, path, parts.fragment
+    return sha, path, _LINE_ANCHOR.fullmatch(parts.fragment)
 
 
 def validate_source_link(checker, repo_root, href):
     parts = urlsplit(href)
     if parts.hostname != "github.com" or not parts.path.startswith("/linko-zhao/mini-agent-runtime/blob/"):
         return
-    sha, path, fragment = _source_url(href)
-    match = re.fullmatch(r"L([1-9][0-9]*)(?:-L([1-9][0-9]*))?", fragment)
+    sha, path, match = _source_url(href)
     if path.endswith((".go", ".py")) and not match:
         raise ValueError("Go and Python source links require a line anchor")
-    if fragment and not match:
-        raise ValueError("invalid source line anchor")
     if match:
         checker.fixed_source_lines(repo_root, sha, path, match.group(1), match.group(2) or match.group(1))
     else:
@@ -57,22 +56,22 @@ def render_source(checker, repo_root, source_sha, href, title, label_html, attac
     url = href if attachment is None else title
     if not url:
         raise ValueError("source excerpt requires a fixed source URL as its link title")
-    sha, path, fragment = _source_url(url)
+    sha, path, match = _source_url(url)
     if sha != source_sha:
         raise ValueError("source URL does not match sourceSha")
-    match = re.fullmatch(r"L([1-9][0-9]*)(?:-L([1-9][0-9]*))?", fragment)
     if not match:
         raise ValueError("source evidence requires a line anchor")
     start, end = match.group(1), match.group(2) or match.group(1)
     lines = checker.fixed_source_lines(repo_root, sha, path, start, end)
-    excerpt = "\n".join(lines) if attachment is None else attachment.read_text(encoding="utf-8")
+    content = attachment.read_bytes() if attachment is not None else None
+    excerpt = "\n".join(lines) if content is None else content.decode("utf-8")
     if not checker.excerpt_matches(excerpt, lines):
         raise ValueError("source excerpt does not match fixed source")
     esc = html.escape
     if attachment is None:
         anchor = f'<a href="{esc(url)}">{label_html}</a>'
     else:
-        anchor = (f'<a href="{data_url("text/plain;charset=utf-8", excerpt.encode())}"'
+        anchor = (f'<a href="{data_url("text/plain;charset=utf-8", content)}"'
                   f' download="{esc(attachment.name)}">{label_html}</a> '
                   f'<a href="{esc(url)}">固定源码</a>')
     return (f'<details class="lds-disclosure source-evidence" data-path="{esc(path, quote=True)}" '
@@ -96,13 +95,14 @@ def render_workbench(adapter, attachment, link_html):
     if not all(_text(scenario[key]) for key in ("scenarioId", "input", "evidence")):
         raise ValueError("scenarioId, input and evidence must be nonempty text")
     prediction = scenario["prediction"]
-    if not isinstance(prediction, dict) or set(prediction) != {"question", "choices", "answer"}:
-        raise ValueError("prediction requires exactly question, choices and answer")
-    choices = prediction["choices"]
+    if not isinstance(prediction, dict) or prediction.keys() != {"question", "choices", "answer", "feedback"}:
+        raise ValueError("prediction requires exactly question, choices, answer and feedback")
+    choices, feedback = prediction["choices"], prediction["feedback"]
     if (not _text(prediction["question"]) or not isinstance(choices, list) or len(choices) < 2
             or not all(_text(choice) for choice in choices) or len(set(choices)) != len(choices)
-            or type(prediction["answer"]) is not int or not 0 <= prediction["answer"] < len(choices)):
-        raise ValueError("invalid prediction question, choices or answer")
+            or type(prediction["answer"]) is not int or not 0 <= prediction["answer"] < len(choices)
+            or not isinstance(feedback, list) or len(feedback) != len(choices) or not all(map(_text, feedback))):
+        raise ValueError("invalid prediction: each choice needs explanatory feedback")
     steps = scenario["steps"]
     if not isinstance(steps, list) or len(steps) < 2:
         raise ValueError("scenario needs at least two steps")
@@ -112,7 +112,8 @@ def render_workbench(adapter, attachment, link_html):
                 or not _text(step["explanation"]) or not _text(step["snapshot"])):
             raise ValueError("invalid scenario step")
     esc = html.escape
-    data = esc(json.dumps({"answer": prediction["answer"], "steps": steps}, ensure_ascii=True, separators=(",", ":")), quote=True)
+    data = esc(json.dumps({"answer": prediction["answer"], "feedback": feedback, "steps": steps},
+                          ensure_ascii=True, separators=(",", ":")))
     options = "".join(f'<label><input type="radio" name="prediction" value="{i}" required> {esc(choice)}</label> '
                       for i, choice in enumerate(choices))
     snapshots = "".join(f'<li><strong>{esc(step["status"])}</strong> — {esc(step["explanation"])}'

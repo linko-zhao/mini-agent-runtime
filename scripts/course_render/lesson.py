@@ -43,10 +43,17 @@ class Lesson:
         self.md.validateLink = lambda _: True
         self.md.normalizeLink = lambda url: url
         text = source.read_text(encoding="utf-8")
-        self.source_sha = mar.source_sha(text)
-        if self.source_sha:
-            checker.require_fixed_commit(repo_root, self.source_sha)
         self.tokens = self.md.parse(text)
+        lines = text.split("\n")
+        metadata = (lines[token.map[0]] for index, token in enumerate(self.tokens)
+                    if token.type == "inline" and token.level == 3 and token.map
+                    and self.tokens[index - 2].type == "list_item_open")
+        try:
+            self.source_sha = mar.source_sha(metadata)
+            if self.source_sha:
+                checker.require_fixed_commit(repo_root, self.source_sha)
+        except ValueError as error:
+            self.fail("sourceSha", error)
         self.headings = self.find_headings()
         self.ids = {heading.anchor for heading in self.headings}
         self.main_id = self.unique_id("content")
@@ -256,7 +263,7 @@ class Lesson:
                 reading.append(raw(self.code(index, token)))
             elif token.type == "table_open":
                 cue = self.unique_id(f"table-scroll-{self.line(index)}")
-                reading.append(raw(f'<p class="lds-scroll-cue" id="{cue}">宽表可横向滚动。</p>'
+                reading.append(raw(f'<p class="lds-scroll-cue" id="{cue}">表格超出区域时可横向滚动。</p>'
                                    '<div class="lds-table-scroll lds-local-scroll" tabindex="0" role="region"'
                                    f' aria-label="表格" aria-describedby="{cue}">'))
                 token.attrSet("class", "lds-table")
@@ -309,7 +316,9 @@ def embedded_href(target, *, image=False):
 def figure(image, alt, wide):
     if wide:
         media = ('<div class="lds-figure-scroll lds-local-scroll" role="region" tabindex="0" '
-                 f'aria-label="横向滚动：{escape(alt)}">{image}</div>')
+                 f'aria-label="宽图：{escape(alt)}">{image}</div>'
+                 '<details class="lds-disclosure lds-figure-alternative"><summary>图的文字说明</summary>'
+                 f'<p>{escape(alt)}</p></details>')
     else:
         media = f'<div class="lds-figure-media">{image}</div>'
     return ("wide" if wide else "reading"), f'<figure class="lds-figure">{media}</figure>'

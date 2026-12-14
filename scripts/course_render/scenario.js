@@ -27,7 +27,9 @@
       const selected = form.querySelector('input[name="prediction"]:checked');
       if (!selected) return;
       unlocked = true;
-      feedback.textContent = Number(selected.value) === scenario.answer ? '预测正确。' : '预测不正确；可以查看模拟步骤。';
+      const index = Number(selected.value);
+      const verdict = index === scenario.answer ? '预测正确。' : '预测不正确。';
+      feedback.textContent = `${verdict}${scenario.feedback[index]}`;
       staticSteps.hidden = false;
       showResult(true);
       controller.reset();

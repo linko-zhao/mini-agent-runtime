@@ -101,6 +101,8 @@ def page(lesson, archive):
 <title>{escape(lesson.headings[0].title)}</title>
 <style>{css}
 :root {{ --lds-header-height: 0px; }}
+.lds-page-content img {{ max-inline-size: 100%; height: auto; }}
+.lds-figure-scroll > img {{ max-inline-size: none; }}
 .lds-workbench [hidden] {{ display: none !important; }}
 </style>
 </head>
@@ -147,7 +149,7 @@ def main():
         source = candidate_path(args.source)
         output = preview_path(args.output, source)
         archive = vendor_archive()
-        for name, expected in (("markdown-it-py", "4.0.0"), ("mdurl", "0.1.2")):
+        for name, expected in (("markdown-it-py", "4.0.0"), ("mdurl", "0.1.2"), ("pillow", "12.3.0")):
             if importlib.metadata.version(name) != expected:
                 raise ValueError(f"expected {name}=={expected}; install scripts/course_render/requirements.txt")
         from course_render.lesson import Lesson

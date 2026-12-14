@@ -19,28 +19,28 @@
 | `handout` | `#` 加 H2 ID | 本节至下一个 H2 用 `article.lds-handout` 和原生折叠呈现 |
 | `answers` | `#` 加 H2 ID | 本节及子标题默认折叠；题面与末尾答案只各保留一份 |
 | `source` | 独立源码链接 | 保留来源链接，紧跟可见解释展示默认折叠的摘录 |
-| `wide-figure` | 独立本地图片 | 进入 LDS Wide；图只在自身区域滚动 |
+| `wide-figure` | 独立本地图片 | 进入 LDS Wide；图只在自身区域滚动，替代文字同时放入原生折叠区。替代文字须完整表述图里的关键关系。 |
 | `workbench` | 独立本地 JSON 链接 | 用已登记的 `adapter` 生成 LDS 工作台；保留原数据下载和静态阅读路径 |
 
 资源目标必须存在于正文顶层的单独段落中，不可用重复出现或混在句中的链接。比较本地目标时，把路径按候选目录解析到同一文件、比较解码后的片段；例如 `./assets/flow.svg` 和 `assets/flow.svg` 是同一目标。外部固定 URL 严格匹配。折叠章节不进普通目录；保留标题 ID、可见 summary 和原生展开路径。启用脚本时，深链先打开包含目标的折叠区。不要把核心解释移入折叠章节。
 
 ## MAR 专业适配
 
-**源码。** 生产稿按课程流程声明 `sourceSha`；构建接受独立 Markdown 行 ``- sourceSha: `<完整小写 SHA>` ``，源码绑定必须与该 SHA 一致。独立链接可以直接指向 `https://github.com/linko-zhao/mini-agent-runtime/blob/<SHA>/<path>#L<start>-L<end>`（支持单行），也可链接本地 UTF-8 摘录，把同格式固定 URL 放在链接的 Markdown title 中。前者从本地 Git 读取，后者逐行核对；独立 `…` 行表示省略。两种方式都保留出处、`data-path`、`data-start`、`data-end`，且默认关闭。链接前应有可见机制解释；路径、符号及证据局限由作者说明。普通 MAR GitHub 源码链接也核对固定提交、文件及行号，不访问 GitHub。
+**源码。** 生产稿按课程流程声明 `sourceSha`；构建从顶层列表读取 ``- sourceSha: `<完整小写 SHA>` ``，不读取代码示例里的声明。源码绑定必须与该 SHA 一致。独立链接可以直接指向 `https://github.com/linko-zhao/mini-agent-runtime/blob/<SHA>/<path>#L<start>-L<end>`（支持单行），也可链接本地 UTF-8 摘录，把同格式固定 URL 放在链接的 Markdown title 中。前者从本地 Git 读取，后者逐行核对并保留原始下载字节；独立 `…` 行表示省略。两种方式都保留出处、`data-path`、`data-start`、`data-end`，且默认关闭。链接前应有可见机制解释；路径、符号及证据局限由作者说明。普通 MAR GitHub 源码链接也核对固定提交、文件及行号；固定文档可以用章节锚点。两者都不访问 GitHub。
 
 **Scenario。** `adapter: "mar.scenario"` 是仓库受信任登记名，不是脚本路径。附件 JSON 仅接受下列字段：
 
 | 字段 | 格式 |
 | --- | --- |
 | `scenarioId`、`input`、`evidence` | 非空文本；分别记录稳定 ID、给定输入、证据出处与限制 |
-| `prediction` | `question`、至少两个不同的非空 `choices`、从 0 起算的正确选项索引 `answer` |
+| `prediction` | `question`、至少两个不同的非空 `choices`、从 0 起算的正确选项索引 `answer`、与选项一一对应的非空 `feedback`。反馈说明适用规则；错误选项指出从哪一步偏离。 |
 | `steps` | 至少两个有序快照；每项为 `status`、`explanation`、`snapshot`，后两项为非空文本 |
 
 `status` 为 `initial`、`running`、`paused`、`wait`、`success`、`error`、`empty`、`changed` 或 `unknown`。快照内容及顺序来自附件；不得自动生成工程事实。浏览器回放明确标注模拟，先提交预测再开放步进和播放；复位保留给定输入并清空预测，减少动效时禁用自动播放。不启用脚本时可以手动打开完整的静态快照。Scenario 与 Go/设计凭证的对应关系仍由 [教学规范](../TEACHING-GUIDE.md#实验契约) 和阅读复核负责。
 
 ## 资源与隔离
 
-本地引用相对 `content.md` 所在目录；拒绝绝对路径、越界（含符号链接）、缺失、远程图片和非 HTTP(S) 外部 URI。外部事实链接仅供主动查证；候选目录外的工程证据应使用固定 URL，而不是依靠预览旁边的工作树文件。图片接受 PNG、JPEG、GIF 和静态 SVG。SVG 只接受本地基本绘图元素和属性，无脚本、事件、外链或样式表。其他附件限 UTF-8 Markdown、文本、JSON、Go、Shell、CSV 或日志；以惰性数据下载保留，不执行内容。使用相对路径引用附件名中包含空格的文件时，按 CommonMark 使用 `<…>` 或 URL 编码。
+本地引用相对 `content.md` 所在目录；拒绝绝对路径、越界（含符号链接）、缺失、远程图片和非 HTTP(S) 外部 URI。外部事实链接仅供主动查证；候选目录外的工程证据应使用固定 URL，而不是依靠预览旁边的工作树文件。图片接受可解码的 PNG、JPEG、GIF 和静态 SVG。栅格图用锁定的 Pillow 验证格式并解码；SVG 只接受本地基本绘图元素和属性，无脚本、事件、外链或样式表。其他附件限 UTF-8 Markdown、文本、JSON、Go、Shell、CSV 或日志；以惰性数据下载保留，不执行内容。使用相对路径引用附件名中包含空格的文件时，按 CommonMark 使用 `<…>` 或 URL 编码。
 
 页面内嵌本地资源和 LDS 的 CSS 与脚本。共享壳、目录跟踪及工作台控制器各只有一套。当前 LDS `0.1.0` 的目录 hash 查找在内嵌时对 URL 片段解码，以支持 Unicode ID；原生折叠深链由很小的本地脚本补齐。无 CDN、外部字体、运行时网络或相邻附件依赖。
 

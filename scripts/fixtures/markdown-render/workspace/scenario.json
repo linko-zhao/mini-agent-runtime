@@ -5,7 +5,8 @@
   "prediction": {
     "question": "fixture question",
     "choices": ["first", "second"],
-    "answer": 1
+    "answer": 1,
+    "feedback": ["The first snapshot is the initial state, before confirmation.", "The second snapshot records the confirmation."]
   },
   "steps": [
     {"status": "initial", "explanation": "before", "snapshot": "first snapshot"},
