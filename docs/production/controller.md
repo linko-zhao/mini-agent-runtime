@@ -6,9 +6,11 @@
 
 ## 执行边界
 
-- 本地 CLI 处理版本、摘要、证据引用、任务交接、门禁、重试和断点。用 Python 3.10+ 和 `jsonschema==4.26.0`，另按 [domain.md](domain.md) 安装本仓工具。使用有完整历史和最新 `origin/main` 的隔离检出，记录根放在仓外。使用同一工具环境恢复。
+- 本地 CLI 处理版本、摘要、证据引用、任务交接、门禁、重试和断点。用 Python 3.10+ 和 `jsonschema==4.26.0`，另按 [domain.md](domain.md) 安装本仓工具。使用有完整历史和最新 `origin/main` 的隔离检出，记录根放在仓外。在本次隔离检出中使用同一工具环境和路径恢复。所有写命令必须提供主控身份，子任务使用任务包对应的主控 ID 并独立登记自己的身份。
 - 主控负责核对当前远程引用、授权原文与时限、角色隔离、真实启动凭证和实质证据。CLI 无权创建平台身份，也不能凭回执文本证明对方确实看过截图。子 Agent 不委派。没有真实调度环境不能完成审查。
 - 当前入口面向已有候选。S1–S3 的研究、设计、写作由主控按 [提示词](prompts.md) 组织。独立常驻执行器、自动选下一课并创作、正式发布与调度均未接入。
+
+本仓说明见[领域操作补充](mar-cli.md)。
 
 ## 首次导入
 
@@ -19,15 +21,15 @@
 3. 核验四项回执和证据。提交批准范围内的源和工具，禁止直接编辑生成的页面。已冻结的源文件不得只留在未提交的工作树。
 
 ```sh
-python3 scripts/course.py resume --root "$ROOT" --run "$RUN" --lesson "$ID" \
-  --controller "$CTL" --authorization "$R/authorization/preview.json"
+python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN" --lesson "$ID" \
+  --authorization "$R/authorization/preview.json"
 ```
 
 ## 断点循环
 
 ```sh
 python3 scripts/course.py status --root "$ROOT" --lesson "$ID"
-python3 scripts/course.py resume --root "$ROOT" --run "$RUN"
+python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 python3 scripts/course.py report --root "$ROOT" --run "$RUN"
 ```
 
@@ -38,18 +40,18 @@ python3 scripts/course.py report --root "$ROOT" --run "$RUN"
 3. 席位按 [记录契约](records.md) 和任务包检查矩阵执行。审核席只交 `review.json` 与证据，其余交 `result.json` 与原件。主控复验覆盖范围与真实凭据后收件。不得把自行填写的通过标志用作证据。
 
 ```sh
-python3 scripts/course.py resume --root "$ROOT" --run "$RUN" --task "$TASK" --receipt "$RECEIPT"
+python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN" --task "$TASK" --receipt "$RECEIPT"
 # 仅已派工的独立构建者在 S6 执行下一条
-python3 scripts/course.py build --root "$ROOT" --run "$RUN" --task "$TASK" --execute
+python3 scripts/course.py build --controller "$CTL" --root "$ROOT" --run "$RUN" --task "$TASK" --execute
 # 主控在该任务实际完成后收件
-python3 scripts/course.py resume --root "$ROOT" --run "$RUN" --task "$TASK" --collect
+python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN" --task "$TASK" --collect
 ```
 
 ## 各席交接
 
 - 将问题定位前缀写作 `content:` 或 `page:`。前者包括正文、附件、图与绑定。后者限构建、Adapter 或呈现输入。无权处理的上游故障或无法判断的根因须阻断查因。修订只能改获准的输入，按任务包在 `artifacts/fixes.json` 对每个匿名问题登记 findingId、before、after、regression，保留试修依据及风险。提交修订后再收件。每次复审两席都须逐项复核所有待验 ID，同时重做各自完整检查。
 - S6 由构建席先按领域要求准备依赖，再执行双构建。报告的 artifacts 登记两份 HTML 与 evidence/build.json，逐项核对 C01–C06 和领域回归。无输出时保留失败日志，不借用以前的预览。
-- S7 两席各自断网运行，逐条核对 `requiredChecks`。在至少一项检查中引用 `evidence/browser.json`。登记 HTML 的 htmlSha256、含版本的 browser、单文件 url、offline、nativeZoom、widths、keyboard、reducedMotion、noJS、screenshots 数组与 log。截图和日志按运行相对路径与 SHA-256 引用。实测 320、390、1440 CSS px、断点与原生 200% 缩放。视觉席必须自行逐图查看。
+- S7 两席各自断网运行，逐条核对 `requiredChecks`。在至少一项检查中引用 `evidence/browser.json`。登记 HTML 的 htmlSha256、含版本的 browser、单文件 url、offline、nativeZoom、widths、keyboard、reducedMotion、noJS、screenshots 数组与 log。截图和日志按运行相对路径与 SHA-256 引用。分别附宽度为 320、390 和宽屏的 PNG。log 引用 MAR 原生 smoke JSONL 或实测 JSON，后者含相同的 htmlSha256、widths、nativeZoom 以及 exitCode，另附原始浏览器日志。实测 320、390、1440 CSS px、断点与原生 200% 缩放。视觉席必须自行逐图查看。
 - S8 独立交付席可读全部报告和证据，复算内容与页面身份、门禁、授权、最新主线及保护路径。主控仅在交付席通过后交付已验收原字节。查看 `run.json` 各状态轴和下一动作，不能把一次构建成功或单席通过报作完成。
 
 跨机复制的运行包可离线复核。继续执行还要恢复完整 Git 历史、基线和工具路径，核对授权时效及原主控已停止，不能把复制件当作新的写入授权。
@@ -57,8 +59,8 @@ python3 scripts/course.py resume --root "$ROOT" --run "$RUN" --task "$TASK" --co
 ## 中断与排错
 
 - `review`、`build`、`verify` 分别限定 S4–S5、S6、S7。跨阶段使用 `resume`。课号有多个运行时必须显式指定 `--run`。在默认仓外根启动的运行可省略 `--root`。
-- P0 先保全证据并停止受影响操作。主控核实根因与隔离情况后，将包含对应匿名 ID 和已执行止险动作的 UTF-8 记录交给 `resume --root "$ROOT" --run "$RUN" --containment "$FILE"`。此操作触发后续整改，不能批准交付。
-- 任务失败后保留原回执和证据。已消除故障时用 `resume --root "$ROOT" --run "$RUN" --task "$TASK" --retry "$RESOLUTION"` 登记原因并换新席位。每次均重新检查输出的任务、轮次、身份和实际摘要。若规则、授权、工程事实或主线已变，先重新核证。原记录不得用新报告覆盖。
+- P0 先保全证据并停止受影响操作。主控核实根因与隔离情况后，将 UTF-8 JSON 记录交给 `resume --controller "$CTL" --root "$ROOT" --run "$RUN" --containment "$FILE"`。记录包含 issues（匿名问题 ID 数组）、at（带时区时间）、action（实际止险动作）、target（本次候选或页面 ID）和 evidence（实际证据引用数组）。此操作触发后续整改，不能批准交付。
+- 任务失败后保留原回执和证据。已消除故障时用 `resume --controller "$CTL" --root "$ROOT" --run "$RUN" --task "$TASK" --retry "$RESOLUTION"` 登记原因并换新席位。每次均重新检查输出的任务、轮次、身份和实际摘要。若规则、授权、工程事实或主线已变，先重新核证。原记录不得用新报告覆盖。
 - 本地命令仅校验本地引用和留存证据。提交结果前由交付席重新查询远端主线，主控比对受保护路径及交付副本的字节。全自动外部调度、独立外部凭证认证和正式发布均未提供。
 
 ## 前置适配器的文件接口

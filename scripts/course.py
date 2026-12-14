@@ -128,7 +128,11 @@ class Session:
         if self.lock_path.exists():
             owner = load(self.lock_path)
             require(owner['run'] == str(self.root), f"lesson busy: {owner['run']}")
-            require(owner['controller'] == controller and owner['mainCommit'] == main,
+            # A crash between the two atomic renames may leave the lock prepared
+            # for a transfer while run.json still names the previous holder.
+            prepared = owner.get('previous') == controller and self.path.exists() and (
+                owner.get('previousSha256') == digest(read(self.path)))
+            require((owner['controller'] == controller or prepared) and owner['mainCommit'] == main,
                     'lesson lock holder or baseline mismatch')
         else:
             require(not active, 'missing active lesson lock, reconcile before writing')
@@ -310,9 +314,15 @@ class Session:
         validate('run', r)
         self.archive(r)
         if r['status'] != 'Completed':
-            persist(self.lock_path, encode(dict(run=str(self.root), controller=r['controllerId'],
-                                                mainCommit=r['mainCommit'])), replace=True)
+            owner = dict(run=str(self.root), controller=r['controllerId'], mainCommit=r['mainCommit'])
+            if self.args.handoff:
+                owner.update(previous=load(self.path)['controllerId'], previousSha256=digest(read(self.path)))
+            persist(self.lock_path, encode(owner), replace=True)
         persist(self.path, encode(r), replace=True)
+        if self.args.handoff:
+            owner.pop('previous')
+            owner.pop('previousSha256')
+            persist(self.lock_path, encode(owner), replace=True)
         if r['status'] == 'Completed' and self.lock_path.exists():
             self.lock_path.unlink()
         self.dirty = False
@@ -329,11 +339,34 @@ class Session:
         require(s['repo'] == str(REPO), 'different repository')
         if not self.query:
             self.owner(r['lessonId'], r['controllerId'], r['mainCommit'], r['status'] != 'Completed')
-            require(self.args.controller == r['controllerId'],
+            require(self.args.handoff or self.args.controller == r['controllerId'],
                     'controller mismatch: specify --controller with the current holder ID')
             require(not any((self.args.authorization, self.args.content_rounds, self.args.page_rounds,
                              self.args.target)), 'cannot redefine an existing run')
         self.run, self.state = r, s
+        self.prerequisite = False
+
+    def handoff(self):
+        r, s = self.run, self.state
+        proof = load(self.args.handoff)
+        require(r['status'] != 'Completed' and not s.get('attempt') and not s.get('invalid') and
+                not any(t['execution'] == 'running' for t in self.current()), 'unsafe handoff point')
+        new = validate('text', self.args.controller)
+        require(proof['from'] == r['controllerId'] and proof['to'] == new != proof['from']
+                and proof['stopped'] is True and proof['noInFlight'] is True
+                and proof['head'] == rev('HEAD') and proof['runSha256'] == digest(read(self.path)),
+                'handoff must identify the halted holder, new controller, HEAD and checkpoint')
+        last = parse(verify(self.root, r['decisions'][-1]['evidence'][0]))
+        require(stamp(proof['at']) >= stamp(last['at']), 'stale handoff')
+        self.verify_evidence(proof)
+        for task in r['tasks']:
+            if task['receipt']:
+                receipt_data = parse(verify(self.root, task['receipt']))
+                require(new != receipt_data['response']['task_name'], 'agent cannot become controller')
+        self.audit()
+        s.setdefault('handoffs', []).append(self.archive(proof))
+        r['controllerId'] = new
+        self.note('resume', 'controller handoff from ' + proof['from'] + ' to ' + new)
 
     def audit(self):
         r, s = self.run, self.state
@@ -350,7 +383,7 @@ class Session:
         for d in r['decisions']:
             for item in d['evidence']:
                 verify(self.root, item)
-        for item in s.get('containments', []):
+        for item in s.get('containments', []) + s.get('handoffs', []):
             self.verify_evidence(parse(verify(self.root, item)))
         # Check dependencies in stage order. Later evidence faults must not mask an
         # earlier source change and cause fresh dispatches against obsolete inputs.
@@ -708,7 +741,11 @@ class Session:
         if a.receipt:
             require(task['execution'] == 'assigned', 'already bound')
             raw = read(a.receipt)
-            aid = receipt(self.root, r, task, parse(raw), s['packets'][tid])
+            response = parse(raw)
+            aid = receipt(self.root, r, task, response, s['packets'][tid])
+            for item in s.get('handoffs', []):
+                require(response['response']['task_name'] != parse(verify(self.root, item))['from'],
+                        'former controller cannot be assigned')
             path = base / 'receipt.json'
             persist(path, raw)
             task.update(agentId=aid, receipt=ref(self.root, path), execution='running')
@@ -754,6 +791,9 @@ class Session:
         a = self.args
         if self.path.exists():
             self.restore()
+            if a.handoff:
+                self.handoff()
+                return
             if a.verb in SCOPES:
                 require(self.run['stage'] in SCOPES[a.verb], 'wrong stage')
             if a.task:
@@ -806,6 +846,7 @@ class Session:
                 require(not self.state.get('paused'), 'P0 containment required')
                 self.act()
         elif not self.query:
+            require(not a.handoff, 'existing run required for handoff')
             self.start()
 
     def result(self, error=None):
@@ -839,7 +880,7 @@ class Session:
             self.run_command()
         except EXPECTED as error:
             reason = str(error)
-            if (self.run and not self.query and self.path.exists() and
+            if (self.run and not self.query and not self.args.handoff and self.path.exists() and
                     (self.dirty or self.run['status'] != 'Completed' and self.args.verb not in SCOPES
                      or self.args.task and self.args.task in self.state['batch'])):
                 self.run.update(status='Blocked')
@@ -869,6 +910,8 @@ def arguments():
     parser.add_argument('--page-rounds', type=int)
     parser.add_argument('--task')
     parser.add_argument('--containment', type=Path)
+    parser.add_argument('--handoff', type=Path,
+                        help='handoff JSON with from/to, stopped, noInFlight, head, runSha256, at, evidence')
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--receipt', type=Path)
     action.add_argument('--collect', action='store_true')
@@ -877,6 +920,8 @@ def arguments():
     a = parser.parse_args()
     if not (a.run or a.lesson) or any(x is not None and x < 1 for x in (a.content_rounds, a.page_rounds)):
         parser.error('require --run or --lesson and positive budgets')
+    if a.handoff and (a.verb != 'resume' or a.task or a.containment or not a.controller):
+        parser.error('handoff requires resume --controller NEW without a task')
     if a.containment and (a.task or a.verb != 'resume'):
         parser.error('containment requires resume without a task')
     if bool(a.task) != bool(a.receipt or a.collect or a.execute or a.retry):
