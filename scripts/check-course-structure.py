@@ -215,16 +215,19 @@ def check_lesson(path, source_sha, is_l01_reference, repo_root):
         if kind == "source" and metadata_complete:
             source_path = source.attrs["data-path"]
             start, end = source.attrs["data-start"], source.attrs["data-end"]
-            pattern = re.compile(
-                r"https://github\.com/linko-zhao/mini-agent-runtime/blob/"
-                r"([0-9a-f]{40})/" + re.escape(source_path) +
-                r"#L" + re.escape(start) + r"-L" + re.escape(end)
-            )
-            links = [
-                node.attrs.get("href", "") for node in source.descendants()
-                if node.tag == "a"
-            ]
-            matching = next((match for link in links if (match := pattern.fullmatch(link))), None)
+            expected_range = f"L{start}-L{end}"
+            accepted_ranges = {expected_range, f"L{start}"} if start == end else {expected_range}
+            matching = None
+            for node in source.descendants():
+                if node.tag != "a":
+                    continue
+                parts = urlsplit(node.attrs.get("href", ""))
+                reference = REPO_SOURCE.fullmatch(parts.path)
+                if (parts.scheme == "https" and parts.netloc == "github.com"
+                        and reference and re.fullmatch(r"[0-9a-f]{40}", reference[1])
+                        and unquote(reference[2]) == source_path and parts.fragment in accepted_ranges):
+                    matching = reference
+                    break
             if matching is None or (source_sha is not None and matching.group(1) != source_sha):
                 report("source excerpt needs a fixed source link matching its metadata and manifest sourceSha")
             else:
@@ -382,6 +385,10 @@ def markdown_links(text):
         advance(closing + 1)
 
 
+def markdown_anchor(title):
+    return re.sub(r"[^\w\- ]", "", title).strip().lower().replace(" ", "-")
+
+
 def markdown_anchors(text):
     anchors = set(HTML_ANCHOR.findall(text))
     counts, fence = {}, None
@@ -400,7 +407,7 @@ def markdown_anchors(text):
         if heading is None:
             continue
         title = re.sub(r"[`*_~]", "", heading.group(2))
-        slug = re.sub(r"[^\w\- ]", "", title).strip().lower().replace(" ", "-")
+        slug = markdown_anchor(title)
         count = counts.get(slug, 0)
         counts[slug] = count + 1
         anchors.add(slug if count == 0 else f"{slug}-{count}")
@@ -449,9 +456,21 @@ def main(argv=None):
     parser.add_argument("course_root", nargs="?", type=Path, default=Path("docs/course-v2"))
     parser.add_argument("--markdown", nargs="+", type=Path, metavar="PATH",
                         help="check local links and fixed source references in Markdown drafts")
+    parser.add_argument("--render-markdown", type=Path, metavar="CONTENT",
+                        help="check a candidate using the same AST and bindings as the LDS builder")
     args = parser.parse_args(argv)
     repo_root = Path(__file__).resolve().parents[1]
     try:
+        if args.render_markdown:
+            import os
+            import sys
+
+            from course_render.lesson import Lesson
+
+            os.environ["GIT_NO_LAZY_FETCH"] = "1"
+            Lesson(args.render_markdown.resolve(strict=True), repo_root, sys.modules[__name__]).render()
+            print(f"Markdown rendering contract passed: {args.render_markdown}")
+            return
         if args.markdown:
             problems = [problem for path in args.markdown
                         for problem in check_markdown(path, repo_root)]

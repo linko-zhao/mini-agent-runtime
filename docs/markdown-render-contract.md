@@ -1,0 +1,82 @@
+# MAR Markdown 渲染契约
+
+**输入版本 `1.0`。** Markdown 是教学正文的唯一来源。构建器只转换表现形式，不能推断课程状态、补写正文或把模拟标为实测。LDS 提供页面与控件；MAR 提供课程知识、固定源码、Scenario 和验收。构建成功不等于内容通过复核或允许发布。
+
+## 作者输入
+
+- 在获批的 `docs/course-v2/<name>-candidate/` 提供 UTF-8 `content.md`、正文引用的本地附件，以及 [课程生产流程](course-v2/pipeline.md) 要求的复核记录。合成夹具可放在独立临时目录。`REVIEW.md` 属于复核流程，不进入 HTML；无额外正文或 `lesson-source.json`。
+- 有特殊呈现时，在同目录提供 UTF-8 `render.json`。正文在不读取此文件、不开启脚本时仍须能独立阅读。所有展示型附件都在正文中以 Markdown 图片或链接显式引用。
+- 采用 CommonMark 和 GFM 表格。只有一个 H1；顶层 H2–H4 不跳级。标题只用文本、强调或短行内代码。标题显示文字中保留 Unicode 字母、数字、`_`、`-` 和 ASCII 空格，去首尾空格、转小写，再逐个把空格替为 `-`。同一底名依次追加 `-1`、`-2`；空 ID 或最终 ID 冲突时报错。例如 `## 重复_标题` 出现两次得到 `重复_标题` 和 `重复_标题-1`；`## **并行**  队列` 得 `并行--队列`。页内链接可以用原文或 URL 编码 ID，绑定选择器用原文 ID。
+- 段落、列表、引用及行内标签保留原生语义；H1 是页面标题，普通 H2 进目录，H3/H4 可深链。表格用 LDS Table 和带名称的局部滚动区域。独立图片成为 Figure；句子中的嵌图仍是行内图片。给出替代文字，正文补充必要图注、图例、来源和宽图的等价说明。无 Markdown 内嵌 HTML、自定义标签、主题类、YAML 元数据解释或其他 GFM 扩展。
+- 每个代码块使用围栏，信息字符串为 `语言 角色`。无语言可用 `text`。角色为 `command`（实践命令）、`signature`（短签名）、`run-data`（实验输入、输出或日志）、`pseudocode`（教学伪代码）。代码与缩进原样保留，并生成 `data-code-kind`。伪代码跟在可见解释后默认折叠；其他角色不做代码折叠。真实实现使用源码绑定，不放进普通围栏。
+
+## 特殊绑定
+
+顶层只允许 `{"contract":"1.0","bindings":[…]}`，数组可以为空。每项必须有字符串 `target`、`kind`；只在 `workbench` 项额外要求 `adapter`。重复键、未知字段、未知类型、重复选择器与歧义均报错。组件不由标题、文件名或链接文案猜测。
+
+| `kind` | `target` | HTML 行为 |
+| --- | --- | --- |
+| `handout` | `#` 加 H2 ID | 本节至下一个 H2 用 `article.lds-handout` 和原生折叠呈现 |
+| `answers` | `#` 加 H2 ID | 本节及子标题默认折叠；题面与末尾答案只各保留一份 |
+| `source` | 独立源码链接 | 保留来源链接，紧跟可见解释展示默认折叠的摘录 |
+| `wide-figure` | 独立本地图片 | 进入 LDS Wide；图只在自身区域滚动 |
+| `workbench` | 独立本地 JSON 链接 | 用已登记的 `adapter` 生成 LDS 工作台；保留原数据下载和静态阅读路径 |
+
+资源目标必须存在于正文顶层的单独段落中，不可用重复出现或混在句中的链接。比较本地目标时，把路径按候选目录解析到同一文件、比较解码后的片段；例如 `./assets/flow.svg` 和 `assets/flow.svg` 是同一目标。外部固定 URL 严格匹配。折叠章节不进普通目录；保留标题 ID、可见 summary 和原生展开路径。启用脚本时，深链先打开包含目标的折叠区。不要把核心解释移入折叠章节。
+
+## MAR 专业适配
+
+**源码。** 生产稿按课程流程声明 `sourceSha`；构建接受独立 Markdown 行 ``- sourceSha: `<完整小写 SHA>` ``，源码绑定必须与该 SHA 一致。独立链接可以直接指向 `https://github.com/linko-zhao/mini-agent-runtime/blob/<SHA>/<path>#L<start>-L<end>`（支持单行），也可链接本地 UTF-8 摘录，把同格式固定 URL 放在链接的 Markdown title 中。前者从本地 Git 读取，后者逐行核对；独立 `…` 行表示省略。两种方式都保留出处、`data-path`、`data-start`、`data-end`，且默认关闭。链接前应有可见机制解释；路径、符号及证据局限由作者说明。普通 MAR GitHub 源码链接也核对固定提交、文件及行号，不访问 GitHub。
+
+**Scenario。** `adapter: "mar.scenario"` 是仓库受信任登记名，不是脚本路径。附件 JSON 仅接受下列字段：
+
+| 字段 | 格式 |
+| --- | --- |
+| `scenarioId`、`input`、`evidence` | 非空文本；分别记录稳定 ID、给定输入、证据出处与限制 |
+| `prediction` | `question`、至少两个不同的非空 `choices`、从 0 起算的正确选项索引 `answer` |
+| `steps` | 至少两个有序快照；每项为 `status`、`explanation`、`snapshot`，后两项为非空文本 |
+
+`status` 为 `initial`、`running`、`paused`、`wait`、`success`、`error`、`empty`、`changed` 或 `unknown`。快照内容及顺序来自附件；不得自动生成工程事实。浏览器回放明确标注模拟，先提交预测再开放步进和播放；复位保留给定输入并清空预测，减少动效时禁用自动播放。不启用脚本时可以手动打开完整的静态快照。Scenario 与 Go/设计凭证的对应关系仍由 [教学规范](../TEACHING-GUIDE.md#实验契约) 和阅读复核负责。
+
+## 资源与隔离
+
+本地引用相对 `content.md` 所在目录；拒绝绝对路径、越界（含符号链接）、缺失、远程图片和非 HTTP(S) 外部 URI。外部事实链接仅供主动查证；候选目录外的工程证据应使用固定 URL，而不是依靠预览旁边的工作树文件。图片接受 PNG、JPEG、GIF 和静态 SVG。SVG 只接受本地基本绘图元素和属性，无脚本、事件、外链或样式表。其他附件限 UTF-8 Markdown、文本、JSON、Go、Shell、CSV 或日志；以惰性数据下载保留，不执行内容。使用相对路径引用附件名中包含空格的文件时，按 CommonMark 使用 `<…>` 或 URL 编码。
+
+页面内嵌本地资源和 LDS 的 CSS 与脚本。共享壳、目录跟踪及工作台控制器各只有一套。当前 LDS `0.1.0` 的目录 hash 查找在内嵌时对 URL 片段解码，以支持 Unicode ID；原生折叠深链由很小的本地脚本补齐。无 CDN、外部字体、运行时网络或相邻附件依赖。
+
+## 本地构建与验证
+
+准备 Python 3.10+、Node.js、Git，以及本地固定源码提交。从仓库根安装散列锁定的工具依赖一次（已备好 wheel 时可离线用 pip 的 `--no-index --find-links`）：
+
+```sh
+python3 -m venv /tmp/mar-render-env
+/tmp/mar-render-env/bin/python -m pip install --require-hashes -r scripts/course_render/requirements.txt
+preview_dir=$(mktemp -d)
+/tmp/mar-render-env/bin/python scripts/build-course-preview.py \
+  --source docs/course-v2/example-candidate/content.md --output "$preview_dir/preview.html"
+```
+
+用实际获批目录替换示例。输出必须是已有目录内的 `.html` 路径、位于候选目录和 Git 工作区之外，不可为符号链接。构建先用本仓自带的 LDS 校验器检查 [`vendor-lock.json`](../scripts/course_render/vendor/vendor-lock.json) 和版本对应的正式 ZIP，再在内存解包所用文件，不接受旧缓存；参见 [LDS 固定版本集成规范](https://github.com/linko-zhao/learning-design-system/blob/v0.1.0/docs/integration.md)。升级或回滚时同时切换 ZIP、锁和对应校验/集成版本，重复以下行为验证；不生成或改写历史发布页。
+
+输入、资源、工具与 LDS 版本相同，HTML 为稳定 UTF-8/LF 字节。Markdown 错误报告文件与行号、绑定错误报告文件与目标；依赖、证据、资源或质量门禁失败均非零退出，且不会覆盖已有预览。静态检查完成后才原子替换输出。构建不修改源码、索引或发布清单。
+
+```sh
+/tmp/mar-render-env/bin/python scripts/check-course-structure.py --render-markdown docs/course-v2/example-candidate/content.md
+/tmp/mar-render-env/bin/python -m unittest discover -s scripts -p 'test_*.py'
+python3 scripts/check-course-structure.py
+python3 docs/course-v2/course_map.py check
+```
+
+`--render-markdown` 使用与构建器相同的 AST、锚点和绑定规则；复核记录等非渲染 Markdown 用 `--markdown` 检查链接。构建还调用现有页面资源及源码检查器。经验证的实际候选与预览按 [课程生产流程](course-v2/pipeline.md#3-mar-阅读复核与质量门禁) 记录版本、档案与结果，不以合成夹具替代阅读复核。
+
+## 兼容策略
+
+| 门禁 | 检查 |
+| --- | --- |
+| C01–C02 | 标题与目录、中文/重复锚点、原生语义和正文与代码保真 |
+| C03–C04 | 默认折叠、深链、内嵌资产、静态阅读路径和证据分类 |
+| C05–C06 | 无效输入不覆盖产物、重复构建一致、不改变正式进度 |
+| C07 | 真实 Chromium `file://` 断网，320/390px、宽屏、200% 缩放、目录中心轴、键盘、无 JS 和适用控件 |
+| C08 | 专业证据、阅读复核和真实实测记录 |
+
+以公共输入语义与回归结果判定兼容而非 HTML、正文或文档摘要相同。修改公共契约时记录变动及影响，更新对应语义夹具；领域数据和证据验证留在 MAR，不通过额外 Markdown 语法扩展适配器。

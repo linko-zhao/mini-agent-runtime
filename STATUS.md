@@ -29,6 +29,7 @@
 | 每日试点 #32 | 旧 L02 v1.0 候选及其 Go/场景、结构和浏览器记录已归档；未发布，不进入新一轮状态 | [归档 L02 候选与试点记录](docs/course-archive/main-2026-12-14/course-v2/l02-candidate/REVIEW.md)；R0 固定 SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 不变 |
 | 仓库内课件生产 #35 | 当前选题、Markdown 写作、来源/附件检查与阅读复核不再要求 Toolkit；#36 已迁移旧课目录，当前流程不变 | [课程生产流程](docs/course-v2/pipeline.md) · [#35 验证](docs/architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md) · [归档 Profile](docs/course-archive/main-2026-12-14/course-v2/toolkit-profile/README.md) |
 | 课件归档与新一轮重置 #36 | 已有课件、样板、候选、资源及旧接入记录均已归档或固定引用；当前发布数为 0，首个新单元为 L01 | [归档索引](docs/course-archive/README.md) · [当前课程入口](docs/course-v2/index.html) · [#36 验证](docs/architecture/reviews/2026-12-14-issue-36-course-archive-reset.md) |
+| Markdown → LDS 预览 #37 | 仓库内转换与固定 LDS 构建供隔离预览；首课仍需经阅读复核的候选和独立页面验收，未发布 | [渲染契约](docs/markdown-render-contract.md) · [处理记录](docs/architecture/reviews/2026-12-14-issue-37-markdown-rendering.md) |
 | 阶段标签 | 当前没有 `runtime-v2-*` 标签；固定 SHA 不因此失效，创建标签须独立授权 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
 
 ## 阶段、详细设计、实现与课程状态
@@ -60,7 +61,7 @@
 
 ## 共享工具链接入
 
-当前课件生产由 MAR 在仓库内完成，不安装 Learning Toolkit、不启动 Worker/Reviewer CLI；现有 MAR 检查与页面基线继续适用。Learning Design System 及未来 Toolkit/LDS 重新评估、兼容性审查与升级按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 单独授权。
+当前课件生产由 MAR 在仓库内完成，不安装 Learning Toolkit、不启动 Worker/Reviewer CLI。Markdown 隔离构建使用 [固定 LDS 版本](docs/markdown-render-contract.md#本地构建与验证)，不替换历史页面。未来 Toolkit/LDS 重新评估、兼容性审查与升级按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 单独授权。
 
 [#28 的只读 Profile 候选、固定输入与兼容缺口](docs/course-archive/main-2026-12-14/course-v2/toolkit-profile/README.md)仅供历史回顾和后续重新评估，不是已采用的根 Profile 或当前生产前置。#34 的隔离试产报告同样保留为历史证据，不改变候选或发布状态。
 

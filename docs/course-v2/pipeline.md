@@ -4,7 +4,7 @@
 
 规范来源：[Learning Plan](../refactoring/03-Learning-System-V2-Plan.md) · [Roadmap](../refactoring/04-Refactoring-Roadmap.md) · [TEACHING-GUIDE](../../TEACHING-GUIDE.md) · [DESIGN](../../DESIGN.md) · [Engineering Pipeline](../architecture/engineering/pipeline.md)。知识依赖只读 Learning Plan，工程事实只读 STATUS 与固定验收记录，发布事实只读 [manifest](manifest.json)；本文件不复制这些状态。
 
-当前流程由 MAR 完成选题、Markdown 写作、来源检查、独立阅读复核和正式发布，只需要本仓 Git 历史、Python 标准库及适用的 Go 工具链，不安装 Learning Toolkit，也不启动 Worker、Reviewer CLI。Toolkit Profile、试产报告和通用 author/review 仅保留为[历史入口](#5-历史入口与边界)，重新评估须独立立项。
+当前流程由 MAR 完成选题、Markdown 写作、来源检查、独立阅读复核和正式发布，不安装 Learning Toolkit，也不启动 Worker、Reviewer CLI。[Markdown 渲染契约](../markdown-render-contract.md)定义作者输入、固定 LDS 资产及隔离预览命令；Toolkit Profile 和试产仅保留为[历史入口](#5-历史入口与边界)。
 
 ## 1. 一次只准备一个单元
 
@@ -50,20 +50,19 @@ python3 docs/course-v2/course_map.py next
 | 输出 | MAR 所需证据 |
 | --- | --- |
 | Markdown 正文与单元信息 | 开头记录课号、K ID、课型、stage、`baseSha`、`sourceSha`、单元前置和能力等级；正文给出工程问题、前置、可检验目标、机制推导、正常/失败路径和局限。 |
-| 来源索引与附件 | 正文设「来源与附件」章节。真实源码用本仓 GitHub 的完整 40 位 SHA 行号链接，例如 `https://github.com/linko-zhao/mini-agent-runtime/blob/<sourceSha>/internal/runtime/protocol.go#L1-L20`；验收记录、设计证据和声明附件使用相对 Markdown 链接。附件放同一获批候选目录，不用移动分支代替固定来源。 |
+| 来源索引与附件 | 正文设「来源与附件」章节。真实源码用本仓 GitHub 的完整 40 位 SHA 行号链接；验收或设计凭证用固定 URL，声明附件用候选目录内的相对 Markdown 链接。 |
 | 实验与理解验收 | [实验契约](../../TEACHING-GUIDE.md#实验契约)要求输入、预测、可观察结果及对照证据；至少一道无代码迁移题。无认知价值时不硬造交互或 Go 练习。 |
 | 独立复核记录 | 在获批的 `REVIEW.md` 或候选审查记录中写明候选 SHA-256、审核者、`baseSha`/`sourceSha`、实际命令/环境/退出码、修订、未验证项与阻断原因。 |
 
 每次写作或修订后，在仓库根运行（将示例路径换成本次获批文件；有独立复核记录时一并列出）：
 
 ```sh
-python3 scripts/check-course-structure.py --markdown \
-  docs/course-v2/l01-candidate/content.md \
-  docs/course-v2/l01-candidate/REVIEW.md
+python3 scripts/check-course-structure.py --render-markdown docs/course-v2/l01-candidate/content.md
+python3 scripts/check-course-structure.py --markdown docs/course-v2/l01-candidate/REVIEW.md
 python3 docs/course-v2/course_map.py check
 ```
 
-Markdown 模式检查代码外的行内链接/图片及同页答案锚点，核对本地目标、声明附件是否存在，以及本仓源码链接是否使用可解析的完整 commit SHA、blob 路径和有效单行/区间行号；支持嵌套标签与含括号文件名，不访问网络，不检查外部网站可达性。自动通过不证明源码摘录语义、Scenario 结论或教学质量正确，也不代替下节人工复核。
+先按[渲染契约](../markdown-render-contract.md#本地构建与验证)安装锁定依赖。渲染检查使用构建器的 AST（含表格、锚点、附件与特殊绑定），非渲染 Markdown 用普通链接检查。两者都不访问网络，不证明摘录语义、Scenario 结论或教学质量正确。
 
 ## 3. MAR 阅读复核与质量门禁
 
@@ -75,7 +74,7 @@ Markdown 模式检查代码外的行内链接/图片及同页答案锚点，核�
 
 内容按 **Draft → Reviewed → Content Ready** 记录。维护者须确认阅读复核和适用的自动检查通过且指向**同一**候选 SHA-256。候选字节、原证据、前置或基线变化后，旧结论不可复用，先停并重新审查。失败、缺核心证据或并发冲突都不推进正式进度。
 
-**Built / Published 是独立交付状态。** 未构建 HTML 不阻塞 Markdown Content Ready；Built 仅记录对应候选版本的产物，不授予发布。发布前须完成对应的页面及发布一致性门禁，任一适用检查未执行、失败或证据不足即停止。
+**Built / Published 是独立交付状态。** 未构建 HTML 不阻塞 Markdown Content Ready。构建时使用同一候选的正文、绑定和附件，将 HTML 写到获批隔离路径。Built 仅记录对应版本的产物，不授予发布。发布前须完成对应的页面及发布一致性门禁，任一适用检查未执行、失败或证据不足即停止。
 
 ## 4. 发布事务与 manifest 规则
 

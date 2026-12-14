@@ -1,0 +1,14 @@
+{
+  "scenarioId": "fixture",
+  "input": "fixture input",
+  "evidence": "fixture evidence: simulated only, not an observation",
+  "prediction": {
+    "question": "fixture question",
+    "choices": ["first", "second"],
+    "answer": 1
+  },
+  "steps": [
+    {"status": "initial", "explanation": "before", "snapshot": "first snapshot"},
+    {"status": "success", "explanation": "after", "snapshot": "second snapshot"}
+  ]
+}
