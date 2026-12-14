@@ -283,7 +283,8 @@ def report(root, run, task, ids):
     role = task['role']
     kind = 'review' if role in REVIEWS else 'result'
     path = at(root, f"tasks/{task['taskId']}/{kind}.json")
-    data = validate(kind, parse(read(path)))
+    raw = verify(root, task['artifacts'][-1]) if task['execution'] == 'completed' else read(path)
+    data = validate(kind, parse(raw))
     header = {k: task.get(k, run.get(k)) for k in HEADER}
     require({k: data[k] for k in HEADER} == header, f'{role}: wrong report header')
     checks = {c['checkId']: c for c in data['checks']}
@@ -307,6 +308,20 @@ def report(root, run, task, ids):
             evidence(root, task, e)
     if passed and role in PAGE:
         browser(root, task, refs)
+    elif role in PAGE:
+        # Failed reviews may report incomplete coverage. Seal any observations
+        # they do cite, including nested files in a partial browser manifest.
+        manifest = f"tasks/{task['taskId']}/evidence/browser.json"
+        for finding in findings:
+            for item in finding['evidence']:
+                refs[item['path']] = item
+        if manifest in refs:
+            observed = parse(verify(root, refs[manifest]))
+            require(isinstance(observed, dict), 'invalid browser manifest')
+            for item in observed.get('screenshots', []):
+                evidence(root, task, validate('file', item))
+            if 'log' in observed:
+                evidence(root, task, validate('file', observed['log']))
     for e in data.get('artifacts', []):
         evidence(root, task, e, role in EARLY)
         require(e['path'] != str(path.relative_to(root)), 'self reference')

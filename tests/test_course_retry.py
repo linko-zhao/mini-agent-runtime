@@ -1,7 +1,7 @@
 """Exercise failure, recovery and revalidation via disposable CLI fixtures."""
 import unittest
 
-from test_course_cli import CONTENT_PAIR, PAGE_PAIR, Run, now, read, write
+from test_course_cli import CONTENT_PAIR, PAGE_PAIR, Run, now, read, sha, write
 
 
 class Retry(unittest.TestCase):
@@ -94,7 +94,8 @@ class Retry(unittest.TestCase):
             write(r.repo / f'scripts/smoke-{name}.mjs', 'fixture')
             r.env[prefix + '_PLAYWRIGHT_MODULE'] = str(r.root / 'playwright-core')
             r.env[prefix + '_BROWSER_EXECUTABLE'] = str(r.root / 'chromium')
-        package = write(r.root / 'playwright-core/package.json', dict(version='1.56.1'))
+        package = write(r.root / 'playwright-core/package.json', dict(name='playwright-core', version='1.56.1'))
+        entry = write(package.parent / 'index.js', 'module.exports = {chromium: {}}')
         browser = write(r.root / 'chromium', 'fixture version 1')
         browser.chmod(0o700)
         self.commit_fixture()
@@ -107,11 +108,30 @@ class Retry(unittest.TestCase):
             r.env[key] = str(r.root / 'missing')
             self.assertEqual(r.cli('status', code=3)['stage'], 'S7')
             r.env[key] = old
-        write(package, dict(version='1.62.0'))
+        task = next(t for t in r.record['tasks'] if t['role'] == 'visual')
+        packet = read(r.run / 'tasks' / task['taskId'] / 'packet.json')
+        for prefix in ('MAR', 'MBI'):
+            key = prefix + '_PLAYWRIGHT_MODULE'
+            self.assertEqual(packet['playwrightEntries'][key], dict(path=str(entry), sha256=sha(entry)))
+        missing = entry.rename(entry.with_suffix('.bak'))
+        for verb in ('status', 'resume'):
+            out = r.cli(verb, code=3)
+            self.assertEqual((out['stage'], out['pageId'], out['buildStatus']), ('S7', page, 'Built'))
+            self.assertIsNone(out['verificationStatus'])
+            r.pending()
+        missing.rename(entry)
+        r.cli(code=0)
+        r.axes(built='Built', verified='Verified')
+        write(entry, 'module.exports = {chromium: {version: 2}}')
+        r.cli()
+        r.pending(*PAGE_PAIR)
+        original = r.task('functional')
+        write(package, dict(name='playwright-core', version='1.62.0'))
         r.cli()
         r.pending(*PAGE_PAIR)
         r.axes(built='Built')
         first = r.task('functional')
+        self.assertNotEqual(original, first)
         write(browser, 'fixture version 2')
         r.cli()
         self.assertNotEqual(first, r.task('functional'))
@@ -137,8 +157,13 @@ class Retry(unittest.TestCase):
         browser.chmod(0o700)
         r.env['MAR_BROWSER_EXECUTABLE'] = str(browser)
         self.assertIn('MAR_PLAYWRIGHT_MODULE', r.cli(code=3)['reason'])
-        package = write(r.root / 'playwright-core/package.json', dict(version='1.62.0'))
+        package = write(r.root / 'playwright-core/package.json', dict(name='playwright-core', version='1.62.0'))
         r.env['MAR_PLAYWRIGHT_MODULE'] = str(package.parent)
+        self.assertIn('MAR_PLAYWRIGHT_MODULE', r.cli(code=3)['reason'])
+        r.pending()
+        # Resolve a non-default main without executing it.
+        write(package, dict(name='playwright-core', version='1.62.0', main='lib/entry.cjs'))
+        write(package.parent / 'lib/entry.cjs', 'throw Error("must not run during audit")')
         r.cli()
         r.pending(*PAGE_PAIR)
         self.assertEqual(page, r.record['pageId'])
@@ -166,7 +191,7 @@ class Retry(unittest.TestCase):
     def test_invalid_closure_requires_both_reviews_again(self):
         r = self.r
         r.start('content')
-        r.submit('teaching')
+        first = r.submit('teaching')
         r.submit('technical', severity='P0', code=3)
         issue, = r.cli('status', code=0)['issues']
         proof = write(r.root / 'containment.json', dict(
@@ -177,26 +202,57 @@ class Retry(unittest.TestCase):
         old = r.submit('teaching')
         r.submit('technical')
         r.submit('delivery', code=0)
+        origin = issue['origins'][0][0]
+        report = r.run / 'tasks' / origin / 'review.json'
         evidence = r.run / issue['evidence'][0]['path']
-        original = evidence.read_bytes()
-        write(evidence, 'damaged original P0 evidence')
-        self.assertEqual(r.cli(code=3)['stage'], 'S4')
-        r.pending()
-        write(evidence, original)
-        r.cli(code=0)
-        write(r.run / 'tasks' / old['taskId'] / 'evidence/teaching-input.txt', 'replacement')
-        reopened, = r.cli()['issues']
-        self.assertEqual(reopened['status'], 'open')
-        for role in CONTENT_PAIR:
-            packet = read(r.run / 'tasks' / r.task(role) / 'packet.json')
-            self.assertEqual([i['findingId'] for i in packet['issues']], [issue['id']])
+        self.check_origin(report, 'S4')
+        self.check_origin(evidence, 'S4')
+        # First retire the closure pair (S5), then also the original pair (S4).
+        for peer in (old, first):
+            write(r.run / 'tasks' / peer['taskId'] / 'evidence/teaching-input.txt', 'replacement')
+            reopened, = r.cli()['issues']
+            self.assertEqual(reopened['status'], 'open')
+            for role in CONTENT_PAIR:
+                packet = read(r.run / 'tasks' / r.task(role) / 'packet.json')
+                self.assertEqual([i['findingId'] for i in packet['issues']], [issue['id']])
+                r.submit(role)
+            r.submit('delivery', code=0)
+            r.used(content=1)
+            state = read(r.run / r.record['checkpoint']['evidence'][0]['path'])
+            closed, = state['issues']
+            self.assertEqual(closed['status'], 'fixed')
+            self.assertTrue(set(closed['fixes'] + closed['reviews'][-1]) <= set(state['valid']))
+        self.assertNotIn(origin, state['valid'])
+        self.check_origin(report, 'S4')
+        self.check_origin(evidence, 'S4')
+
+    def check_origin(self, path, stage):
+        r = self.r
+        original = path.read_bytes()
+        write(path, 'damaged original')
+        for verb in ('status', 'resume', 'report', 'resume'):
+            blocked = r.cli(verb, code=3)
+            self.assertEqual(blocked['stage'], stage)
+            self.assertIn(path.name, blocked['reason'])
+            r.pending()
+        write(path, original)
+        self.assertEqual(r.cli(code=0)['status'], 'Completed')
+
+    def test_failed_page_review_keeps_nested_browser_evidence(self):
+        r = self.r
+        r.ready()
+        r.build()
+        r.submit('functional')
+        origin = r.submit('visual', severity='P1', origin='page')
+        r.repair('page')
+        r.build()
+        for role in PAGE_PAIR:
             r.submit(role)
         r.submit('delivery', code=0)
-        r.used(content=1)
-        state = read(r.run / r.record['checkpoint']['evidence'][0]['path'])
-        closed, = state['issues']
-        self.assertEqual(closed['status'], 'fixed')
-        self.assertTrue(set(closed['fixes'] + closed['reviews'][-1]) <= set(state['valid']))
+        task = r.run / 'tasks' / origin['taskId']
+        for name in ('review.json', 'evidence/browser.json', 'evidence/mobile.png', 'evidence/log.json'):
+            self.check_origin(task / name, 'S7')
+        r.used(page=1)
 
     def test_new_review_precedes_older_build_when_both_are_stale(self):
         r = self.r

@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -30,12 +31,31 @@ def load(path):
     return parse(read(path))
 
 
+def playwright_entry(path, key):
+    """Use the smoke runner's CommonJS resolution without executing package code."""
+    try:
+        result = subprocess.run(
+            ['node', '-e', 'process.stdout.write(require.resolve(process.argv[1]))', str(path)],
+            env={'PATH': os.getenv('PATH', os.defpath)},
+            capture_output=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError(f'cannot resolve {key}: {exc}') from exc
+    require(result.returncode == 0, f'missing playwright-core entry for {key}: {path}')
+    entry = Path(result.stdout.decode())
+    require(entry.is_file() and entry.is_relative_to(path.resolve()) and entry.suffix in ('.js', '.cjs', '.mjs'),
+            f'invalid playwright-core entry for {key}: {entry}')
+    raw = entry.read_bytes()
+    require(raw.strip(), f'empty playwright-core entry for {key}: {entry}')
+    return dict(path=str(entry), sha256=digest(raw))
+
+
 def browser_environment():
     """Bind explicit inputs for each smoke runner, without a Playwright fallback."""
     smoke = [ref(REPO, REPO / 'scripts' / name)
              for name in ('smoke-mar.mjs', 'smoke-markdown.mjs')
              if (REPO / 'scripts' / name).is_file()]
     settings = {'PLAYWRIGHT_BROWSERS_PATH': os.getenv('PLAYWRIGHT_BROWSERS_PATH')}
+    entries = {}
     for script in smoke:
         prefix = 'MAR' if script['path'].endswith('smoke-mar.mjs') else 'MBI'
         for suffix in ('BROWSER_EXECUTABLE', 'PLAYWRIGHT_MODULE'):
@@ -45,7 +65,11 @@ def browser_environment():
             path = Path(value)
             if suffix == 'PLAYWRIGHT_MODULE':
                 raw = (path / 'package.json').read_bytes()
-                settings[key + '_VERSION'] = validate('text', parse(raw)['version'])
+                package = parse(raw)
+                require(isinstance(package, dict) and package.get('name') == 'playwright-core',
+                        f'{key} must identify playwright-core')
+                entries[key] = playwright_entry(path, key)
+                settings[key + '_VERSION'] = validate('text', package['version'])
                 settings[key + '_SHA256'] = digest(raw)
             else:
                 require(path.is_file() and os.access(path, os.X_OK), 'missing or non-executable ' + key)
@@ -54,7 +78,7 @@ def browser_environment():
                     for block in iter(lambda: stream.read(1024 * 1024), b''):
                         checksum.update(block)
                 settings[key + '_SHA256'] = checksum.hexdigest()
-    return dict(smoke=smoke, browserEnvironment=settings)
+    return dict(smoke=smoke, browserEnvironment=settings, playwrightEntries=entries)
 
 
 def budget_for(stage, target):
@@ -432,6 +456,7 @@ class Session:
         editing = role in FIX and not s['trial']
         # Findings and failed commands outlive their original review batches.
         # Verify them at their own stage, even if a later recovery retired the task.
+        self.origins = dict.fromkeys(tid for issue in s['issues'] for tid, _ in issue['origins'])
         self.archived = {}
         evidence = [item for issue in s['issues'] for item in issue['evidence']]
         for item in evidence + s.get('failedEvidence', []):
@@ -471,7 +496,7 @@ class Session:
 
     def audit_tasks(self, roles):
         r, s = self.run, self.state
-        ids = dict.fromkeys([*self.archived, *s['valid']])
+        ids = dict.fromkeys([*self.origins, *self.archived, *s['valid']])
         for tid in sorted(ids, key=lambda i: self.task(i)['stage']):
             t = self.task(tid)
             if t['role'] not in roles:
@@ -480,21 +505,15 @@ class Session:
             self.prerequisite = True
             for item in self.archived.get(tid, []):
                 verify(self.root, item)
-            if tid not in s['valid']:
+            origin = tid in self.origins
+            active = tid in s['valid']
+            if not active and not origin:
                 continue
-            self.prerequisite = tid in EARLY or t['role'] in FIX
+            self.prerequisite = origin or tid in EARLY or t['role'] in FIX
             packet = s['packets'][tid]
             data = parse(verify(self.root, packet))
             if tid in EARLY:
                 verify(self.root, data['header'])
-            for item in data.get('smoke', []):
-                verify(REPO, item)
-            if t['role'] in PAGE and 'browserEnvironment' in data:
-                self.prerequisite = True
-                current = self.browser_settings()
-                self.prerequisite = False
-                require(all(value == data[key] for key, value in current.items()),
-                        'browser verification environment changed')
             for i in data.get('inputs', []):
                 verify(self.root, i)
             if t['receipt']:
@@ -502,6 +521,20 @@ class Session:
                 require(actual == t['agentId'], 'receipt identity mismatch')
             if t['execution'] == 'completed':
                 report(self.root, r, t, s['matrix'][t['role']])
+            # Retired findings keep their sealed evidence, not a live tool dependency.
+            if active and t['role'] in PAGE:
+                self.prerequisite = False
+                for item in data.get('smoke', []):
+                    verify(REPO, item)
+                self.prerequisite = True
+                current = self.browser_settings()
+                self.prerequisite = False
+                # Older explicit packets lack an entry digest. Always resolve the
+                # module first, then compare every binding the packet sealed.
+                require(current['smoke'] == data['smoke'] and
+                        current['browserEnvironment'] == data['browserEnvironment'] and
+                        ('playwrightEntries' not in data or current['playwrightEntries'] == data['playwrightEntries']),
+                        'browser verification environment changed')
         self.prerequisite = False
 
     def audit_source(self, candidate, name, frozen, actual):
