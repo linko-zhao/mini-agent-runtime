@@ -75,3 +75,11 @@ python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 | result.json | 使用 run.schema.json 的 $defs/result。每项必检 ID 与 matrix.json 对齐。产物、日志和引用证据均保留原始字节 |
 
 write 只列本席的 `tasks/<role>/evidence`、`tasks/<role>/artifacts` 与 `tasks/<role>/result.json`。author 可另列获准的课件目录。每步都先实际核查结果再派下一步。为防止误把历史任务视作本次通过，缺任一有效前置记录时不能启动 S4。
+
+## 主控交接
+
+本地恢复沿用同一个隔离检出。S7 需要明确的完整 Chromium 和 Playwright 路径，主控在 S6 收件前按本仓领域操作补充准备并持续使用相同环境。收件时核对真实证据和指纹。若前置导入未成功，先保留失败记录并修复前置材料再重新导入。尚未成功建档时没有可用的运行断点。
+
+仅当旧主控已停、无在途任务且获准交接，使用 `resume --controller "$NEW" --root "$ROOT" --run "$RUN" --handoff "$FILE"`。JSON 记录 from、to、at、stopped、noInFlight、当前 head、runSha256 和证据引用 evidence。先核对实际锁和现场，缺证即停。不要靠删除锁接管。
+
+在仓库根分别运行 `python3 -B tests/test_course_recovery.py` 与 `python3 -B tests/test_course_retry.py` 复查异常路径。测试仅用临时数据，不会启动正式生产。

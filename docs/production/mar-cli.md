@@ -27,9 +27,11 @@ npm install --prefix "$TOOLS" --no-save playwright-core@1.62.0
 export MAR_PLAYWRIGHT_MODULE="$TOOLS/node_modules/playwright-core"
 export PLAYWRIGHT_BROWSERS_PATH="$TOOLS/browsers"
 "$TOOLS/node_modules/.bin/playwright-core" install --no-shell chromium
+export MAR_BROWSER_EXECUTABLE="$(node -p 'require(process.env.MAR_PLAYWRIGHT_MODULE).chromium.executablePath()')"
+test -x "$MAR_BROWSER_EXECUTABLE"
 ```
 
-从本席只读副本根执行。示例中 `TASK` 为运行目录下本席 `tasks/<taskId>` 绝对路径，`FIXED` 为经核对的固定 R0 源码导出目录。可用 `MAR_BROWSER_EXECUTABLE` 指定已准备的兼容 Chromium。使用完整 Git 副本时可省略 `--engineering`，脚本将读取本地固定 blob。
+从本席只读副本根执行。示例中 `TASK` 为运行目录下本席 `tasks/<taskId>` 绝对路径，`FIXED` 为经核对的固定 R0 源码导出目录。须用 `MAR_BROWSER_EXECUTABLE` 指定已准备的兼容 Chromium。使用完整 Git 副本时可省略 `--engineering`，脚本将读取本地固定 blob。
 
 ```sh
 node scripts/smoke-mar.mjs --html "$TASK/page/preview.html" \
@@ -44,3 +46,5 @@ node scripts/smoke-mar.mjs --html "$TASK/page/preview.html" \
 ## S8 独立复算
 
 交付席核对 `scope` 授权、目标及版本，`chain` 独立派工与快照，`gates` 报告、整改、实测及残留，`protected` 正式索引、Runtime、归档、调度与学习状态。仅内容目标明确 S6、S7 未执行。预览须复算页面与交付副本摘要。单元验证不推进发布、阶段验收或学习进度。
+
+在主控收取 S6 成功报告之前准备上述浏览器环境。主控、功能席与视觉席使用相同的显式路径。若使用已安装的 Chrome for Testing，直接把浏览器变量设为该可执行文件的绝对路径。后续状态核查、恢复和交付须保留相同环境，包括 `PLAYWRIGHT_BROWSERS_PATH` 是否设置。
