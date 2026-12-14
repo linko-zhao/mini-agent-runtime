@@ -257,6 +257,9 @@ class Session:
                                      if e not in previous['files']]
         if role in PAGE:
             packet['browser'] = 'Reference evidence/browser.json with htmlSha256, url, browser, offline, nativeZoom, widths, keyboard, reducedMotion, noJS, screenshots[], log'
+        if role == 'build':
+            packet['failure'] = ('If cause is known, include artifacts/diagnosis.json with root '
+                                 '(content or page), location, problem, recommendation and reason in failed result.')
         if role in FIX:
             packet['fixes'] = 'Reference artifacts/fixes.json [{findingId,before,after,regression}]. For residual P2 add attempt,risk,impact,reason,recommendation.'
         if role not in CONTENT + PAGE:
@@ -485,7 +488,7 @@ class Session:
         pending = [i for i in s['issues'] if i['id'] in s.get('paused', [])]
         require(pending and all(i['root'] != 'unknown' for i in pending), 'unresolved root cause or no P0 pause')
         evidence = read(self.args.containment).decode()
-        require(evidence.strip() and all(i['id'] in evidence for i in pending if i['severity'] == 'P0'),
+        require(len(evidence.strip()) >= 8 and all(i['id'] in evidence for i in pending if i['severity'] == 'P0'),
                 'containment evidence must reference the paused P0 IDs')
         s.setdefault('containments', []).append(self.archive(dict(issues=s['paused'], evidence=evidence)))
         cause = 'content' if any(i['root'] == 'content' for i in pending) else 'page'
@@ -566,6 +569,22 @@ class Session:
             require(sorted(t['role'] for t in tasks) == sorted(pair), 'incomplete blind pair')
             self.merge(reports)
             return
+        if task['role'] == 'build' and data['result'] == 'fail' and 'attempt' in s:
+            path = 'tasks/' + task['taskId'] + '/artifacts/diagnosis.json'
+            item = next((i for i in data['artifacts'] if i['path'] == path), None)
+            require(item, 'independent diagnosis required before authorizing a fix')
+            diagnosis = parse(verify(self.root, item))
+            cause = diagnosis['root']
+            require(cause in ('content', 'page') and all(diagnosis.get(k) for k in
+                    ('location', 'problem', 'recommendation', 'reason')), 'incomplete diagnosis')
+            issue = dict(id='I' + str(len(s['issues']) + 1), root=cause, status='open',
+                         severity='P1', evidence=[item] + s['attempt'].get('failed', []),
+                         origins=[[task['taskId'], 'build']], findingId='build',
+                         **{k: diagnosis[k] for k in ('location', 'problem', 'recommendation', 'reason')})
+            s['issues'].append(issue)
+            self.remediate(cause, [issue])
+            del s['attempt']
+            return
         require(data['result'] == 'pass', task['role'] + ' failed: independent diagnosis required')
         if task['role'] in FIX:
             self.repaired(task, data)
@@ -575,6 +594,7 @@ class Session:
                 ('artifacts/preview.html', 'artifacts/repeat.html', 'evidence/build.json')],
                 'missing or modified execution evidence')
             page = build(self.root, r, task)
+            s.pop('attempt', None)
             r['pages'].append(page)
             r.update(pageId=page['pageId'], buildStatus='Built')
             self.note('advance', 'Built')
@@ -603,13 +623,16 @@ class Session:
         require(tid in s['batch'], 'inactive task')
         base = at(self.root, 'tasks/' + tid)
         if a.retry:
-            require(not (task['role'] in CONTENT + PAGE and
-                         any(i['status'] == 'open' and [tid, i['findingId']] in i['origins'] for i in s['issues'])),
+            require(not (task['role'] in CONTENT + PAGE + ('build',) and
+                         any(i['status'] == 'open' and any(origin[0] == tid for origin in i['origins'])
+                             for i in s['issues'])),
                     'cannot drop unresolved findings')
             require(not (task['execution'] == 'completed' and task['result'] == 'pass'
                          and task['role'] in CONTENT + PAGE), 'cannot drop a sealed passing review')
             require(a.retry.strip() and (r['status'] == 'Blocked' or tid in s['rejected']), 'retry requires resolved failure')
             packet = parse(verify(self.root, s['packets'][tid]))
+            if task['role'] == 'build':
+                s.pop('attempt', None)
             if task['execution'] != 'completed':
                 task['execution'] = 'failed'
             s['valid'].remove(tid)
@@ -630,7 +653,18 @@ class Session:
             require(task['execution'] == 'running', 'receipt required')
             if a.execute:
                 require(task['role'] == 'build' and r['contentStatus'] == 'Content Ready', 'build not ready')
-                self.output['artifacts'] = build(self.root, r, task, execute=True)
+                # Bind every attempt, even if the tool exits after writing a partial artifact.
+                require('attempt' not in s, 'build already attempted, recover first')
+                s['attempt'] = dict(taskId=tid, candidateId=r['candidateId'], commit=rev('HEAD'),
+                                    inputs=tree(domain.build_inputs(REPO, r['lessonId']), rev('HEAD')))
+                try:
+                    self.output['artifacts'] = build(self.root, r, task, execute=True)
+                except EXPECTED:
+                    task['artifacts'] = [ref(self.root, p) for p in sorted(base.rglob('*'))
+                                         if p.is_file() and p.parent.name in ('artifacts', 'evidence')]
+                    s['attempt']['failed'] = task['artifacts']
+                    raise
+                task['artifacts'] = self.output['artifacts']
                 s['builds'][tid] = self.output['artifacts']
                 self.note('resume', 'build evidence recorded, await agent result')
                 return
@@ -664,6 +698,8 @@ class Session:
                 self.audit()
             except EXPECTED as error:
                 stage = self.check_stage or 'S1'
+                if stage == 'S3' and self.state.get('attempt'):
+                    raise ValueError('restore build attempt candidate before diagnosis') from error
                 if self.prerequisite:
                     self.state['prerequisiteFault'] = stage
                     reason = f'{stage}: invalid prerequisite evidence, restore verified originals or repeat S1-S3: {error}'
@@ -676,6 +712,13 @@ class Session:
                 return
             if self.query:
                 return
+            attempt = self.state.get('attempt')
+            if attempt:
+                for item in attempt.get('failed', self.state['builds'].get(attempt['taskId'], [])):
+                    verify(self.root, item)
+                names = domain.build_inputs(REPO, self.run['lessonId'])
+                require(attempt['inputs'] == tree(names, rev('HEAD')),
+                        'restore original build inputs and diagnose the failure before modifying them')
             if self.state.get('invalid'):
                 self.recover()
             elif a.containment:

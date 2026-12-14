@@ -60,3 +60,16 @@ python3 scripts/course.py resume --root "$ROOT" --run "$RUN" --task "$TASK" --co
 - P0 先保全证据并停止受影响操作。主控核实根因与隔离情况后，将包含对应匿名 ID 和已执行止险动作的 UTF-8 记录交给 `resume --root "$ROOT" --run "$RUN" --containment "$FILE"`。此操作触发后续整改，不能批准交付。
 - 任务失败后保留原回执和证据。已消除故障时用 `resume --root "$ROOT" --run "$RUN" --task "$TASK" --retry "$RESOLUTION"` 登记原因并换新席位。每次均重新检查输出的任务、轮次、身份和实际摘要。若规则、授权、工程事实或主线已变，先重新核证。原记录不得用新报告覆盖。
 - 本地命令仅校验本地引用和留存证据。提交结果前由交付席重新查询远端主线，主控比对受保护路径及交付副本的字节。全自动外部调度、独立外部凭证认证和正式发布均未提供。
+
+## 前置适配器的文件接口
+
+每个角色在自己的任务目录内交接下列 JSON。引用路径以运行目录为基准，教学输入的路径以仓库为基准。启动回执必须来自实际派工。可在验收包的 `tasks/preflight/` 对照完整实例，不能重用其中的身份或结果。
+
+| 文件 | 必要数据 |
+| --- | --- |
+| header.json | version 为 1.0.0，runId、lessonId、taskId、role、agentId、candidateId、pageId、round 与本次派发一致。预分配的 Agent 名必须与平台返回的标识相符 |
+| dispatch.json | at 为带时区 ISO 8601 时间。header 为 header.json 的文件引用，baseline 为授权工程提交，mainCommit 为主线提交，scope 为仓库相对的课件目录，prompt 为 `docs/production/prompts.md#<role>`，fork_turns 为 none，write 为路径数组 |
+| receipt.json | tool 为 collaboration.spawn_agent，response 为真实返回对象，taskId、agentId、fork_turns、registeredAt 和 dispatchSha256 按上文登记 |
+| result.json | 使用 run.schema.json 的 $defs/result。每项必检 ID 与 matrix.json 对齐。产物、日志和引用证据均保留原始字节 |
+
+write 只列本席的 `tasks/<role>/evidence`、`tasks/<role>/artifacts` 与 `tasks/<role>/result.json`。author 可另列获准的课件目录。每步都先实际核查结果再派下一步。为防止误把历史任务视作本次通过，缺任一有效前置记录时不能启动 S4。
