@@ -25,12 +25,28 @@ profile.cov
 go.work
 go.work.sum
 
-# env file
+# Local environment files
 .env
+.env.*
+!.env.example
 
 # Editor/IDE
-# .idea/
-# .vscode/
+.idea/
+.vscode/
+*.swp
+*.swo
 
 # Python course tooling
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local dependencies and logs
+node_modules/
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
