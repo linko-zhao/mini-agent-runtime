@@ -28,6 +28,7 @@
 | `python3 -m unittest docs/architecture/engineering/check_handoff_test.py -v` | 8 项通过 |
 | `python3 scripts/check-course-structure.py` | `Course structure passed: no published lessons` |
 | `python3 scripts/check-course-structure.py docs/course-archive/main-2026-12-14/course-v2` | 归档旧 manifest、入口与 `l01/index.html` 一致，固定源码摘录通过 |
+| `python3 scripts/check-course-structure.py --markdown <7 份迁移 Markdown 与归档索引>` | 8 份文件通过；旧 R0、规范、Profile、交接和相对附件链接可解析 |
 | `python3 docs/course-v2/course_map.py check` | `status=ok`、15 个主题、`publishedUnits=[]`、R0 Accepted |
 | `python3 docs/course-v2/course_map.py next` | `ready/L01`，K0/K1/K3，R0 固定 SHA 与 Scenario 证据齐全 |
 | `GOPROXY=off go test -count=1 ./...` | 全部 Go 包通过 |
@@ -49,6 +50,14 @@
 | 两课分别加载后切换 `offline=true` | 提交正确预测并运行到 R0-X01A 第 8/8 帧；模型/工具 2/1、历史 4 条、final 正文正确；离线期间请求均为 0、页面错误均为 0 |
 
 首次未填写预测直接点击“运行到结束”时表单未启动；读取页面状态后按原契约填写四项预测再运行，以上记录只采用实际完成结果。
+
+## 双轴审查整改
+
+固定点为开工 SHA `7e33262fb0932908949cfe5f174a9ce3a9347ea3`，首次实现提交为 `e70ceccc3564d485566efa9c83a61979013d9c34`。Standards 轴报告 2 个硬性问题和 1 个判断项，Spec 轴报告 3 个 P2；均在本提交前整改：
+
+- #35 的历史发布回读改指归档 manifest；当前入口使用独立 `index.css`，归档入口使用归档样式，两者在桌面与 390px 恢复 DESIGN 基线且无页面横溢；测试夹具合并复制循环。
+- 用兼容符号链接恢复旧 manifest、HTML 和审阅中的 R0/规范相对路径，22 份归档原文件未改；全部迁移 Markdown 链接复验通过。
+- Toolkit 运行候选/收据与上一层 Profile/交接分别登记；LDS shell 预览单列未发布候选 ZIP 的 SHA-256 `672fc7712fa6d36765335c5b5f3ded6ad226b5b619fb3a239a769902360471f4`。
 
 ## 未验证项与边界
 

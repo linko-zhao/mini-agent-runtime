@@ -26,7 +26,7 @@
 | [#32 完整课件试点](https://github.com/linko-zhao/mini-agent-runtime/issues/32) | 已改为等待 #35 后验收一节完整仓库内 Markdown。#28 选题、#29 固定 SHA/源码/Scenario、#30/#31 阅读与专业复核仍适用；HTML 预览、正式发布和调度不随候选自动发生。既有 [L02 HTML 试点](../../course-archive/main-2026-12-14/course-v2/l02-candidate/REVIEW.md)保持历史状态。 |
 | #29 / #31 工程与质量检查 | `check_handoff.py` 的 `ready/blocked`、固定完整 SHA、真实 Go/Scenario 结果、`course_map.py check`、HTML 结构/固定摘录和发布一致性检查继续生效。本次只替换课件生产门禁，不移除工程验收。 |
 
-正式 [manifest](../../course-v2/manifest.json) 与 [L01 首发记录](../../course-archive/main-2026-12-14/course-v2/R0-Gate-B.md) 继续回读；制作、发布、自动化权限仍分别由课程流程和 Roadmap 管理。
+正式 [manifest](../../course-archive/main-2026-12-14/course-v2/manifest.json) 与 [L01 首发记录](../../course-archive/main-2026-12-14/course-v2/R0-Gate-B.md) 继续回读；制作、发布、自动化权限仍分别由课程流程和 Roadmap 管理。
 
 ## TDD 与隔离故障验证
 

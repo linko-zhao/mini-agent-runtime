@@ -36,15 +36,16 @@ class CourseMapCliTest(unittest.TestCase):
 
     def make_snapshot(self, directory):
         root = Path(directory)
-        for path in (PLAN, GATE_A, INDEX, Path("STATUS.md")):
+        copies = [(ROOT / path, path) for path in (PLAN, GATE_A, INDEX, Path("STATUS.md"))]
+        copies += [
+            (ARCHIVED_COURSE / path.relative_to(COURSE), path)
+            for path in (MANIFEST, COURSE / "R0-Gate-B.md",
+                         COURSE / "l01/index.html", COURSE / "l01/r0-source-excerpts.txt")
+        ]
+        for source, path in copies:
             target = root / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / path, target)
-        for path in (MANIFEST, COURSE / "R0-Gate-B.md",
-                     COURSE / "l01/index.html", COURSE / "l01/r0-source-excerpts.txt"):
-            target = root / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ARCHIVED_COURSE / path.relative_to(COURSE), target)
+            shutil.copyfile(source, target)
         status = root / "STATUS.md"
         text = status.read_text()
         self.assertIn("新一轮尚未发布；首个单元为 L01", text)

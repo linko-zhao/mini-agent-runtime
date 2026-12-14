@@ -7,6 +7,7 @@
 - 开工 main：`7e33262fb0932908949cfe5f174a9ce3a9347ea3`，与当时 `origin/main` 一致。
 - 开工跟踪文件树：73 个文件；按路径排序的 `git ls-tree -r --name-only HEAD` 输出 SHA-256 为 `ae0ecca9501a5ad20671391a2316d2c538ee8112d2aaa8e93601ceee4f9ae058`。
 - `main-2026-12-14/` 保存开工 main 的 22 份旧课件、资源与旧接入审阅。移动文件保持原字节；旧 `manifest.json` 按开工提交原文保存。历史文档中的相对链接反映原路径，不通过改写历史正文制造新路径；其原件可用本表的固定提交 URL 回读。
+- 快照内的 `architecture/stages`、`architecture/engineering`、`refactoring`、旧 `course-v2/pipeline.md`，以及归档根的规范/STATUS 是兼容符号链接，分别指向现行唯一事实来源。它们恢复旧 manifest、HTML 与审阅的相对证据路径，不复制第二份 R0 或教学规范。
 - 旧 `Published`、`Draft`、`Reviewed` 仅描述当时状态，不进入当前 [STATUS](../../STATUS.md) 的发布计数或新 manifest。归档不授予旧课恢复、制作、发布、Runtime 实现或自动化权限。
 
 ## 开工 main 逐项处置
@@ -62,8 +63,8 @@
 
 | 记录 | 状态 | 输入、产物位置与复跑边界 |
 | --- | --- | --- |
-| [Toolkit L02 Standard 试产](https://github.com/linko-zhao/learning-toolkit/blob/f4b12f385f2c8116b663a1d4b2f0e299cb61b51a4830f199d639a19bf13eac16/evals/results/m1-host/report.md)，Toolkit 提交 `f4b12f385f2c8116b663a1d4b2f0e299cb61b51a4830f199d639a19bf13eac16` | Toolkit Reviewed；MAR 候选仍为 Draft，未发布 | 候选、审查、Profile、交接与运行收据在同一固定提交的 `evals/results/m1-host/mar/`；复跑须还原报告指定 Profile/交接、独立会话和新运行目录，不能移成单文件或伪造成 MAR 审查 |
-| [LDS R4 L01 隔离验证](https://github.com/linko-zhao/learning-design-system/blob/v0.1.0/docs/audit/r4-mar-l01-verification.md)，LDS `v0.1.0` | 隔离预览通过；不是 MAR 正式课件或 Release | 输入为 MAR `991ffbd383e876bbf8b20b4c5ea557273fc9c3b2`、LDS `1044b585c21b52269b0683b6ccfcc30e98ad35996769e73b71244f1b06eba67a` 与 R0 Gate A。`r4-preview.html` 只在隔离临时目录生成，SHA-256 `8648d5964ebfeed1285fad341337b1ba2371c6c4815c5b1328cc992ff13c0241`；`r4-shell-preview.html` 同样未提交，报告未记录其产物摘要。按报告的 `git archive` 输入与内嵌步骤可在独立目录重建；临时构建器和 HTML 不在本仓，不声称可直接打开或一键复跑 |
+| [Toolkit L02 Standard 试产](https://github.com/linko-zhao/learning-toolkit/blob/f4b12f385f2c8116b663a1d4b2f0e299cb61b51a4830f199d639a19bf13eac16/evals/results/m1-host/report.md)，Toolkit 提交 `f4b12f385f2c8116b663a1d4b2f0e299cb61b51a4830f199d639a19bf13eac16` | Toolkit Reviewed；MAR 候选仍为 Draft，未发布 | 候选、审查与运行收据在同一固定提交的 `evals/results/m1-host/mar/`；恢复用 [Profile](https://github.com/linko-zhao/learning-toolkit/blob/f4b12f385f2c8116b663a1d4b2f0e299cb61b51a4830f199d639a19bf13eac16/evals/results/m1-host/mar-resume-learning.yaml) 与 [交接](https://github.com/linko-zhao/learning-toolkit/blob/f4b12f385f2c8116b663a1d4b2f0e299cb61b51a4830f199d639a19bf13eac16/evals/results/m1-host/mar-resume-handoff.md) 位于 `evals/results/m1-host/`。复跑须还原报告指定输入、独立会话和新运行目录，不能移成单文件或伪造成 MAR 审查 |
+| [LDS R4 L01 隔离验证](https://github.com/linko-zhao/learning-design-system/blob/v0.1.0/docs/audit/r4-mar-l01-verification.md)，LDS `v0.1.0` | 隔离预览通过；不是 MAR 正式课件或 Release | 首个 `r4-preview.html` 输入为 MAR `991ffbd383e876bbf8b20b4c5ea557273fc9c3b2`、LDS `1044b585c21b52269b0683b6ccfcc30e98ad35996769e73b71244f1b06eba67a` 与 R0 Gate A；产物只在隔离临时目录生成，SHA-256 `8648d5964ebfeed1285fad341337b1ba2371c6c4815c5b1328cc992ff13c0241`。`r4-shell-preview.html` 复用同一 MAR 输入，但 LDS 输入另为未发布本地 0.1.0 候选 ZIP，SHA-256 `672fc7712fa6d36765335c5b5f3ded6ad226b5b619fb3a239a769902360471f4`；该 HTML 同样未提交，报告未记录其产物摘要。按报告的 `git archive` 输入与内嵌步骤可在独立目录重建；临时构建器和 HTML 不在本仓，不声称可直接打开或一键复跑 |
 
 ## 旧 URL 兼容入口
 
