@@ -199,8 +199,11 @@ class Contract(unittest.TestCase):
             old[label] = path
             r['tasks'].append(dict(taskId=label, receipt=f.ref(path)))
         if attempted:
+            trial = dict(findingId='I1', before='original', after='original', regression='unchanged',
+                         attempt='trial edit', reason='reverted', impact='spacing', risk='low',
+                         recommendation='adjust later')
             s['issues'] = [dict(id='I1', severity='P2', location=cause + ':line-1', root=cause,
-                                status='open', problem='fixture', recommendation='fix', attempt={'risk': 'low'})]
+                                status='open', problem='fixture', recommendation='fix', attempt=trial)]
         session.dispatch(roles, stage)
         batch = session.current()
         self.assertEqual([t['round'] for t in batch], [page if on_page else content] * 2)

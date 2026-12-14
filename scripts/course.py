@@ -25,10 +25,16 @@ READ_ONLY = ('status', 'report')
 VERBS = ('resume', 'run', 'review', 'build', 'verify') + READ_ONLY
 SCOPES = {'review': ('S4', 'S5'), 'build': ('S6',), 'verify': ('S7',)}
 STAGES = dict(zip(EARLY, ('S1', 'S2', 'S2', 'S3')))
+FIX_FIELDS = ('before', 'after', 'regression')
+TRIAL_FIELDS = ('attempt', 'risk', 'impact', 'reason', 'recommendation')
 
 
 def load(path):
     return parse(read(path))
+
+
+def has_text(row, fields):
+    return isinstance(row, dict) and all(isinstance(row.get(k), str) and row[k].strip() for k in fields)
 
 
 def playwright_entry(path, key):
@@ -659,7 +665,9 @@ class Session:
             if ident not in reopened and set(answers) == {'fixed'}:
                 issue['status'] = 'fixed'
             elif ident not in reopened and set(answers) == {'residual'}:
-                require(issue['severity'] == 'P2' and issue.get('attempt'), 'missing P2 attempt')
+                attempt = issue.get('attempt')
+                require(issue['severity'] == 'P2' and has_text(attempt, FIX_FIELDS + TRIAL_FIELDS)
+                        and attempt.get('findingId') == ident, 'missing P2 attempt')
                 issue['status'] = 'residual'
             issue.setdefault('reviews', []).append(list(s['batch']))
         pending = [f for f in s['issues'] if f['status'] == 'open' and (page or f['root'] != 'page')]
@@ -755,10 +763,15 @@ class Session:
             if issue['status'] != 'open' or issue['root'] != cause:
                 continue
             found = [row for row in rows if row['findingId'] == issue['id']]
-            require(len(found) == 1 and all(found[0].get(k) for k in ('before', 'after', 'regression')),
+            require(len(found) == 1 and has_text(found[0], FIX_FIELDS),
                     'missing fix details: ' + issue['id'])
-            if all(found[0].get(k) for k in ('attempt', 'risk', 'impact', 'reason', 'recommendation')):
-                issue['attempt'] = found[0]
+            row = found[0]
+            supplied = [k for k in TRIAL_FIELDS if k in row]
+            require(has_text(row, supplied), 'invalid trial evidence: ' + issue['id'])
+            if len(supplied) == len(TRIAL_FIELDS):
+                issue['attempt'] = row
+            else:
+                issue.pop('attempt', None)
             if s['trial']:
                 require(issue.get('attempt'), 'missing trial evidence')
             issue.setdefault('fixes', []).append(task['taskId'])

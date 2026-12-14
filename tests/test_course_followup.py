@@ -4,24 +4,28 @@ import unittest
 from test_course_cli import CONTENT_PAIR, PAGE_PAIR, Run, read, write
 
 
+def submit_attempt(r, target, **overrides):
+    r.start(target)
+    r.submit('teaching', severity='P2')
+    r.submit('technical')
+    head = r.register('content-fix')
+    task = r.run / 'tasks' / head['taskId']
+    issue, = read(task / 'packet.json')['issues']
+    attempt = dict(findingId=issue['findingId'], before='original', after='original',
+                   regression='unchanged', attempt='trial edit', reason='reverted',
+                   impact='spacing', risk='cosmetic', recommendation='adjust later')
+    fixes = write(task / 'artifacts/fixes.json', [dict(attempt, **overrides)])
+    r.report(head, artifacts=[r.ref(fixes)])
+    return head, fixes
+
+
 class Followup(unittest.TestCase):
     def setUp(self):
         self.r = Run(self)
 
     def attempt(self, target='preview'):
-        r = self.r
-        r.start(target)
-        r.submit('teaching', severity='P2')
-        r.submit('technical')
-        head = r.register('content-fix')
-        task = r.run / 'tasks' / head['taskId']
-        issue, = read(task / 'packet.json')['issues']
-        attempt = dict(findingId=issue['findingId'], before='original', after='original',
-                       regression='unchanged', attempt='trial edit', reason='reverted',
-                       impact='spacing', risk='cosmetic', recommendation='adjust later')
-        fixes = write(task / 'artifacts/fixes.json', [attempt])
-        r.report(head, artifacts=[r.ref(fixes)])
-        r.collect(head)
+        head, fixes = submit_attempt(self.r, target)
+        self.r.collect(head)
         for role in CONTENT_PAIR:
             self.recheck(role)
         return fixes
@@ -85,6 +89,19 @@ class Followup(unittest.TestCase):
         out = self.recheck('technical', code=3)
         self.assertIn('missing P2 attempt', out['error'])
         r.axes('Draft')
+
+    def test_fix_and_trial_require_nonblank_text(self):
+        for field, value, message in (
+                ('before', ' \t', 'missing fix details'),
+                ('regression', True, 'missing fix details'),
+                ('attempt', '\u3000', 'invalid trial evidence'),
+                ('risk', ['cosmetic'], 'invalid trial evidence')):
+            with self.subTest(field=field):
+                self.r = Run(self)
+                head, _ = submit_attempt(self.r, 'content', **{field: value})
+                out = self.r.collect(head, code=3)
+                self.assertIn(message, out['error'])
+                self.r.axes('Draft')
 
     def gap(self, role, status='unverified', *, finding=None, result='fail'):
         r = self.r
