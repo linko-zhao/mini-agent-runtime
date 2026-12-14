@@ -198,7 +198,7 @@ class Lesson:
                 if kind == "source":
                     label = self.md.renderer.renderInline(self.tokens[index].children[1:-1], self.md.options, {})
                     html = mar.render_source(self.checker, self.repo_root, self.source_sha, target.url,
-                                             token.attrGet("title"), label, target.file)
+                                             token.attrGet("title"), label, target.file, self.code_cue(index))
                     special[index - 1] = ("reading", html)
                     self.has_code_evidence = True
                 elif token.type == "image":
@@ -278,14 +278,16 @@ class Lesson:
         flush_reading()
         return "\n".join(body)
 
+    def code_cue(self, index):
+        return self.unique_id(f"code-scroll-{self.line(index)}")
+
     def code(self, index, token):
         info = token.info.split()
         if len(info) != 2 or not re.fullmatch(r"[\w.+#-]+", info[0]) or info[1] not in ROLES:
             self.fail(self.line(index), "code needs a fence with 'language role' (command, signature, run-data, pseudocode)")
         language, kind = info
         label = ROLES[kind]
-        block = (f'<pre class="lds-code lds-local-scroll" data-code-kind="{kind}" tabindex="0" role="region"'
-                 f' aria-label="{label}"><code class="language-{escape(language)}">{escape(token.content)}</code></pre>')
+        block = mar.render_code(kind, label, token.content, self.code_cue(index), language)
         if kind == "pseudocode":
             self.has_code_evidence = True
             return f'<details class="lds-disclosure source-evidence"><summary>{label}</summary>{block}</details>'

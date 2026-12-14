@@ -52,7 +52,14 @@ def validate_source_link(checker, repo_root, href):
         checker.require_fixed_source(repo_root, sha, path)
 
 
-def render_source(checker, repo_root, source_sha, href, title, label_html, attachment):
+def render_code(kind, label, content, cue, language=None):
+    language_class = f' class="language-{html.escape(language)}"' if language else ""
+    return (f'<p class="lds-scroll-cue" id="{cue}">长行可横向滚动，聚焦后可用左右方向键。</p>'
+            f'<pre class="lds-code lds-local-scroll" data-code-kind="{kind}" tabindex="0" role="region" '
+            f'aria-label="{label}" aria-describedby="{cue}"><code{language_class}>{html.escape(content)}</code></pre>')
+
+
+def render_source(checker, repo_root, source_sha, href, title, label_html, attachment, cue):
     url = href if attachment is None else title
     if not url:
         raise ValueError("source excerpt requires a fixed source URL as its link title")
@@ -76,8 +83,7 @@ def render_source(checker, repo_root, source_sha, href, title, label_html, attac
                   f'<a href="{esc(url)}">固定源码</a>')
     return (f'<details class="lds-disclosure source-evidence" data-path="{esc(path, quote=True)}" '
             f'data-start="{start}" data-end="{end}"><summary>源码证据</summary>{anchor}'
-            f'<pre class="lds-code lds-local-scroll" data-code-kind="source" tabindex="0" role="region" '
-            f'aria-label="源码摘录"><code>{esc(excerpt)}</code></pre></details>')
+            f'{render_code("source", "源码摘录", excerpt, cue)}</details>')
 
 
 def _text(value):
