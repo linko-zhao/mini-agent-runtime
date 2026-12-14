@@ -21,7 +21,7 @@
 
 | 入口 | 当前结论 |
 | --- | --- |
-| #28 Profile、#30 dry-run、#34 隔离试产 | 固定输入、兼容缺口和独立审查仍可回读；#34 已按暂不计划关闭。试产的 Toolkit Reviewed 不等于 MAR Content Ready，候选仍为 Draft。重新接入须按届时版本和成本另立项。 |
+| #28 Profile、#30 dry-run、[#34 隔离试产](https://github.com/linko-zhao/learning-toolkit/blob/9328d8b03320285e043707ce494c7cbde15d650b36ada2b91583e440a663bbd1/evals/results/m1-host/report.md) | 固定输入、兼容缺口和独立审查仍可回读；#34 已按暂不计划关闭。试产的 Toolkit Reviewed 不等于 MAR Content Ready，候选仍为 Draft。重新接入须按届时版本和成本另立项。 |
 | [#22 每日自动化](https://github.com/linko-zhao/mini-agent-runtime/issues/22) | 仍延期且未操作调度。恢复准备须基于本仓实际选题、写作与复核入口重写 dry-run；原 Toolkit 安装、固定版本、author/review 与闭环验收门禁是待替换的历史方案。幂等、证据缺失、并发 main、权限、日志和人工接管检查仍适用。 |
 | [#32 完整课件试点](https://github.com/linko-zhao/mini-agent-runtime/issues/32) | 已改为等待 #35 后验收一节完整仓库内 Markdown。#28 选题、#29 固定 SHA/源码/Scenario、#30/#31 阅读与专业复核仍适用；HTML 预览、正式发布和调度不随候选自动发生。既有 [L02 HTML 试点](../../course-v2/l02-candidate/REVIEW.md)保持历史状态。 |
 | #29 / #31 工程与质量检查 | `check_handoff.py` 的 `ready/blocked`、固定完整 SHA、真实 Go/Scenario 结果、`course_map.py check`、HTML 结构/固定摘录和发布一致性检查继续生效。本次只替换课件生产门禁，不移除工程验收。 |
@@ -48,6 +48,15 @@
 | `python3 scripts/check-course-structure.py` | 退出 0；正式集合仍只有 `l01/index.html`。 |
 
 该冒烟证明干净快照中的文档命令和仓库检查可运行，不声称草稿完成教学复核或达到 Content Ready。外部网站可达性、正文语义和阅读质量由 MAR 人工复核；本次未制作新课，未运行浏览器、实体读屏、远端 CI 或新一轮 Go Gate A。
+
+## 双轴审查整改
+
+首次提交 `da4ddee9604fe9d00deb571a2c7565f39bff1e29` 后，Standards 轴指出行内链接解析、commit 类型、源码行号和历史报告固定版本问题；Spec 轴另指出同页答案锚点、单行/文档锚点和含括号附件名问题。两组发现均已在修复提交前处理：
+
+- 用代码外行内链接扫描替代单一正则，覆盖嵌套标签、平衡括号、围栏代码与同页标题/HTML 锚点。
+- Git 查询先要求完整 SHA 的对象类型为 `commit`、来源路径为 `blob`；Go/Python 来源必须有 `#Lx` 或 `#Lx-Ly`，历史 Markdown 可使用普通章节锚点。
+- 补回 #30 HTML 工作流审查，#34 报告固定到 Toolkit `9328d8b03320285e043707ce494c7cbde15d650b36ada2b91583e440a663bbd1`，不再使用移动 `main`。
+- 新回归先复现有效单行/文档锚点被拒、代码示例误检，以及嵌套缺失附件、失效答案锚点、tree SHA 和无行号源码漏检；修复后两个 Markdown 测试方法全部通过，既有 HTML 测试保持通过。
 
 ## 最终回归
 

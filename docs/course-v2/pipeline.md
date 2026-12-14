@@ -63,7 +63,7 @@ python3 scripts/check-course-structure.py --markdown \
 python3 docs/course-v2/course_map.py check
 ```
 
-Markdown 模式检查行内链接/图片的本地目标、声明附件是否存在，以及本仓源码链接是否使用可解析的完整 SHA、路径和有效行号；不访问网络，不检查外部网站可达性。自动通过不证明源码摘录语义、Scenario 结论或教学质量正确，也不代替下节人工复核。
+Markdown 模式检查代码外的行内链接/图片及同页答案锚点，核对本地目标、声明附件是否存在，以及本仓源码链接是否使用可解析的完整 commit SHA、blob 路径和有效单行/区间行号；支持嵌套标签与含括号文件名，不访问网络，不检查外部网站可达性。自动通过不证明源码摘录语义、Scenario 结论或教学质量正确，也不代替下节人工复核。
 
 ## 3. MAR 阅读复核与质量门禁
 
@@ -105,8 +105,9 @@ L01 v1.0、其 `sourceSha`、首发记录和两个历史归档保持不动；本
 
 - [Toolkit Profile 候选与 #28 兼容验证](toolkit-profile/README.md)：仅供回顾和后续重新评估，不是根 Profile，不是当前生产前置。
 - [#30 L01/L02 交接 dry-run](../architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md)：保留当时的固定输入、Profile 读取和阻断证据，不证明当前需要 Toolkit。
+- [#30 历史 HTML 工作流验收](../architecture/reviews/2026-12-07-issue-30-learning-pipeline.md)：保留原 HTML 流程审查，不作为新 Markdown 的生产入口。
 - [#32 既有 HTML 候选试点](l02-candidate/REVIEW.md)与[历史 HTML 制作入口](generation-prompt.md)：保留原候选和验收记录；新的 Markdown 生产统一从本文件进入。
-- [#34 Toolkit 隔离试产](https://github.com/linko-zhao/learning-toolkit/blob/main/evals/results/m1-host/report.md)：历史候选达到 Toolkit Reviewed，但在 MAR 仍为 Draft；不作为 Content Ready、发布或重新接入证据。
+- [#34 Toolkit 隔离试产](https://github.com/linko-zhao/learning-toolkit/blob/9328d8b03320285e043707ce494c7cbde15d650b36ada2b91583e440a663bbd1/evals/results/m1-host/report.md)：固定提交中的历史候选达到 Toolkit Reviewed，但在 MAR 仍为 Draft；不作为 Content Ready、发布或重新接入证据。
 - [#35 仓库内流程验证](../architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md)：记录生效文件、相关 Issue 复核和实际命令结果。
 
 本流程不批量生成课程、不实现 Runtime、不恢复自动化。后续自动化即使获准，也只能处理证据与内容版本均已批准且明确授权发布的单元，追上证据即暂停。

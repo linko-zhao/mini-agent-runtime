@@ -19,6 +19,12 @@ class CourseStructureCliTest(unittest.TestCase):
             capture_output=True,
         )
 
+    def run_markdown(self, *paths):
+        return subprocess.run(
+            ["python3", str(CHECKER), "--markdown", *(str(path) for path in paths)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+
     def assert_rejected(self, course, message):
         result = self.run_checker(course)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -35,39 +41,53 @@ class CourseStructureCliTest(unittest.TestCase):
             root = Path(directory)
             draft = root / "content.md"
             draft.write_text(
+                "# 示例\n\n"
                 "[固定源码](https://github.com/linko-zhao/mini-agent-runtime/blob/"
                 "78be98ad43752c007767bf1e66d4d8bd3e09ab59/"
                 "internal/runtime/protocol.go#L1-L20)\n"
-                "[来源附件](attachment.txt)\n",
+                "[单行源码](https://github.com/linko-zhao/mini-agent-runtime/blob/"
+                "78be98ad43752c007767bf1e66d4d8bd3e09ab59/"
+                "internal/runtime/protocol.go#L14)\n"
+                "[固定验收](https://github.com/linko-zhao/mini-agent-runtime/blob/"
+                "78be98ad43752c007767bf1e66d4d8bd3e09ab59/"
+                "docs/architecture/stages/R0-Acceptance.md#行为证据)\n"
+                "[Fixture (v2) [JSON]](trace(v2).txt)\n"
+                "[来源附件](attachment.txt)\n"
+                "[参考答案](#参考答案)\n"
+                "```md\n[代码示例](missing.txt)\n```\n"
+                "## 参考答案\n",
                 encoding="utf-8",
             )
             (root / "attachment.txt").write_text("fixed evidence\n", encoding="utf-8")
-            result = subprocess.run(
-                ["python3", str(CHECKER), "--markdown", str(draft)],
-                cwd=ROOT, text=True, capture_output=True,
-            )
+            (root / "trace(v2).txt").write_text("nested fixture\n", encoding="utf-8")
+            result = self.run_markdown(draft)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("Markdown checks passed", result.stdout)
 
     def test_markdown_rejects_missing_or_unfixed_evidence(self):
         sha = "78be98ad43752c007767bf1e66d4d8bd3e09ab59"
+        tree = "83ab65fa79c0872ec3b0bb4424cdb7c87af354f4"
+        source_url = "https://github.com/linko-zhao/mini-agent-runtime/blob"
         cases = [
             ("[附件](missing.txt)\n", "missing local resource"),
-            (f"[源码](https://github.com/linko-zhao/mini-agent-runtime/blob/main/internal/runtime/protocol.go#L1-L20)\n",
+            ("[Fixture (v2) [JSON]](missing.json)\n", "missing local resource"),
+            ("[参考答案](#missing)\n", "missing local anchor"),
+            (f"[源码]({source_url}/main/internal/runtime/protocol.go#L1-L20)\n",
              "fixed source link needs a full SHA"),
-            (f"[源码](https://github.com/linko-zhao/mini-agent-runtime/blob/{sha}/missing.go)\n",
+            (f"[源码]({source_url}/{tree}/internal/runtime/protocol.go#L1-L20)\n",
+             "fixed source link needs a commit SHA"),
+            (f"[源码]({source_url}/{sha}/internal/runtime/protocol.go)\n",
+             "source link needs a line anchor"),
+            (f"[源码]({source_url}/{sha}/missing.go#L1)\n",
              "fixed source is unavailable"),
-            (f"[源码](https://github.com/linko-zhao/mini-agent-runtime/blob/{sha}/internal/runtime/protocol.go#L1-L999)\n",
+            (f"[源码]({source_url}/{sha}/internal/runtime/protocol.go#L1-L999)\n",
              "source line range exceeds fixed file"),
         ]
         for text, message in cases:
             with self.subTest(message=message), tempfile.TemporaryDirectory() as directory:
                 draft = Path(directory) / "content.md"
                 draft.write_text(text, encoding="utf-8")
-                result = subprocess.run(
-                    ["python3", str(CHECKER), "--markdown", str(draft)],
-                    cwd=ROOT, text=True, capture_output=True,
-                )
+                result = self.run_markdown(draft)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(message, result.stderr)
 

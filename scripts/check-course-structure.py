@@ -121,7 +121,28 @@ def check_resources(page, path):
 
 
 @lru_cache(maxsize=None)
+def require_fixed_commit(repo_root, sha):
+    result = subprocess.run(
+        ["git", "cat-file", "-t", sha], cwd=repo_root, text=True, capture_output=True
+    )
+    if result.returncode or result.stdout.strip() != "commit":
+        raise ValueError(f"fixed source link needs a commit SHA: {sha}")
+
+
+@lru_cache(maxsize=None)
+def require_fixed_source(repo_root, sha, path):
+    require_fixed_commit(repo_root, sha)
+    result = subprocess.run(
+        ["git", "cat-file", "-t", f"{sha}:{path}"],
+        cwd=repo_root, text=True, capture_output=True,
+    )
+    if result.returncode or result.stdout.strip() != "blob":
+        raise ValueError(f"fixed source file does not exist: {sha}:{path}")
+
+
+@lru_cache(maxsize=None)
 def fixed_source_lines(repo_root, sha, path, start, end):
+    require_fixed_source(repo_root, sha, path)
     result = subprocess.run(
         ["git", "show", f"{sha}:{path}"], cwd=repo_root, text=True, capture_output=True
     )
@@ -259,48 +280,165 @@ def check(root, repo_root):
     return actual, errors
 
 
-MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)")
-REPO_SOURCE = re.compile(
-    r"https://github\.com/linko-zhao/mini-agent-runtime/blob/([^/]+)/(.+)"
-)
-FIXED_SOURCE = re.compile(
-    r"https://github\.com/linko-zhao/mini-agent-runtime/blob/"
-    r"([0-9a-f]{40})/(.+?)(?:#L([0-9]+)-L([0-9]+))?"
-)
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+HEADING = re.compile(r" {0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
+HTML_ANCHOR = re.compile(r"<[^>]+\b(?:id|name)=[\"']([^\"']+)")
+REPO_SOURCE = re.compile(r"/linko-zhao/mini-agent-runtime/blob/([^/]+)/(.+)")
 
 
-@lru_cache(maxsize=None)
-def require_fixed_source(repo_root, sha, path):
-    result = subprocess.run(
-        ["git", "cat-file", "-e", f"{sha}:{path}"], cwd=repo_root, capture_output=True
-    )
-    if result.returncode:
-        raise ValueError(f"fixed source does not exist: {sha}:{path}")
+def markdown_links(text):
+    """Yield inline link destinations outside code, with one-based line numbers."""
+    position, line, fence = 0, 1, None
+
+    def advance(end):
+        nonlocal position, line
+        line += text.count("\n", position, end)
+        position = end
+
+    while position < len(text):
+        if position == 0 or text[position - 1] == "\n":
+            marker = FENCE.match(text, position)
+            if marker:
+                mark = marker.group(1)
+                if fence is None:
+                    fence = (mark[0], len(mark))
+                elif mark[0] == fence[0] and len(mark) >= fence[1]:
+                    fence = None
+                end = text.find("\n", position)
+                advance(len(text) if end < 0 else end + 1)
+                continue
+            if fence is not None:
+                end = text.find("\n", position)
+                advance(len(text) if end < 0 else end + 1)
+                continue
+        if text[position] == "\\":
+            advance(min(position + 2, len(text)))
+            continue
+        if text[position] == "`":
+            end = position
+            while end < len(text) and text[end] == "`":
+                end += 1
+            marker = text[position:end]
+            closing = text.find(marker, end)
+            advance(len(text) if closing < 0 else closing + len(marker))
+            continue
+
+        start = position
+        if text[position] == "[":
+            cursor = position + 1
+        elif text.startswith("![", position):
+            cursor = position + 2
+        else:
+            advance(position + 1)
+            continue
+        depth = 1
+        while cursor < len(text):
+            char = text[cursor]
+            if char == "\\":
+                cursor += 2
+                continue
+            if char == "[":
+                depth += 1
+            elif char == "]":
+                depth -= 1
+                if depth == 0:
+                    break
+            cursor += 1
+        if depth or cursor + 1 >= len(text) or text[cursor + 1] != "(":
+            advance(start + 1)
+            continue
+
+        cursor += 2
+        while cursor < len(text) and text[cursor].isspace():
+            cursor += 1
+        if cursor < len(text) and text[cursor] == "<":
+            end = text.find(">", cursor + 1)
+            if end < 0:
+                advance(start + 1)
+                continue
+            reference = text[cursor + 1:end]
+            cursor = end + 1
+        else:
+            begin, parentheses = cursor, 0
+            while cursor < len(text):
+                char = text[cursor]
+                if char == "\\":
+                    cursor += 2
+                    continue
+                if char == "(":
+                    parentheses += 1
+                elif char == ")":
+                    if parentheses == 0:
+                        break
+                    parentheses -= 1
+                elif char.isspace() and parentheses == 0:
+                    break
+                cursor += 1
+            reference = text[begin:cursor]
+        closing = text.find(")", cursor)
+        if closing < 0:
+            advance(start + 1)
+            continue
+        if reference:
+            yield re.sub(r"\\([()<>\\])", r"\1", reference), line
+        advance(closing + 1)
+
+
+def markdown_anchors(text):
+    anchors = set(HTML_ANCHOR.findall(text))
+    counts, fence = {}, None
+    for line in text.splitlines():
+        marker = FENCE.match(line)
+        if marker:
+            mark = marker.group(1)
+            if fence is None:
+                fence = (mark[0], len(mark))
+            elif mark[0] == fence[0] and len(mark) >= fence[1]:
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        heading = HEADING.match(line)
+        if heading is None:
+            continue
+        title = re.sub(r"[`*_~]", "", heading.group(2))
+        slug = re.sub(r"[^\w\- ]", "", title).strip().lower().replace(" ", "-")
+        count = counts.get(slug, 0)
+        counts[slug] = count + 1
+        anchors.add(slug if count == 0 else f"{slug}-{count}")
+    return anchors
 
 
 def check_markdown(path, repo_root):
     errors = []
     text = path.read_text(encoding="utf-8")
-    for match in MARKDOWN_LINK.finditer(text):
-        reference = match.group(1) or match.group(2)
-        line = text.count("\n", 0, match.start()) + 1
-        source = FIXED_SOURCE.fullmatch(reference)
+    anchors = markdown_anchors(text)
+    for reference, line in markdown_links(text):
+        parts = urlsplit(reference)
+        source = REPO_SOURCE.fullmatch(parts.path) if parts.netloc == "github.com" else None
         if source is not None:
-            sha, source_path, start, end = source.groups()
+            sha, source_path = source.groups()
             source_path = unquote(source_path)
+            if re.fullmatch(r"[0-9a-f]{40}", sha) is None:
+                errors.append(f"{path}:{line}: fixed source link needs a full SHA: {reference}")
+                continue
             try:
-                if start is None:
-                    require_fixed_source(repo_root, sha, source_path)
-                else:
-                    fixed_source_lines(repo_root, sha, source_path, start, end)
+                require_fixed_source(repo_root, sha, source_path)
+                anchor = re.fullmatch(r"L([0-9]+)(?:-L([0-9]+))?", parts.fragment)
+                if anchor is not None:
+                    start = anchor.group(1)
+                    fixed_source_lines(repo_root, sha, source_path, start, anchor.group(2) or start)
+                elif Path(source_path).suffix in {".go", ".py"}:
+                    errors.append(f"{path}:{line}: source link needs a line anchor: {reference}")
             except ValueError as error:
                 errors.append(f"{path}:{line}: fixed source is unavailable: {error}")
             continue
-        if REPO_SOURCE.fullmatch(reference):
-            errors.append(f"{path}:{line}: fixed source link needs a full SHA: {reference}")
+        if not parts.path:
+            anchor = unquote(parts.fragment)
+            if anchor and not parts.scheme and not parts.netloc and anchor not in anchors:
+                errors.append(f"{path}:{line}: missing local anchor: {reference}")
             continue
-        parts = urlsplit(reference)
-        if not parts.path or parts.scheme or parts.netloc:
+        if parts.scheme or parts.netloc:
             continue
         resource = path.parent / unquote(parts.path)
         if not resource.is_file():
