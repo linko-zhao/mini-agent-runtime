@@ -30,7 +30,7 @@
 | 仓库内课件生产 #35 | 选题、写作与专业复核沿用本仓工具，无需 Toolkit。#36 已迁移旧课目录 | [MAR 领域检查](docs/course-v2/pipeline.md) · [#35 验证](docs/architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md) · [归档 Profile](docs/course-archive/main-2026-12-14/course-v2/toolkit-profile/README.md) |
 | 课件归档与新一轮重置 #36 | 已有课件、样板、候选、资源及旧接入记录均已归档或固定引用；当前发布数为 0，首个新单元为 L01 | [归档索引](docs/course-archive/README.md) · [当前课程入口](docs/course-v2/index.html) · [#36 验证](docs/architecture/reviews/2026-12-14-issue-36-course-archive-reset.md) |
 | Markdown → LDS 预览 #37 | 固定 LDS Builder 仅供隔离预览。合成回归不证明真实首课通过 C01–C08 或单元 Gate B | [渲染契约](docs/markdown-render-contract.md) · [处理记录](docs/architecture/reviews/2026-12-14-issue-37-markdown-rendering.md) |
-| 单课生产规范 | Design baseline。生产编排 CLI、全自动执行器和正式发布链路待实现，未完成新会话真实生产验收 | [生产契约](docs/production/README.md) · [MAR 领域规则](docs/production/domain.md) |
+| 单课生产规范 | [S4–S8 主控与本地 CLI](docs/production/controller.md)。独立派工依赖 Codex，常驻执行器、正式发布链路和跨会话复现仍待验证或开发 | [生产契约](docs/production/README.md) · [MAR 领域规则](docs/production/domain.md) |
 | 阶段标签 | 当前没有 `runtime-v2-*` 标签；固定 SHA 不因此失效，创建标签须独立授权 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
 
 ## 阶段、详细设计、实现与课程状态
@@ -56,7 +56,7 @@
 
 | 项目 | 当前事实 | 证据 |
 | --- | --- | --- |
-| 新一轮 L01 候选 #38 | Markdown 仅有旧流程 Reviewed 记录。未取得新流程 Content Ready、Built、Verified 或 Published。后续按当前基线重新核证，旧结论及当时的确认条件仅留档 | [候选](docs/course-v2/l01-candidate/content.md) · [原复核](docs/course-v2/l01-candidate/REVIEW.md) · [恢复规则](docs/production/domain.md#选课和恢复) |
+| 新一轮 L01 候选 #38 | 原 Reviewed 仅留档。新流程的内容、构建、页面与独立交付结论分开记录，见[本次隔离验收](docs/acceptance/L01/README.md)。未发布 | [候选](docs/course-v2/l01-candidate/content.md) · [原复核](docs/course-v2/l01-candidate/REVIEW.md) · [恢复规则](docs/production/domain.md#选课和恢复) |
 | 正式课程 | 新一轮已发布数为 0，首个单元为 L01；旧 L01 v1.0 的发布日期、版本和教学检查只在归档保留，不作为当前发布或 R0 全阶段 Gate B 证据 | [当前 manifest](docs/course-v2/manifest.json) · [旧 L01 Gate B 与首发记录](docs/course-archive/main-2026-12-14/course-v2/R0-Gate-B.md) |
 | 理解掌握 | 不由发布状态推断，以学习者实际表现记录 | [Learning Plan](docs/refactoring/03-Learning-System-V2-Plan.md) |
 | 个人实现 | 不属于 main 参考实现；在独立分支、fork 或 worktree 中进行 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |

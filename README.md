@@ -16,7 +16,7 @@ MAR 维护 Runtime 事实、知识路线、Markdown 写作与专业复核、教�
 | [02 · Runtime Architecture V2 Plan](docs/refactoring/02-Runtime-Architecture-V2-Plan.md) | 新 Runtime 目标、职责、状态、契约、分阶段设计 |
 | [03 · Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) | 新知识地图、学习路径、课件形态、交互实验与验收 |
 | [Daily Engineering Pipeline](docs/architecture/engineering/pipeline.md) | 工程选题、授权、实现验证与固定 SHA 证据交接 |
-| [单课生产契约](docs/production/README.md) · [新会话指令](docs/production/prompts.md#新会话一句话入口) | 选课、双审、整改、交付和恢复的执行规范，编排 CLI 待实现 |
+| [单课生产契约](docs/production/README.md) · [新会话指令](docs/production/prompts.md#新会话一句话入口) | 选课、双审、整改、交付和恢复的执行规范，[主控与本地 CLI](docs/production/controller.md) |
 | [MAR 领域规则](docs/production/domain.md) | 知识与工程证据、教学门禁、离线预览和发布核对 |
 | [ADR 决策索引](docs/architecture/adr/README.md) | 四项已确认的 R0 设计决定及未来决策点 |
 | [R0 详细规格](docs/architecture/stages/R0.md) | 最小调用链、契约、边界、测试/课程与任务拆解 |

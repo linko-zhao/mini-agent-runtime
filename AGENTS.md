@@ -36,4 +36,4 @@
 
 生产生命周期、判定与回退只按单课生产契约。每项实质任务、每次整改和每席复审均派全新空白上下文的独立子 Agent。脚本由相应子 Agent 实跑，主控不得代审。按[教学规范](TEACHING-GUIDE.md)核对专业门禁，预授权内自动推进，无需逐课人工确认。资源、权限或证据不足时按契约保留断点和阻断原因。
 
-按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md)分别核对制作、发布和调度授权。默认只交付隔离预览。课程生产不写 Runtime、个人工作区、归档或调度。无发布授权不写正式路径。生产 CLI 和全自动执行器待实现，现有构建器不能执行生产决策。共享工具链接入变更另按 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 执行。
+按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md)分别核对制作、发布和调度授权。默认只交付隔离预览。课程生产不写 Runtime、个人工作区、归档或调度。无发布授权不写正式路径。按[主控执行手册](docs/production/controller.md)使用本地 CLI，独立派工需 Codex 主控。共享工具链接入变更另按 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 执行。
