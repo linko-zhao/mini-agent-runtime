@@ -1,4 +1,6 @@
-# MAR → Learning Toolkit Profile（兼容性候选）
+# MAR → Learning Toolkit Profile（历史兼容性候选）
+
+> **仅供回顾。** Issue #35 已将当前课件生产切回 [MAR 仓库内流程](../pipeline.md)，不要求安装 Toolkit 或启动 Worker/Reviewer。本文、`learning.yaml` 及下列验证记录保留重新评估所需的固定输入和兼容基线，不是 active 生产入口或接入授权。
 
 [`learning.yaml`](learning.yaml) 只声明引用与 Markdown 候选范围；不是根目录配置，也不是接入授权。评估时只在隔离的 MAR 快照中把它放到项目根；Profile 路径相对该根。`publishing.enabled: false`，没有 builder。不要为评估生成课件或修改正式清单。
 

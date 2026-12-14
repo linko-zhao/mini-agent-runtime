@@ -171,7 +171,7 @@ python3 docs/course-v2/course_map.py next K4
 
 当前可核验示例：`next` 返回 `ready / L02`，使用 R0 固定 SHA、L01 已发布事实和 K1 的 R0 验收证据；`next K4` 返回 `blocked`，明确列出 K3 所需的 R1a 工程/X02 证据及 K4 所需的 R1b 工程/X03 证据，工程任务归 Issue #23。`check` 检查重复 ID、失效依赖/循环、未知阶段、缺失或不存在的证据、不可解析 SHA，以及 Plan/STATUS/manifest/索引之间的状态矛盾；这些结果不授予实现或发布权限。
 
-`ready` 结果同时投影单元目标、知识与单元前置、固定源码路径和 Scenario 对应记录。供 Toolkit 使用的字段映射及 Profile v1 兼容性边界见 [MAR Profile 候选](../course-v2/toolkit-profile/README.md)；它不改变制作、发布或工具接入授权。
+`ready` 结果同时投影单元目标、知识与单元前置、固定源码路径和 Scenario 对应记录。当前由 [MAR 仓库内课程生产流程](../course-v2/pipeline.md)直接消费；[Toolkit Profile 候选](../course-v2/toolkit-profile/README.md)仅供历史回顾，不改变制作、发布或工具接入授权。
 
 ## 5. 每日教学单元：学习体验先于页面章节
 
@@ -283,7 +283,7 @@ L01 以 R0 的模型与固定只读工具闭环为起点，关联 K0/K1 和 K3 �
 
 ## 10. 课程实施与质量门禁
 
-每日制作、候选审查、发布事务和幂等规则见 [MAR 教学流程](../course-v2/pipeline.md)；内容与交付状态、Toolkit 通用 author/review 和 LDS 表现层的边界见 [Roadmap](04-Refactoring-Roadmap.md#mar-与共享工具链)。本计划不另建生产、发布或进度系统。
+每日制作、候选审查、发布事务和幂等规则见 [MAR 课程生产流程](../course-v2/pipeline.md)；当前选题、Markdown 写作、来源检查与阅读复核均在 MAR 仓库内完成。共享表现层及未来工具链接入的边界见 [Roadmap](04-Refactoring-Roadmap.md#mar-与共享工具链)。本计划不另建生产、发布或进度系统。
 
 按 [Roadmap](04-Refactoring-Roadmap.md) 执行“日增量证据→单元验收/独立发布→阶段 Gate A/B”。已验收日增量可以先制作对应单元，不必等待整个阶段；阶段 Gate A/B 仍综合检查全部能力与课程。L01 的样板、人工首发和 Gate B 是固定历史证据，见 [Gate B 与首发记录](../course-v2/R0-Gate-B.md)，当前发布状态只读 STATUS 与 manifest。
 

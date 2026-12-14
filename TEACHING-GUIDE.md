@@ -12,7 +12,7 @@
 
 **工程设计与运行逻辑默认展开，具体源码和伪代码默认不展开。** 正文从当前场景出发，以自然语言解释工程约束如何导出方案，结构体与接口各自的职责，字段为何存在，方法的输入、输出、调用顺序、分支和结束条件，以及数据由谁创建、拥有、修改和接纳。把状态变化放回一次 Run 的生命周期，说明失败、取消、可恢复和不可恢复的边界；尚无恢复能力时明确说明，不发明未来 State。可用简图、短签名或关键字段辅助，不用代码代替因果解释。
 
-具体类型声明、方法实现、辅助源码和教学伪代码只作可选证据。Markdown 正文在相应讲解后链接固定来源或声明附件，不嵌入完整实现或用 `<details>` 绕过 Toolkit Source 约束；HTML 课件将对应证据与参考答案就近默认折叠。伪代码注明简化范围。真实源码给出路径、符号、行号和完整日增量或 Gate A 验收 SHA，注明摘录、省略或格式调整。可交付页面的本地源码、复制与下载内容逐字核对；离开证据材料仍应能复述设计、推演正常及失败路径，说明适用条件与局限。
+具体类型声明、方法实现、辅助源码和教学伪代码只作可选证据。Markdown 正文在相应讲解后链接固定来源或声明附件，不嵌入完整实现或用 `<details>` 隐藏核心推理；HTML 课件将对应证据与参考答案就近默认折叠。伪代码注明简化范围。真实源码给出路径、符号、行号和完整日增量或 Gate A 验收 SHA，注明摘录、省略或格式调整。可交付页面的本地源码、复制与下载内容逐字核对；离开证据材料仍应能复述设计、推演正常及失败路径，说明适用条件与局限。
 
 ## 实验契约
 
@@ -26,17 +26,18 @@
 
 ## 可重复质量门禁
 
-MAR 的专业审查（固定源码、Runtime 行为、Scenario、理解验收与发布一致性）不由 Toolkit 通用 review 替代。下列现有检查仍生效；通用 Markdown Schema 与资源校验的迁移依 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)。
+MAR 的专业审查（固定源码、Runtime 行为、Scenario、理解验收与发布一致性）由 MAR 阅读复核执行，不能由自动检查代替。当前 Markdown 候选使用仓库内检查器；未来任何通用检查迁移仍依 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 独立授权。
 
-每次生成或修订候选后，在仓库根运行现有 MAR 回归；对 HTML 候选还应在隔离预览执行结构检查，Markdown 结构另由 Toolkit Validator 负责：
+每次生成或修订候选后，在仓库根运行现有 MAR 回归。Markdown 候选另验行内链接、附件与固定来源（替换为实际获批路径）；HTML 候选在隔离预览执行结构检查：
 
 ```sh
 python3 -m unittest discover -s scripts -p 'test_*.py' -v
+python3 scripts/check-course-structure.py --markdown docs/course-v2/lXX-candidate/content.md
 python3 scripts/check-course-structure.py
 python3 docs/course-v2/course_map.py check
 ```
 
-结构检查覆盖实际课程目录、manifest 与入口的一致性，本地页面资源，真实源码的固定 SHA／路径／行号链接及摘录原文（`…` 行表示省略），以及具体实现和伪代码的就近默认折叠。新课件用 `data-code-kind="pseudocode|run-data|signature|command"` 区分伪代码、实验数据、短签名和实践命令；真实源码块使用 `data-path`、`data-start`、`data-end`。实验数据、短签名和实践命令不得为了通过检查而折叠，未分类的 `pre` 会阻断。候选在隔离预览目录检查时，入口、manifest 和实际目录也必须是同一个期望集合，不得把未发布单元写回正式清单。
+Markdown 模式不访问网络，外部网站可达性和正文语义仍由阅读复核检查。HTML 结构检查覆盖实际课程目录、manifest 与入口的一致性，本地页面资源，真实源码的固定 SHA／路径／行号链接及摘录原文（`…` 行表示省略），以及具体实现和伪代码的就近默认折叠。新课件用 `data-code-kind="pseudocode|run-data|signature|command"` 区分伪代码、实验数据、短签名和实践命令；真实源码块使用 `data-path`、`data-start`、`data-end`。实验数据、短签名和实践命令不得为了通过检查而折叠，未分类的 `pre` 会阻断。候选在隔离预览目录检查时，入口、manifest 和实际目录也必须是同一个期望集合，不得把未发布单元写回正式清单。
 
 自动通过不代表教学质量通过。逐课关闭全部源码与伪代码，在离线页面仅读可见正文，人工确认能：
 

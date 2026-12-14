@@ -30,6 +30,47 @@ class CourseStructureCliTest(unittest.TestCase):
         self.assertIn(old, text)
         path.write_text(text.replace(old, new, 1))
 
+    def test_markdown_checks_local_attachments_and_fixed_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            draft = root / "content.md"
+            draft.write_text(
+                "[固定源码](https://github.com/linko-zhao/mini-agent-runtime/blob/"
+                "78be98ad43752c007767bf1e66d4d8bd3e09ab59/"
+                "internal/runtime/protocol.go#L1-L20)\n"
+                "[来源附件](attachment.txt)\n",
+                encoding="utf-8",
+            )
+            (root / "attachment.txt").write_text("fixed evidence\n", encoding="utf-8")
+            result = subprocess.run(
+                ["python3", str(CHECKER), "--markdown", str(draft)],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Markdown checks passed", result.stdout)
+
+    def test_markdown_rejects_missing_or_unfixed_evidence(self):
+        sha = "78be98ad43752c007767bf1e66d4d8bd3e09ab59"
+        cases = [
+            ("[附件](missing.txt)\n", "missing local resource"),
+            (f"[源码](https://github.com/linko-zhao/mini-agent-runtime/blob/main/internal/runtime/protocol.go#L1-L20)\n",
+             "fixed source link needs a full SHA"),
+            (f"[源码](https://github.com/linko-zhao/mini-agent-runtime/blob/{sha}/missing.go)\n",
+             "fixed source is unavailable"),
+            (f"[源码](https://github.com/linko-zhao/mini-agent-runtime/blob/{sha}/internal/runtime/protocol.go#L1-L999)\n",
+             "source line range exceeds fixed file"),
+        ]
+        for text, message in cases:
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as directory:
+                draft = Path(directory) / "content.md"
+                draft.write_text(text, encoding="utf-8")
+                result = subprocess.run(
+                    ["python3", str(CHECKER), "--markdown", str(draft)],
+                    cwd=ROOT, text=True, capture_output=True,
+                )
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(message, result.stderr)
+
     def test_published_l01_and_short_signature_pass(self):
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

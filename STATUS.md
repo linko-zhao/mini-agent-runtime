@@ -24,9 +24,10 @@
 | Go 骨架 #26 | 现有 R0 根 module、唯一 CLI/Driver、最小包和集成边界已复验；Go/CI 无改动，不是新阶段 Gate A | [固定 SHA 的骨架验证与 Gap 记录](https://github.com/linko-zhao/mini-agent-runtime/blob/7453ec381d8e41d8a3b6259d9a70f953da8a2c22/docs/architecture/reviews/2026-12-06-issue-26-framework-skeleton.md)，结果提交 `7453ec381d8e41d8a3b6259d9a70f953da8a2c22` |
 | 知识—工程映射 #28 | Design baseline；关联 K ID、固定源码/待决契约、Scenario 证据与发布状态，不新增实现或发布 | [Learning Plan §4.3](docs/refactoring/03-Learning-System-V2-Plan.md) · [证据索引](docs/course-v2/knowledge-map.json) · [只读检查器](docs/course-v2/course_map.py) |
 | 每日工程工作流 #29 | Design baseline；定义单增量交接、授权/证据检查、零写入理论交接与 R0/R1 示例，不授权 R1 实现 | [Engineering Pipeline](docs/architecture/engineering/pipeline.md) · [初版验证记录](docs/architecture/reviews/2026-12-07-issue-29-engineering-pipeline.md) · [整改复验 #29](https://github.com/linko-zhao/mini-agent-runtime/issues/29) |
-| MAR 教学领域契约 #30 | Design baseline；定义 Toolkit Markdown 交接、MAR 专业接受及独立发布契约，不生成或发布新单元 | [教学领域契约](docs/course-v2/pipeline.md) · [L01/L02 交接验证](docs/architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md) · [历史 HTML 工作流验证](docs/architecture/reviews/2026-12-07-issue-30-learning-pipeline.md) |
+| MAR 教学领域契约 #30 | Design baseline；#35 已将其当前生产入口切换为 MAR 仓库内 Markdown 写作、来源/附件检查与阅读复核，保留独立发布契约 | [课程生产流程](docs/course-v2/pipeline.md) · [#35 验证](docs/architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md) · [历史 Toolkit 交接](docs/architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md) |
 | 课程质量门禁 #31 | 结构检查、固定源码逐行核对与 CI 已接入；L01 完成该轮浏览器/Go 复验，L02–L06 未发布 | [可重复质量门禁](TEACHING-GUIDE.md#可重复质量门禁) · [检查器](scripts/check-course-structure.py) · [验证记录](docs/architecture/reviews/2026-12-07-issue-31-course-quality-gate.md)，实现提交 `9d65b3095c40548614e024b5450ef466aec49885` |
 | 每日试点 #32 | 仅 L02 v1.0 候选完成真实交接、固定 Go/场景、结构及浏览器复验；未发布，用户阅读验收待完成 | [L02 候选与试点记录](docs/course-v2/l02-candidate/REVIEW.md)；R0 固定 SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 不变 |
+| 仓库内课件生产 #35 | 当前选题、Markdown 写作、来源/附件检查与阅读复核不再要求 Toolkit；仅切换流程接入，未迁移目录、制作新课或发布 | [课程生产流程](docs/course-v2/pipeline.md) · [#35 验证](docs/architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md) · [历史 Profile](docs/course-v2/toolkit-profile/README.md) |
 | 阶段标签 | 当前没有 `runtime-v2-*` 标签；固定 SHA 不因此失效，创建标签须独立授权 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
 
 ## 阶段、详细设计、实现与课程状态
@@ -58,9 +59,9 @@
 
 ## 共享工具链接入
 
-Learning Toolkit 与 Learning Design System 的职责已划分；MAR 尚无批准的接入或版本组合，现有 MAR 检查与页面基线继续适用。接入、兼容性审查与升级按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 单独授权。
+当前课件生产由 MAR 在仓库内完成，不安装 Learning Toolkit、不启动 Worker/Reviewer CLI；现有 MAR 检查与页面基线继续适用。Learning Design System 及未来 Toolkit/LDS 重新评估、兼容性审查与升级按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 单独授权。
 
-[#28 的只读 Profile 候选与兼容缺口](docs/course-v2/toolkit-profile/README.md)仅用于隔离验证，不是已采用的根 Profile。
+[#28 的只读 Profile 候选、固定输入与兼容缺口](docs/course-v2/toolkit-profile/README.md)仅供历史回顾和后续重新评估，不是已采用的根 Profile 或当前生产前置。#34 的隔离试产报告同样保留为历史证据，不改变候选或发布状态。
 
 ## 自动化、归档与变更规则
 

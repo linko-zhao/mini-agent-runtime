@@ -6,7 +6,7 @@
 
 当前工程能力、阶段详细设计、课程发布、标签和自动化授权统一见 **[STATUS.md](STATUS.md)**。README 只提供运行与学习入口，不另维护状态副本。
 
-MAR 维护 Runtime 事实、教学领域规范和正式发布清单；Learning Toolkit 与 Learning Design System 分别负责共享内容生产和表现层。接入条件、版本责任与发布权限见 [Roadmap：MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)。
+MAR 维护 Runtime 事实、知识路线、Markdown 写作与专业复核、教学领域规范和正式发布清单。当前课件生产只需要仓库内工具，不以 Learning Toolkit 为前置；共享表现层及未来工具链接入仍按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 独立授权。
 
 ## 设计文档
 
@@ -16,7 +16,7 @@ MAR 维护 Runtime 事实、教学领域规范和正式发布清单；Learning T
 | [02 · Runtime Architecture V2 Plan](docs/refactoring/02-Runtime-Architecture-V2-Plan.md) | 新 Runtime 目标、职责、状态、契约、分阶段设计 |
 | [03 · Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) | 新知识地图、学习路径、课件形态、交互实验与验收 |
 | [Daily Engineering Pipeline](docs/architecture/engineering/pipeline.md) | 工程选题、授权、实现验证与固定 SHA 证据交接 |
-| [MAR 教学领域契约](docs/course-v2/pipeline.md) | Runtime 证据交接、Markdown 候选及专业验收、独立发布事务；[只读 Toolkit Profile 候选](docs/course-v2/toolkit-profile/README.md) |
+| [MAR 课程生产流程](docs/course-v2/pipeline.md) | `course_map` 选题、Markdown 写作、来源/附件检查、阅读复核与独立发布事务 |
 | [ADR 决策索引](docs/architecture/adr/README.md) | 四项已确认的 R0 设计决定及未来决策点 |
 | [R0 详细规格](docs/architecture/stages/R0.md) | 最小调用链、契约、边界、测试/课程与任务拆解 |
 | [04 · Greenfield Implementation Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) | 每日增量交付、独立授权、工程/教学门禁、自动化与冲突暂停 |

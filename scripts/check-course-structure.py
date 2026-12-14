@@ -259,12 +259,71 @@ def check(root, repo_root):
     return actual, errors
 
 
+MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)")
+REPO_SOURCE = re.compile(
+    r"https://github\.com/linko-zhao/mini-agent-runtime/blob/([^/]+)/(.+)"
+)
+FIXED_SOURCE = re.compile(
+    r"https://github\.com/linko-zhao/mini-agent-runtime/blob/"
+    r"([0-9a-f]{40})/(.+?)(?:#L([0-9]+)-L([0-9]+))?"
+)
+
+
+@lru_cache(maxsize=None)
+def require_fixed_source(repo_root, sha, path):
+    result = subprocess.run(
+        ["git", "cat-file", "-e", f"{sha}:{path}"], cwd=repo_root, capture_output=True
+    )
+    if result.returncode:
+        raise ValueError(f"fixed source does not exist: {sha}:{path}")
+
+
+def check_markdown(path, repo_root):
+    errors = []
+    text = path.read_text(encoding="utf-8")
+    for match in MARKDOWN_LINK.finditer(text):
+        reference = match.group(1) or match.group(2)
+        line = text.count("\n", 0, match.start()) + 1
+        source = FIXED_SOURCE.fullmatch(reference)
+        if source is not None:
+            sha, source_path, start, end = source.groups()
+            source_path = unquote(source_path)
+            try:
+                if start is None:
+                    require_fixed_source(repo_root, sha, source_path)
+                else:
+                    fixed_source_lines(repo_root, sha, source_path, start, end)
+            except ValueError as error:
+                errors.append(f"{path}:{line}: fixed source is unavailable: {error}")
+            continue
+        if REPO_SOURCE.fullmatch(reference):
+            errors.append(f"{path}:{line}: fixed source link needs a full SHA: {reference}")
+            continue
+        parts = urlsplit(reference)
+        if not parts.path or parts.scheme or parts.netloc:
+            continue
+        resource = path.parent / unquote(parts.path)
+        if not resource.is_file():
+            errors.append(f"{path}:{line}: missing local resource: {reference}")
+    return errors
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("course_root", nargs="?", type=Path, default=Path("docs/course-v2"))
+    parser.add_argument("--markdown", nargs="+", type=Path, metavar="PATH",
+                        help="check local links and fixed source references in Markdown drafts")
     args = parser.parse_args(argv)
+    repo_root = Path(__file__).resolve().parents[1]
     try:
-        lessons, problems = check(args.course_root, Path(__file__).resolve().parents[1])
+        if args.markdown:
+            problems = [problem for path in args.markdown
+                        for problem in check_markdown(path, repo_root)]
+            if problems:
+                parser.exit(1, "\n".join(problems) + "\n")
+            print(f"Markdown checks passed: {len(args.markdown)} file(s)")
+            return
+        lessons, problems = check(args.course_root, repo_root)
     except (OSError, KeyError, ValueError) as error:
         parser.exit(1, f"error: {error}\n")
     if problems:
