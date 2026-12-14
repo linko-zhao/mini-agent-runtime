@@ -2,6 +2,7 @@
 """One lesson, one controller. No network, scheduler, publication or agent impersonation."""
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import sys
@@ -27,6 +28,33 @@ STAGES = dict(zip(EARLY, ('S1', 'S2', 'S2', 'S3')))
 
 def load(path):
     return parse(read(path))
+
+
+def browser_environment(smoke):
+    """Bind the overrides used by this repository's smoke runner."""
+    settings = {'PLAYWRIGHT_BROWSERS_PATH': os.getenv('PLAYWRIGHT_BROWSERS_PATH')}
+    for script in smoke:
+        prefix = 'MAR' if script['path'].endswith('smoke-mar.mjs') else 'MBI'
+        for suffix in ('BROWSER_EXECUTABLE', 'PLAYWRIGHT_MODULE'):
+            key = prefix + '_' + suffix
+            value = settings[key] = os.getenv(key)
+            if not value:
+                continue
+            path = Path(value)
+            try:
+                if suffix == 'PLAYWRIGHT_MODULE':
+                    raw = (path / 'package.json').read_bytes()
+                    settings[key + '_VERSION'] = parse(raw)['version']
+                    settings[key + '_SHA256'] = digest(raw)
+                else:
+                    checksum = hashlib.sha256()
+                    with path.open('rb') as stream:
+                        for block in iter(lambda: stream.read(1024 * 1024), b''):
+                            checksum.update(block)
+                    settings[key + '_SHA256'] = checksum.hexdigest()
+            except EXPECTED:
+                settings[key + '_SHA256'] = None
+    return settings
 
 
 def budget_for(stage, target):
@@ -94,6 +122,7 @@ class Session:
         self.path = root / 'run.json'
         self.query = args.verb in READ_ONLY
         self.output = {}
+        self.browser_env = None
         self.run = self.state = None
         self.dirty = False
 
@@ -220,6 +249,11 @@ class Session:
                  pageId=None, buildStatus=None, verificationStatus=None)
         self.note('advance', 'frozen Draft')
 
+    def browser_settings(self, smoke):
+        if self.browser_env is None:
+            self.browser_env = browser_environment(smoke)
+        return self.browser_env
+
     def packet(self, task, writable):
         r, s = self.run, self.state
         tid, role = task['taskId'], task['role']
@@ -271,8 +305,11 @@ class Session:
             packet['smoke'] = [ref(REPO, REPO / 'scripts' / name)
                                for name in ('smoke-mar.mjs', 'smoke-markdown.mjs')
                                if (REPO / 'scripts' / name).is_file()]
+            packet['browserEnvironment'] = self.browser_settings(packet['smoke'])
             packet['browser'] = 'Reference evidence/browser.json with htmlSha256, url, browser, offline, nativeZoom, widths, keyboard, reducedMotion, noJS, screenshots[] (320, 390 and wide PNGs), log (smoke-mar JSONL or JSON with htmlSha256, widths, nativeZoom and exitCode)'
         if role == 'build':
+            if 'attempt' in s:
+                packet['previousFailure'] = s['attempt'].get('failed', [])
             packet['failure'] = ('If cause is known, include artifacts/diagnosis.json with root '
                                  '(content or page), location, problem, recommendation and reason in failed result.')
         if role in FIX:
@@ -404,7 +441,24 @@ class Session:
                         self.audit_source(c, e['path'], old, raw)
                         continue
                 require(digest(raw) == e['sha256'], 'candidate changed: ' + e['path'])
-        self.audit_tasks(CONTENT + ('content-fix', 'build'))
+        self.audit_tasks(CONTENT + ('content-fix',))
+        self.check_stage = 'S6'
+        self.prerequisite = True
+        for item in s.get('failedEvidence', []):
+            verify(self.root, item)
+        for issue in s['issues']:
+            if any(self.task(tid)['role'] == 'build' for tid, _ in issue['origins']):
+                for item in issue['evidence']:
+                    verify(self.root, item)
+        self.prerequisite = False
+        attempt = s.get('attempt')
+        if attempt:
+            for item in attempt.get('failed', []) + s['builds'].get(attempt['taskId'], []):
+                verify(self.root, item)
+            require(attempt['candidateId'] == r['candidateId'] and
+                    attempt['inputs'] == tree(domain.build_inputs(REPO, lesson), rev('HEAD')),
+                    'restore original build inputs and diagnose the failure before modifying them')
+        self.audit_tasks(('build',))
         if r['pageId'] and not editing:
             self.check_stage = 'S6'
             builder = next(self.task(i) for i in reversed(s['valid']) if self.task(i)['role'] == 'build')
@@ -414,18 +468,25 @@ class Session:
 
     def audit_tasks(self, roles):
         r, s = self.run, self.state
-        for tid in s['valid']:
+        for tid in sorted(s['valid'], key=lambda i: self.task(i)['stage']):
             t = self.task(tid)
             if t['role'] not in roles:
                 continue
             self.check_stage = t['stage']
-            self.prerequisite = tid in EARLY
+            self.prerequisite = tid in EARLY or t['role'] in FIX
             packet = s['packets'][tid]
             data = parse(verify(self.root, packet))
             if tid in EARLY:
                 verify(self.root, data['header'])
             for item in data.get('smoke', []):
                 verify(REPO, item)
+            if t['role'] in PAGE and 'browserEnvironment' in data:
+                current = self.browser_settings(data['smoke'])
+                self.prerequisite = True
+                require(all(value for key, value in current.items() if key.endswith('_SHA256')),
+                        'missing browser executable or Playwright package')
+                self.prerequisite = False
+                require(current == data['browserEnvironment'], 'browser verification environment changed')
             for i in data.get('inputs', []):
                 verify(self.root, i)
             if t['receipt']:
@@ -497,7 +558,13 @@ class Session:
         for task in self.current():
             if task['execution'] in ('assigned', 'running'):
                 task.update(execution='cancelled')
-        s['valid'] = [i for i in s['valid'] if self.task(i)['stage'] < cutoff]
+        # A repair survives a stale review. Its closure still needs a valid pair.
+        fixes = {tid for issue in s['issues'] for tid in issue.get('fixes', [])}
+        s['valid'] = [i for i in s['valid'] if self.task(i)['stage'] < cutoff or i in fixes]
+        for issue in s['issues']:
+            if issue['status'] in ('fixed', 'residual') and issue.get('reviews'):
+                if not set(issue['reviews'][-1]) <= set(s['valid']):
+                    issue['status'] = 'open'
         roles = {'S4': CONTENT, 'S5': CONTENT, 'S6': ('build',), 'S7': PAGE, 'S8': ('delivery',)}
         s.pop('invalid')
         self.dispatch(roles[stage], stage)
@@ -703,7 +770,9 @@ class Session:
                 ('artifacts/preview.html', 'artifacts/repeat.html', 'evidence/build.json')],
                 'missing or modified execution evidence')
             page = build(self.root, r, task)
-            s.pop('attempt', None)
+            failed = s.pop('attempt').get('failed', [])
+            if failed:
+                s.setdefault('failedEvidence', []).extend(failed)
             r['pages'].append(page)
             r.update(pageId=page['pageId'], buildStatus='Built')
             self.note('advance', 'Built')
@@ -729,8 +798,6 @@ class Session:
                             for i in s['issues']), 'cannot drop unresolved findings')
             require(a.retry.strip() and (r['status'] == 'Blocked' or tid in s['rejected']), 'retry requires resolved failure')
             packet = parse(verify(self.root, s['packets'][tid]))
-            if task['role'] == 'build':
-                s.pop('attempt', None)
             if task['execution'] != 'completed':
                 task['execution'] = 'failed'
             s['valid'].remove(tid)
@@ -756,15 +823,18 @@ class Session:
             if a.execute:
                 require(task['role'] == 'build' and r['contentStatus'] == 'Content Ready', 'build not ready')
                 # Bind every attempt, even if the tool exits after writing a partial artifact.
-                require('attempt' not in s, 'build already attempted, recover first')
+                previous = s.get('attempt', {})
+                require(previous.get('taskId') != tid, 'build already attempted, recover first')
+                inputs = tree(domain.build_inputs(REPO, r['lessonId']), rev('HEAD'))
+                require(not previous or previous['inputs'] == inputs, 'build inputs changed during retry')
                 s['attempt'] = dict(taskId=tid, candidateId=r['candidateId'], commit=rev('HEAD'),
-                                    inputs=tree(domain.build_inputs(REPO, r['lessonId']), rev('HEAD')))
+                                    inputs=inputs, failed=previous.get('failed', []))
                 try:
                     self.output['artifacts'] = build(self.root, r, task, execute=True)
                 except EXPECTED:
                     task['artifacts'] = [ref(self.root, p) for p in sorted(base.rglob('*'))
                                          if p.is_file() and p.parent.name in ('artifacts', 'evidence')]
-                    s['attempt']['failed'] = task['artifacts']
+                    s['attempt']['failed'].extend(task['artifacts'])
                     raise
                 task['artifacts'] = self.output['artifacts']
                 s['builds'][tid] = self.output['artifacts']
@@ -831,13 +901,6 @@ class Session:
                     self.note('resume', 'restored and verified original checkpoint inputs')
             if self.query:
                 return
-            attempt = self.state.get('attempt')
-            if attempt:
-                for item in attempt.get('failed', self.state['builds'].get(attempt['taskId'], [])):
-                    verify(self.root, item)
-                names = domain.build_inputs(REPO, self.run['lessonId'])
-                require(attempt['inputs'] == tree(names, rev('HEAD')),
-                        'restore original build inputs and diagnose the failure before modifying them')
             if self.state.get('invalid'):
                 self.recover()
             elif a.containment:

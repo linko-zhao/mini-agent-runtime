@@ -251,16 +251,11 @@ def browser_log(b, raw):
                 and rows[-1]['step'] == 'offline requests and page errors'
                 and all(row['result'] == [] for row in rows if row['step'] == rows[-1]['step']),
                 'incomplete smoke observations')
-    elif raw.lstrip().startswith(b'{'):
+    else:
         observed = parse(raw)
         require(all(observed[k] == b[k] for k in ('htmlSha256', 'widths', 'nativeZoom'))
                 and type(observed['exitCode']) is int and observed['exitCode'] == 0,
                 'browser log does not match this run')
-    else:
-        log = raw.decode()
-        require('C07 layout,' in log and 'PASS · ' + b['browser'] in log
-                and 'C07 actual Chromium 200% zoom PASS' in log
-                and re.findall(r'(?m)^exitCode=(.*)$', log) == ['0'], 'missing smoke success')
 
 
 def browser(root, task, refs):
