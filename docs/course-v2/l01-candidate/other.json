@@ -1,0 +1,36 @@
+{
+  "scenarioId": "R0-X02",
+  "input": "每次独立 Run；问题为「Agent 安全规范要求什么？」；默认模型/工具次数上限 4/2；工具定义是 read_document，参数 document_id 必须为 security-policy。注入首轮提案 ID=c1、参数不变，仅工具名改为 other。",
+  "evidence": "simulation：教学快照由固定源码 78be98ad43752c007767bf1e66d4d8bd3e09ab59 的控制流推导；同输入的 Go 边界观测见 golden.json；非生产日志或模型思维。",
+  "prediction": {
+    "question": "收到工具名为 other 的提案后，Driver 怎么做？",
+    "choices": [
+      "调用 other 后才发现不存在，工具错误。",
+      "响应校验拒绝工具名；协议错误，未读取。",
+      "先接纳提案，再进入第二轮。"
+    ],
+    "answer": 1,
+    "feedback": [
+      "工具名在派发之前就会被检查，读函数没有被调用。",
+      "正确。响应校验不接受 other，H 仍为 [U]。",
+      "偏离接纳条件：无效提案不会进入历史。"
+    ]
+  },
+  "steps": [
+    {
+      "status": "initial",
+      "explanation": "新 Run，尚未发出请求。",
+      "snapshot": "当前 Driver；方向：宿主 → Driver；在途：问题。已接纳 H=[U=user「Agent 安全规范要求什么？」]；M/T=0/0；Final 为空；下一步发送模型请求。"
+    },
+    {
+      "status": "running",
+      "explanation": "第一次模型请求和提案；工具定义本身不是读取。",
+      "snapshot": "方向：Driver → Model → Driver；在途：Messages=[U]、Tools=[read_document 定义]；返回 tool_call：ID=c1，Name=other，Arguments={\"document_id\":\"security-policy\"}。H=[U]；M/T=1/0；Final 为空；下一步检查响应和派发条件。"
+    },
+    {
+      "status": "error",
+      "explanation": "响应校验拒绝未知工具名。",
+      "snapshot": "方向：Driver → 宿主；在途：ErrProtocol；H=[U]；M/T=1/0；Final 为空；未派发读取，终止。"
+    }
+  ]
+}

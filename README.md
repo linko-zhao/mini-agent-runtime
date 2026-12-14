@@ -6,7 +6,7 @@
 
 当前工程能力、阶段详细设计、课程发布、标签和自动化授权统一见 **[STATUS.md](STATUS.md)**。README 只提供运行与学习入口，不另维护状态副本。
 
-MAR 维护 Runtime 事实、教学领域规范和正式发布清单；Learning Toolkit 与 Learning Design System 分别负责共享内容生产和表现层。接入条件、版本责任与发布权限见 [Roadmap：MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)。
+MAR 维护 Runtime 事实、知识路线、Markdown 写作与专业复核、教学领域规范和正式发布清单。当前课件生产只需要仓库内工具，不以 Learning Toolkit 为前置；共享表现层及未来工具链接入仍按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 独立授权。
 
 ## 设计文档
 
@@ -16,22 +16,22 @@ MAR 维护 Runtime 事实、教学领域规范和正式发布清单；Learning T
 | [02 · Runtime Architecture V2 Plan](docs/refactoring/02-Runtime-Architecture-V2-Plan.md) | 新 Runtime 目标、职责、状态、契约、分阶段设计 |
 | [03 · Learning System V2 Plan](docs/refactoring/03-Learning-System-V2-Plan.md) | 新知识地图、学习路径、课件形态、交互实验与验收 |
 | [Daily Engineering Pipeline](docs/architecture/engineering/pipeline.md) | 工程选题、授权、实现验证与固定 SHA 证据交接 |
-| [MAR 教学领域契约](docs/course-v2/pipeline.md) | Runtime 证据交接、Markdown 候选及专业验收、独立发布事务；[只读 Toolkit Profile 候选](docs/course-v2/toolkit-profile/README.md) |
+| [MAR 课程生产流程](docs/course-v2/pipeline.md) | `course_map` 选题、Markdown 写作、来源/附件检查、阅读复核与独立发布事务 |
 | [ADR 决策索引](docs/architecture/adr/README.md) | 四项已确认的 R0 设计决定及未来决策点 |
 | [R0 详细规格](docs/architecture/stages/R0.md) | 最小调用链、契约、边界、测试/课程与任务拆解 |
 | [04 · Greenfield Implementation Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) | 每日增量交付、独立授权、工程/教学门禁、自动化与冲突暂停 |
 
-[规划入口](docs/refactoring/README.md) · [AI 协作规范](AGENTS.md) · [现有视觉与交互基线](DESIGN.md) · [教学规范](TEACHING-GUIDE.md) · [L01 样板](docs/samples/l01/index.html)
+[规划入口](docs/refactoring/README.md) · [AI 协作规范](AGENTS.md) · [现有视觉与交互基线](DESIGN.md) · [教学规范](TEACHING-GUIDE.md) · [旧课件归档](docs/course-archive/index.html)
 
-## 学习 L01
+## 学习新课程
 
-下载或克隆仓库后，打开 `docs/course-v2/index.html`。如果浏览器限制本地文件访问，从仓库根目录启动仅供本机访问的服务，再打开下方地址：
+新一轮从 L01 开始，当前尚未发布单元。打开 `docs/course-v2/index.html` 查看当前入口，或从仓库根目录启动仅供本机访问的服务，同时浏览新课程与归档：
 
 ```sh
-python3 -m http.server 8765 --bind 127.0.0.1 --directory docs/course-v2
+python3 -m http.server 8765 --bind 127.0.0.1 --directory docs
 ```
 
-[在本机打开课程](http://127.0.0.1:8765/) · [Gate B 与首发记录](docs/course-v2/R0-Gate-B.md)
+[在本机打开新课程](http://127.0.0.1:8765/course-v2/) · [打开旧课件归档](http://127.0.0.1:8765/course-archive/) · [当前发布清单](docs/course-v2/manifest.json)
 
 ## 运行 R0
 
@@ -53,6 +53,7 @@ GOTOOLCHAIN=local go run ./cmd/runtime 'Agent 安全规范要求什么？'
 
 | 备份 | 范围 |
 | --- | --- |
+| [新一轮前课件归档](docs/course-archive/index.html) | 旧正式 L01、L02 候选、教学样板、旧入口/manifest、资源、审阅与外部隔离验证索引 |
 | [archive/legacy-course-day34-2026-12-04](https://github.com/linko-zhao/mini-agent-runtime/tree/archive/legacy-course-day34-2026-12-04) | 原 Day01–34 课件、所有原始资源、学习者及参考代码 |
 | [archive/pre-greenfield-reset-2026-12-04](https://github.com/linko-zhao/mini-agent-runtime/tree/archive/pre-greenfield-reset-2026-12-04) | 第一次 main 清理后的完整代码和原规划文档 |
 

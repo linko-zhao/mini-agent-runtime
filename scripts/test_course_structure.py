@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COURSE = ROOT / "docs/course-v2"
+ARCHIVED_COURSE = ROOT / "docs/course-archive/main-2026-12-14/course-v2"
 CHECKER = ROOT / "scripts/check-course-structure.py"
 
 
@@ -17,6 +18,12 @@ class CourseStructureCliTest(unittest.TestCase):
             cwd=ROOT,
             text=True,
             capture_output=True,
+        )
+
+    def run_markdown(self, *paths):
+        return subprocess.run(
+            ["python3", str(CHECKER), "--markdown", *(str(path) for path in paths)],
+            cwd=ROOT, text=True, capture_output=True,
         )
 
     def assert_rejected(self, course, message):
@@ -30,14 +37,84 @@ class CourseStructureCliTest(unittest.TestCase):
         self.assertIn(old, text)
         path.write_text(text.replace(old, new, 1))
 
+    def test_markdown_checks_local_attachments_and_fixed_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            draft = root / "content.md"
+            draft.write_text(
+                "# 示例\n\n"
+                "[固定源码](https://github.com/linko-zhao/mini-agent-runtime/blob/"
+                "78be98ad43752c007767bf1e66d4d8bd3e09ab59/"
+                "internal/runtime/protocol.go#L1-L20)\n"
+                "[单行源码](https://github.com/linko-zhao/mini-agent-runtime/blob/"
+                "78be98ad43752c007767bf1e66d4d8bd3e09ab59/"
+                "internal/runtime/protocol.go#L14)\n"
+                "[固定验收](https://github.com/linko-zhao/mini-agent-runtime/blob/"
+                "78be98ad43752c007767bf1e66d4d8bd3e09ab59/"
+                "docs/architecture/stages/R0-Acceptance.md#行为证据)\n"
+                "[Fixture (v2) [JSON]](trace(v2).txt)\n"
+                "[来源附件](attachment.txt)\n"
+                "[参考答案](#参考答案)\n"
+                "```md\n[代码示例](missing.txt)\n```\n"
+                "## 参考答案\n",
+                encoding="utf-8",
+            )
+            (root / "attachment.txt").write_text("fixed evidence\n", encoding="utf-8")
+            (root / "trace(v2).txt").write_text("nested fixture\n", encoding="utf-8")
+            result = self.run_markdown(draft)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Markdown checks passed", result.stdout)
+
+    def test_markdown_rejects_missing_or_unfixed_evidence(self):
+        sha = "78be98ad43752c007767bf1e66d4d8bd3e09ab59"
+        tree = "83ab65fa79c0872ec3b0bb4424cdb7c87af354f4"
+        source_url = "https://github.com/linko-zhao/mini-agent-runtime/blob"
+        cases = [
+            ("[附件](missing.txt)\n", "missing local resource"),
+            ("[Fixture (v2) [JSON]](missing.json)\n", "missing local resource"),
+            ("[参考答案](#missing)\n", "missing local anchor"),
+            (f"[源码]({source_url}/main/internal/runtime/protocol.go#L1-L20)\n",
+             "fixed source link needs a full SHA"),
+            (f"[源码]({source_url}/{tree}/internal/runtime/protocol.go#L1-L20)\n",
+             "fixed source link needs a commit SHA"),
+            (f"[源码]({source_url}/{sha}/internal/runtime/protocol.go)\n",
+             "source link needs a line anchor"),
+            (f"[源码]({source_url}/{sha}/missing.go#L1)\n",
+             "fixed source is unavailable"),
+            (f"[源码]({source_url}/{sha}/internal/runtime/protocol.go#L1-L999)\n",
+             "source line range exceeds fixed file"),
+        ]
+        for text, message in cases:
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as directory:
+                draft = Path(directory) / "content.md"
+                draft.write_text(text, encoding="utf-8")
+                result = self.run_markdown(draft)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(message, result.stderr)
+
+    def test_empty_course_has_zero_published_units(self):
+        with tempfile.TemporaryDirectory() as directory:
+            course = Path(directory) / "course"
+            course.mkdir()
+            (course / "manifest.json").write_text(
+                '{"schemaVersion": 1, "units": []}\n', encoding="utf-8",
+            )
+            (course / "index.html").write_text(
+                "<!doctype html><html><body><p>新课程从 L01 开始，尚未发布。</p></body></html>\n",
+                encoding="utf-8",
+            )
+            result = self.run_checker(course)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("no published lessons", result.stdout)
+
     def test_published_l01_and_short_signature_pass(self):
-        result = self.run_checker()
+        result = self.run_checker(ARCHIVED_COURSE)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("l01/index.html", result.stdout)
 
         with tempfile.TemporaryDirectory() as directory:
             course = Path(directory) / "course"
-            shutil.copytree(COURSE, course)
+            shutil.copytree(ARCHIVED_COURSE, course)
             self.edit_lesson(
                 course,
                 '<h3>Driver.Run 如何推进一次请求</h3>',
@@ -72,7 +149,7 @@ class CourseStructureCliTest(unittest.TestCase):
         for name, old, new, message in cases:
             with self.subTest(name), tempfile.TemporaryDirectory() as directory:
                 course = Path(directory) / "course"
-                shutil.copytree(COURSE, course)
+                shutil.copytree(ARCHIVED_COURSE, course)
                 if name == "detached":
                     path = course / "l01/index.html"
                     text = path.read_text()
@@ -92,7 +169,7 @@ class CourseStructureCliTest(unittest.TestCase):
     def test_rejects_visible_pseudocode(self):
         with tempfile.TemporaryDirectory() as directory:
             course = Path(directory) / "course"
-            shutil.copytree(COURSE, course)
+            shutil.copytree(ARCHIVED_COURSE, course)
             path = course / "l01/index.html"
             text = path.read_text()
             start = text.index('<pre tabindex="0" aria-label="教学伪代码">')
@@ -134,14 +211,14 @@ class CourseStructureCliTest(unittest.TestCase):
         for name, old, new, message in cases:
             with self.subTest(name), tempfile.TemporaryDirectory() as directory:
                 course = Path(directory) / "course"
-                shutil.copytree(COURSE, course)
+                shutil.copytree(ARCHIVED_COURSE, course)
                 self.edit_lesson(course, old, new)
                 self.assert_rejected(course, message)
 
     def test_rejects_source_range_beyond_eof(self):
         with tempfile.TemporaryDirectory() as directory:
             course = Path(directory) / "course"
-            shutil.copytree(COURSE, course)
+            shutil.copytree(ARCHIVED_COURSE, course)
             path = course / "l01/index.html"
             text = path.read_text()
             text = text.replace('data-end="24"', 'data-end="999"', 1)
@@ -167,7 +244,7 @@ class CourseStructureCliTest(unittest.TestCase):
         for name, old, new, message in cases:
             with self.subTest(name), tempfile.TemporaryDirectory() as directory:
                 course = Path(directory) / "course"
-                shutil.copytree(COURSE, course)
+                shutil.copytree(ARCHIVED_COURSE, course)
                 self.edit_lesson(course, old, new)
                 self.assert_rejected(course, message)
 
@@ -176,7 +253,7 @@ class CourseStructureCliTest(unittest.TestCase):
         for name in cases:
             with self.subTest(name), tempfile.TemporaryDirectory() as directory:
                 course = Path(directory) / "course"
-                shutil.copytree(COURSE, course)
+                shutil.copytree(ARCHIVED_COURSE, course)
                 index = course / "index.html"
                 text = index.read_text()
                 link = '<a href="l01/index.html">'

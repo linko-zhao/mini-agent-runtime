@@ -121,7 +121,28 @@ def check_resources(page, path):
 
 
 @lru_cache(maxsize=None)
+def require_fixed_commit(repo_root, sha):
+    result = subprocess.run(
+        ["git", "cat-file", "-t", sha], cwd=repo_root, text=True, capture_output=True
+    )
+    if result.returncode or result.stdout.strip() != "commit":
+        raise ValueError(f"fixed source link needs a commit SHA: {sha}")
+
+
+@lru_cache(maxsize=None)
+def require_fixed_source(repo_root, sha, path):
+    require_fixed_commit(repo_root, sha)
+    result = subprocess.run(
+        ["git", "cat-file", "-t", f"{sha}:{path}"],
+        cwd=repo_root, text=True, capture_output=True,
+    )
+    if result.returncode or result.stdout.strip() != "blob":
+        raise ValueError(f"fixed source file does not exist: {sha}:{path}")
+
+
+@lru_cache(maxsize=None)
 def fixed_source_lines(repo_root, sha, path, start, end):
+    require_fixed_source(repo_root, sha, path)
     result = subprocess.run(
         ["git", "show", f"{sha}:{path}"], cwd=repo_root, text=True, capture_output=True
     )
@@ -194,16 +215,19 @@ def check_lesson(path, source_sha, is_l01_reference, repo_root):
         if kind == "source" and metadata_complete:
             source_path = source.attrs["data-path"]
             start, end = source.attrs["data-start"], source.attrs["data-end"]
-            pattern = re.compile(
-                r"https://github\.com/linko-zhao/mini-agent-runtime/blob/"
-                r"([0-9a-f]{40})/" + re.escape(source_path) +
-                r"#L" + re.escape(start) + r"-L" + re.escape(end)
-            )
-            links = [
-                node.attrs.get("href", "") for node in source.descendants()
-                if node.tag == "a"
-            ]
-            matching = next((match for link in links if (match := pattern.fullmatch(link))), None)
+            expected_range = f"L{start}-L{end}"
+            accepted_ranges = {expected_range, f"L{start}"} if start == end else {expected_range}
+            matching = None
+            for node in source.descendants():
+                if node.tag != "a":
+                    continue
+                parts = urlsplit(node.attrs.get("href", ""))
+                reference = REPO_SOURCE.fullmatch(parts.path)
+                if (parts.scheme == "https" and parts.netloc == "github.com"
+                        and reference and re.fullmatch(r"[0-9a-f]{40}", reference[1])
+                        and unquote(reference[2]) == source_path and parts.fragment in accepted_ranges):
+                    matching = reference
+                    break
             if matching is None or (source_sha is not None and matching.group(1) != source_sha):
                 report("source excerpt needs a fixed source link matching its metadata and manifest sourceSha")
             else:
@@ -252,24 +276,214 @@ def check(root, repo_root):
         errors.append(f"manifest and lesson directories differ: {sorted(set(records) ^ actual)}")
     if set(listed) != actual:
         errors.append(f"entrance and lesson directories differ: {sorted(set(listed) ^ actual)}")
-    if not actual:
-        errors.append("no lessons found")
     for path in sorted(actual):
         errors.extend(check_lesson(root / path, records.get(path), path == "l01/index.html", repo_root))
     return actual, errors
 
 
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+HEADING = re.compile(r" {0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
+HTML_ANCHOR = re.compile(r"<[^>]+\b(?:id|name)=[\"']([^\"']+)")
+REPO_SOURCE = re.compile(r"/linko-zhao/mini-agent-runtime/blob/([^/]+)/(.+)")
+
+
+def markdown_links(text):
+    """Yield inline link destinations outside code, with one-based line numbers."""
+    position, line, fence = 0, 1, None
+
+    def advance(end):
+        nonlocal position, line
+        line += text.count("\n", position, end)
+        position = end
+
+    while position < len(text):
+        if position == 0 or text[position - 1] == "\n":
+            marker = FENCE.match(text, position)
+            if marker:
+                mark = marker.group(1)
+                if fence is None:
+                    fence = (mark[0], len(mark))
+                elif mark[0] == fence[0] and len(mark) >= fence[1]:
+                    fence = None
+                end = text.find("\n", position)
+                advance(len(text) if end < 0 else end + 1)
+                continue
+            if fence is not None:
+                end = text.find("\n", position)
+                advance(len(text) if end < 0 else end + 1)
+                continue
+        if text[position] == "\\":
+            advance(min(position + 2, len(text)))
+            continue
+        if text[position] == "`":
+            end = position
+            while end < len(text) and text[end] == "`":
+                end += 1
+            marker = text[position:end]
+            closing = text.find(marker, end)
+            advance(len(text) if closing < 0 else closing + len(marker))
+            continue
+
+        start = position
+        if text[position] == "[":
+            cursor = position + 1
+        elif text.startswith("![", position):
+            cursor = position + 2
+        else:
+            advance(position + 1)
+            continue
+        depth = 1
+        while cursor < len(text):
+            char = text[cursor]
+            if char == "\\":
+                cursor += 2
+                continue
+            if char == "[":
+                depth += 1
+            elif char == "]":
+                depth -= 1
+                if depth == 0:
+                    break
+            cursor += 1
+        if depth or cursor + 1 >= len(text) or text[cursor + 1] != "(":
+            advance(start + 1)
+            continue
+
+        cursor += 2
+        while cursor < len(text) and text[cursor].isspace():
+            cursor += 1
+        if cursor < len(text) and text[cursor] == "<":
+            end = text.find(">", cursor + 1)
+            if end < 0:
+                advance(start + 1)
+                continue
+            reference = text[cursor + 1:end]
+            cursor = end + 1
+        else:
+            begin, parentheses = cursor, 0
+            while cursor < len(text):
+                char = text[cursor]
+                if char == "\\":
+                    cursor += 2
+                    continue
+                if char == "(":
+                    parentheses += 1
+                elif char == ")":
+                    if parentheses == 0:
+                        break
+                    parentheses -= 1
+                elif char.isspace() and parentheses == 0:
+                    break
+                cursor += 1
+            reference = text[begin:cursor]
+        closing = text.find(")", cursor)
+        if closing < 0:
+            advance(start + 1)
+            continue
+        if reference:
+            yield re.sub(r"\\([()<>\\])", r"\1", reference), line
+        advance(closing + 1)
+
+
+def markdown_anchor(title):
+    return re.sub(r"[^\w\- ]", "", title).strip().lower().replace(" ", "-")
+
+
+def markdown_anchors(text):
+    anchors = set(HTML_ANCHOR.findall(text))
+    counts, fence = {}, None
+    for line in text.splitlines():
+        marker = FENCE.match(line)
+        if marker:
+            mark = marker.group(1)
+            if fence is None:
+                fence = (mark[0], len(mark))
+            elif mark[0] == fence[0] and len(mark) >= fence[1]:
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        heading = HEADING.match(line)
+        if heading is None:
+            continue
+        title = re.sub(r"[`*_~]", "", heading.group(2))
+        slug = markdown_anchor(title)
+        count = counts.get(slug, 0)
+        counts[slug] = count + 1
+        anchors.add(slug if count == 0 else f"{slug}-{count}")
+    return anchors
+
+
+def check_markdown(path, repo_root):
+    errors = []
+    text = path.read_text(encoding="utf-8")
+    anchors = markdown_anchors(text)
+    for reference, line in markdown_links(text):
+        parts = urlsplit(reference)
+        source = REPO_SOURCE.fullmatch(parts.path) if parts.netloc == "github.com" else None
+        if source is not None:
+            sha, source_path = source.groups()
+            source_path = unquote(source_path)
+            if re.fullmatch(r"[0-9a-f]{40}", sha) is None:
+                errors.append(f"{path}:{line}: fixed source link needs a full SHA: {reference}")
+                continue
+            try:
+                require_fixed_source(repo_root, sha, source_path)
+                anchor = re.fullmatch(r"L([0-9]+)(?:-L([0-9]+))?", parts.fragment)
+                if anchor is not None:
+                    start = anchor.group(1)
+                    fixed_source_lines(repo_root, sha, source_path, start, anchor.group(2) or start)
+                elif Path(source_path).suffix in {".go", ".py"}:
+                    errors.append(f"{path}:{line}: source link needs a line anchor: {reference}")
+            except ValueError as error:
+                errors.append(f"{path}:{line}: fixed source is unavailable: {error}")
+            continue
+        if not parts.path:
+            anchor = unquote(parts.fragment)
+            if anchor and not parts.scheme and not parts.netloc and anchor not in anchors:
+                errors.append(f"{path}:{line}: missing local anchor: {reference}")
+            continue
+        if parts.scheme or parts.netloc:
+            continue
+        resource = path.parent / unquote(parts.path)
+        if not resource.is_file():
+            errors.append(f"{path}:{line}: missing local resource: {reference}")
+    return errors
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("course_root", nargs="?", type=Path, default=Path("docs/course-v2"))
+    parser.add_argument("--markdown", nargs="+", type=Path, metavar="PATH",
+                        help="check local links and fixed source references in Markdown drafts")
+    parser.add_argument("--render-markdown", type=Path, metavar="CONTENT",
+                        help="check a candidate using the same AST and bindings as the LDS builder")
     args = parser.parse_args(argv)
+    repo_root = Path(__file__).resolve().parents[1]
     try:
-        lessons, problems = check(args.course_root, Path(__file__).resolve().parents[1])
+        if args.render_markdown:
+            import os
+            import sys
+
+            from course_render.lesson import Lesson
+
+            os.environ["GIT_NO_LAZY_FETCH"] = "1"
+            Lesson(args.render_markdown.resolve(strict=True), repo_root, sys.modules[__name__]).render()
+            print(f"Markdown rendering contract passed: {args.render_markdown}")
+            return
+        if args.markdown:
+            problems = [problem for path in args.markdown
+                        for problem in check_markdown(path, repo_root)]
+            if problems:
+                parser.exit(1, "\n".join(problems) + "\n")
+            print(f"Markdown checks passed: {len(args.markdown)} file(s)")
+            return
+        lessons, problems = check(args.course_root, repo_root)
     except (OSError, KeyError, ValueError) as error:
         parser.exit(1, f"error: {error}\n")
     if problems:
         parser.exit(1, "\n".join(problems) + "\n")
-    print("Course structure passed: " + ", ".join(sorted(lessons)))
+    print("Course structure passed: " + (", ".join(sorted(lessons)) or "no published lessons"))
 
 
 if __name__ == "__main__":

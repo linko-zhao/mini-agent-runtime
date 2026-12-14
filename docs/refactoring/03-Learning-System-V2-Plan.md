@@ -94,7 +94,7 @@ R0 即实现“模型建议读取→Runtime 执行固定只读工具→再次模
 
 ## 4. 弹性知识路径与滚动交付
 
-知识 ID（K0–K14）保持稳定。课时由工程问题、认知负荷和验证深度推导，不维持 56 单元或每阶段七节。L01 已使用首个正式编号；后续按已确认范围和依赖分配连续 Lxx，已发布 ID 不重编号。正式发布、个人理解和个人实践三进度独立，当前发布事实只读 STATUS 与 manifest。
+知识 ID（K0–K14）保持稳定。课时由工程问题、认知负荷和验证深度推导，不维持 56 单元或每阶段七节。Issue #36 已将旧发布全部归档，新一轮从 L01 开始；旧发布编号与状态只在归档保留。正式发布、个人理解和个人实践三进度独立，当前发布事实只读 STATUS 与 manifest。
 
 按 [Runtime Plan §8](02-Runtime-Architecture-V2-Plan.md#8-阶段架构package-布局与能力依赖) 的工程前置审查下表。每行列的是覆盖目标，不是单元配额：一个目标可拆分，多项目标可合讲，先前已覆盖的目标无需重写。K13 的局部安全目标随当阶段机制学习，完整威胁模型和部署留到 R7。场景代号见 §7；除 R0 固定验收事实外，下表只列待验证目标。
 
@@ -113,13 +113,13 @@ R0 即实现“模型建议读取→Runtime 执行固定只读工具→再次模
 | R6 | R5b；复用 R4c 所有权语义 | K10 有界调度、租约续期和受控并行，再学 K11 trace/metrics；K13 资源隔离与脱敏 | 预测满队列和取消；续期失败导致租约失效后，旧 worker 不得新派发或提交；乱序返回仍由 Driver 按原序接纳和提交，并从脱敏 trace 解释因果（X10/X11） |
 | R7 | R6；回归前序关键不变量 | K12 评价与可靠性 → K13 威胁模型与部署 → K14 系统答辩 | 用固定任务集解释质量与可靠性阈值，推演 drain、schema 升级/回退和跨模块故障（X12/X13） |
 
-### 4.1 R0 保留单元与后续安排
+### 4.1 新一轮单元与后续安排
 
-以下安排保留已批准的 R0 主题和稳定 ID，不创建新课件。除 L01 的固定历史来源外，“后续安排”均不是发布记录；实际 Publication 只读 [STATUS](../../STATUS.md) 与 [manifest](../course-v2/manifest.json)。
+以下安排保留 R0 主题和稳定 ID，不创建新课件。所有行都不是发布记录；实际 Publication 只读 [STATUS](../../STATUS.md) 与 [manifest](../course-v2/manifest.json)。
 
 | 单元 | 保留主题与主要类型 | 单元前置 | 阶段/知识映射 | 可检验目标与来源/后续安排 |
 |---|---|---|---|---|
-| L01 | 模型与固定只读工具闭环；运行机制型 | —（Go/JSON 阅读基础） | R0；K0/K1/K3 入门 | 保留 v1.0、固定 SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 与 [manifest](../course-v2/manifest.json)、[首发记录](../course-v2/R0-Gate-B.md)，不重编号 |
+| L01 | 模型与固定只读工具闭环；运行机制型 | —（Go/JSON 阅读基础） | R0；K0/K1/K3 入门 | 从同一文档问题比较单次模型、固定工作流和 Runtime，推导调用与历史；首个正式版本为 v1.0，固定 SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59`，由 #38 独立制作和发布 |
 | L02 | 消息角色、CallID 与完整工具组；运行机制型 | L01 | R0；K1 | 手推第二轮消息并用错 ID/半组反例检验；复用固定 R0 的 R0-X01A/X02 |
 | L03 | 唯一 Driver 与控制权；架构设计型 | L02 | R0；K1 | 从 direct final/tool loop 追踪同一入口并指出唯一主 Generate；沿用 R0 固定基线和架构测试，待独立授权 |
 | L04 | 非法提案、预算、取消与错误；故障研究型 | L03 | R0；K1/K3，K8 仅局部预算 | 逐步预测 R0-X02–X05 的调用计数、错误类别和零后续 I/O；待独立授权，不把局部预算冒充 R5a Context |
@@ -128,7 +128,7 @@ R0 即实现“模型建议读取→Runtime 执行固定只读工具→再次模
 
 L02–L06 是既定路线，不据此分配版本、日期或发布状态。沿用 R0 固定验收证据；每个单元按 Roadmap 核对制作授权、教学验收和独立发布授权。不从旧 Day34、旧 COUNT 或自然日生成映射、跳过前置或复制旧课件。
 
-L02 候选的内容和验证见[试点记录](../course-v2/l02-candidate/REVIEW.md)；当前状态和下一步以 [STATUS](../../STATUS.md) 为准。
+L02 旧候选的内容和验证见[归档试点记录](../course-archive/main-2026-12-14/course-v2/l02-candidate/REVIEW.md)；新一轮当前状态和下一步以 [STATUS](../../STATUS.md) 为准。
 
 ### 4.2 逐日选择规则与证据路线
 
@@ -159,7 +159,7 @@ L02 候选的内容和验证见[试点记录](../course-v2/l02-candidate/REVIEW.
 | 已发布单元、版本、源码 SHA 与发布证据 | [manifest](../course-v2/manifest.json) | 本文与 STATUS 只保留可核对的摘要；索引不写发布状态 |
 | 个人 Mastery / Implementation | 学习者的独立记录或个人工作区 | main、manifest 和选择器不推断、不回写个人状态 |
 
-状态不能互相推导：Planned 不是 Implemented，Implemented 不是 Accepted，Accepted 不是 Published，Published 也不代表个人掌握或实践。`sourceSha`/Accepted SHA 必须是可解析的完整 40 位提交。当前检查器只支持阶段条目：已发布单元的 stage 必须与计划一致，`sourceSha` 必须与 STATUS 的 Accepted SHA 及 Gate A 记录的「已验收基线」一致；[日增量证据路线](../course-v2/pipeline.md#证据路线)另有契约，不能借用阶段 SHA。已验收 Scenario ID 取自 Gate A 的行为证据表（同一格用 `、` 分隔）；发布路径、Gate B 和附件必须存在。未发布候选不写入 manifest，现有 L01 条目和记录不由映射任务修改。
+状态不能互相推导：Planned 不是 Implemented，Implemented 不是 Accepted，Accepted 不是 Published，Published 也不代表个人掌握或实践。`sourceSha`/Accepted SHA 必须是可解析的完整 40 位提交。当前检查器只支持阶段条目：已发布单元的 stage 必须与计划一致，`sourceSha` 必须与 STATUS 的 Accepted SHA 及 Gate A 记录的「已验收基线」一致；[日增量证据路线](../course-v2/pipeline.md#证据路线)另有契约，不能借用阶段 SHA。已验收 Scenario ID 取自 Gate A 的行为证据表（同一格用 `、` 分隔）；发布路径、Gate B 和附件必须存在。未发布候选不写入 manifest；当前空 manifest 不回填归档中的旧 L01 条目或发布状态。
 
 从仓库根运行以下只读命令。`next` 按 §4.1 表序检查第一个未发布的已编号单元，前置未发布、阶段未验收或对应 K ID 缺少该阶段证据时返回 `blocked`，不跳过后续单元。`next K编号` 检查**完整主题**及其传递前置的工程证据，不判断早期入门目标能否学习，也不会从 §4 的候选主题自动生成单元。§4.2 的人工选择用于课程规划与研究选题，不绕过选择器启动制作；课件制作入口见 [MAR 教学流程 §1](../course-v2/pipeline.md#1-一次只准备一个单元)。
 
@@ -169,9 +169,9 @@ python3 docs/course-v2/course_map.py next
 python3 docs/course-v2/course_map.py next K4
 ```
 
-当前可核验示例：`next` 返回 `ready / L02`，使用 R0 固定 SHA、L01 已发布事实和 K1 的 R0 验收证据；`next K4` 返回 `blocked`，明确列出 K3 所需的 R1a 工程/X02 证据及 K4 所需的 R1b 工程/X03 证据，工程任务归 Issue #23。`check` 检查重复 ID、失效依赖/循环、未知阶段、缺失或不存在的证据、不可解析 SHA，以及 Plan/STATUS/manifest/索引之间的状态矛盾；这些结果不授予实现或发布权限。
+当前可核验示例：`next` 返回 `ready / L01`，使用 R0 固定 SHA、空发布清单和 K0/K1/K3 的 R0 验收证据；`next K4` 返回 `blocked`，明确列出 K3 所需的 R1a 工程/X02 证据及 K4 所需的 R1b 工程/X03 证据，工程任务归 Issue #23。`check` 检查重复 ID、失效依赖/循环、未知阶段、缺失或不存在的证据、不可解析 SHA，以及 Plan/STATUS/manifest/索引之间的状态矛盾；这些结果不授予实现或发布权限。
 
-`ready` 结果同时投影单元目标、知识与单元前置、固定源码路径和 Scenario 对应记录。供 Toolkit 使用的字段映射及 Profile v1 兼容性边界见 [MAR Profile 候选](../course-v2/toolkit-profile/README.md)；它不改变制作、发布或工具接入授权。
+`ready` 结果同时投影单元目标、知识与单元前置、固定源码路径和 Scenario 对应记录。当前由 [MAR 仓库内课程生产流程](../course-v2/pipeline.md)直接消费；[Toolkit Profile 候选](../course-archive/main-2026-12-14/course-v2/toolkit-profile/README.md)仅供历史回顾，不改变制作、发布或工具接入授权。
 
 ## 5. 每日教学单元：学习体验先于页面章节
 
@@ -211,7 +211,7 @@ python3 docs/course-v2/course_map.py next K4
 
 L01 以 R0 的模型与固定只读工具闭环为起点，关联 K0/K1 和 K3 的入门边界。前置是能读 Go 接口调用和 JSON。完成后可独立画出执行过程、指出控制权与历史所有者、推导第二轮输入，并为相同问题选择单次模型调用、固定工作流或 Runtime。
 
-样板使用固定 Gate A SHA，覆盖 R0-X01A/B、R0-X02、R0-X03。知识图复用本计划的 K ID，只展示当前直接相关节点与解释依赖所需的少量未来阶段。样板状态及核验见 [L01 记录](../samples/l01/REVIEW.md)。写作、源码分层、实验契约与读者确认见 [教学规范](../../TEACHING-GUIDE.md)，视觉与交互见 [DESIGN.md](../../DESIGN.md)。
+样板使用固定 Gate A SHA，覆盖 R0-X01A/B、R0-X02、R0-X03。知识图复用本计划的 K ID，只展示当前直接相关节点与解释依赖所需的少量未来阶段。样板状态及核验见[归档 L01 记录](../course-archive/main-2026-12-14/samples/l01/REVIEW.md)。写作、源码分层、实验契约与读者确认见 [教学规范](../../TEACHING-GUIDE.md)，视觉与交互见 [DESIGN.md](../../DESIGN.md)。
 
 ## 7. 实验与工程实践体系
 
@@ -283,9 +283,9 @@ L01 以 R0 的模型与固定只读工具闭环为起点，关联 K0/K1 和 K3 �
 
 ## 10. 课程实施与质量门禁
 
-每日制作、候选审查、发布事务和幂等规则见 [MAR 教学流程](../course-v2/pipeline.md)；内容与交付状态、Toolkit 通用 author/review 和 LDS 表现层的边界见 [Roadmap](04-Refactoring-Roadmap.md#mar-与共享工具链)。本计划不另建生产、发布或进度系统。
+每日制作、候选审查、发布事务和幂等规则见 [MAR 课程生产流程](../course-v2/pipeline.md)；当前选题、Markdown 写作、来源检查与阅读复核均在 MAR 仓库内完成。共享表现层及未来工具链接入的边界见 [Roadmap](04-Refactoring-Roadmap.md#mar-与共享工具链)。本计划不另建生产、发布或进度系统。
 
-按 [Roadmap](04-Refactoring-Roadmap.md) 执行“日增量证据→单元验收/独立发布→阶段 Gate A/B”。已验收日增量可以先制作对应单元，不必等待整个阶段；阶段 Gate A/B 仍综合检查全部能力与课程。L01 的样板、人工首发和 Gate B 是固定历史证据，见 [Gate B 与首发记录](../course-v2/R0-Gate-B.md)，当前发布状态只读 STATUS 与 manifest。
+按 [Roadmap](04-Refactoring-Roadmap.md) 执行“日增量证据→单元验收/独立发布→阶段 Gate A/B”。已验收日增量可以先制作对应单元，不必等待整个阶段；阶段 Gate A/B 仍综合检查全部能力与课程。L01 的样板、人工首发和 Gate B 是固定历史证据，见 [Gate B 与首发记录](../course-archive/main-2026-12-14/course-v2/R0-Gate-B.md)，当前发布状态只读 STATUS 与 manifest。
 
 MAR 维护教学语义、源码展示与实验要求，见 [TEACHING-GUIDE](../../TEACHING-GUIDE.md)；现有页面遵循 [DESIGN](../../DESIGN.md)。正式发布条目由 MAR 写入 [manifest](../course-v2/manifest.json)。
 

@@ -1,0 +1,10 @@
+{
+  "contract": "1.0",
+  "bindings": [
+    {"target": "#讲义", "kind": "handout"},
+    {"target": "#参考答案", "kind": "answers"},
+    {"target": "flow.svg", "kind": "wide-figure"},
+    {"target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/go.mod#L1-L3", "kind": "source"},
+    {"target": "scenario.json", "kind": "workbench", "adapter": "mar.scenario"}
+  ]
+}

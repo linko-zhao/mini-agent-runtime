@@ -1,0 +1,41 @@
+{
+  "scenarioId": "R0-X05",
+  "input": "每次独立 Run；问题为「Agent 安全规范要求什么？」；默认模型/工具次数上限 4/2；工具定义是 read_document，参数 document_id 必须为 security-policy。模型提案 c1；读函数内部取消上下文，随即返回文本 discarded 和错误 also discarded。",
+  "evidence": "simulation：教学快照由固定源码 78be98ad43752c007767bf1e66d4d8bd3e09ab59 的控制流推导；同输入的 Go 边界观测见 golden.json；非生产日志或模型思维。",
+  "prediction": {
+    "question": "读取返回时上下文已取消。Driver 报告什么，接纳的历史里有什么？",
+    "choices": [
+      "报告取消，历史只有 U，工具尝试次数为零。",
+      "报告工具错误，历史已接纳 P 和 T，工具尝试一次。",
+      "报告取消，历史只有 U，工具尝试一次。"
+    ],
+    "answer": 2,
+    "feedback": [
+      "计数在进入读函数前增加，不能因为没有接纳工具消息就把尝试抹去。",
+      "读函数返回后，Driver 先检查取消，再看工具错误。此时尚未接纳该组。",
+      "正确。M/T=1/1 而 H=[U]；返回错误同时匹配 ErrCancelled 和 context.Canceled。"
+    ]
+  },
+  "steps": [
+    {
+      "status": "initial",
+      "explanation": "新 Run，尚未发出请求。",
+      "snapshot": "当前 Driver；方向：宿主 → Driver；在途：问题。已接纳 H=[U=user「Agent 安全规范要求什么？」]；M/T=0/0；Final 为空；下一步发送模型请求。"
+    },
+    {
+      "status": "running",
+      "explanation": "第一次模型请求和提案；工具定义本身不是读取。",
+      "snapshot": "方向：Driver → Model → Driver；在途：Messages=[U]、Tools=[read_document 定义]；返回 tool_call：ID=c1，Name=read_document，Arguments={\"document_id\":\"security-policy\"}。H=[U]；M/T=1/0；Final 为空；下一步检查响应和派发条件。"
+    },
+    {
+      "status": "paused",
+      "explanation": "读取内部取消上下文并返回；结果还未接纳。",
+      "snapshot": "方向：Driver → Read → Driver；在途：read(security-policy) 返回文本 discarded 和错误 also discarded，ctx 已取消。H=[U]；M/T=1/1；Final 为空；下一步先检查取消。"
+    },
+    {
+      "status": "error",
+      "explanation": "取消优先于读取错误，丢弃提案和工具结果。",
+      "snapshot": "方向：Driver → 宿主；在途：ErrCancelled（errors.Is 同时匹配 context.Canceled）；H=[U]；M/T=1/1；Final 为空；终止，不自动恢复。"
+    }
+  ]
+}

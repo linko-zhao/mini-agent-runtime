@@ -12,7 +12,7 @@
 
 **工程设计与运行逻辑默认展开，具体源码和伪代码默认不展开。** 正文从当前场景出发，以自然语言解释工程约束如何导出方案，结构体与接口各自的职责，字段为何存在，方法的输入、输出、调用顺序、分支和结束条件，以及数据由谁创建、拥有、修改和接纳。把状态变化放回一次 Run 的生命周期，说明失败、取消、可恢复和不可恢复的边界；尚无恢复能力时明确说明，不发明未来 State。可用简图、短签名或关键字段辅助，不用代码代替因果解释。
 
-具体类型声明、方法实现、辅助源码和教学伪代码只作可选证据。Markdown 正文在相应讲解后链接固定来源或声明附件，不嵌入完整实现或用 `<details>` 绕过 Toolkit Source 约束；HTML 课件将对应证据与参考答案就近默认折叠。伪代码注明简化范围。真实源码给出路径、符号、行号和完整日增量或 Gate A 验收 SHA，注明摘录、省略或格式调整。可交付页面的本地源码、复制与下载内容逐字核对；离开证据材料仍应能复述设计、推演正常及失败路径，说明适用条件与局限。
+具体类型声明、方法实现、辅助源码和教学伪代码只作可选证据。Markdown 正文在相应讲解后链接固定来源或声明附件，不嵌入完整实现或用 `<details>` 隐藏核心推理；HTML 课件将对应证据与参考答案就近默认折叠。伪代码注明简化范围。真实源码给出路径、符号、行号和完整日增量或 Gate A 验收 SHA，注明摘录、省略或格式调整。可交付页面的本地源码、复制与下载内容逐字核对；离开证据材料仍应能复述设计、推演正常及失败路径，说明适用条件与局限。
 
 ## 实验契约
 
@@ -26,17 +26,18 @@
 
 ## 可重复质量门禁
 
-MAR 的专业审查（固定源码、Runtime 行为、Scenario、理解验收与发布一致性）不由 Toolkit 通用 review 替代。下列现有检查仍生效；通用 Markdown Schema 与资源校验的迁移依 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)。
+MAR 的专业审查（固定源码、Runtime 行为、Scenario、理解验收与发布一致性）由 MAR 阅读复核执行，不能由自动检查代替。[Markdown 渲染契约](docs/markdown-render-contract.md)定义候选输入、LDS 预览和共享回归门禁；未来通用检查迁移依 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 独立授权。
 
-每次生成或修订候选后，在仓库根运行现有 MAR 回归；对 HTML 候选还应在隔离预览执行结构检查，Markdown 结构另由 Toolkit Validator 负责：
+每次生成或修订候选后，在仓库根运行现有 MAR 回归。Markdown 候选另验行内链接、附件与固定来源（替换为实际获批路径）；HTML 候选在隔离预览执行结构检查：
 
 ```sh
 python3 -m unittest discover -s scripts -p 'test_*.py' -v
+python3 scripts/check-course-structure.py --render-markdown docs/course-v2/lXX-candidate/content.md
 python3 scripts/check-course-structure.py
 python3 docs/course-v2/course_map.py check
 ```
 
-结构检查覆盖实际课程目录、manifest 与入口的一致性，本地页面资源，真实源码的固定 SHA／路径／行号链接及摘录原文（`…` 行表示省略），以及具体实现和伪代码的就近默认折叠。新课件用 `data-code-kind="pseudocode|run-data|signature|command"` 区分伪代码、实验数据、短签名和实践命令；真实源码块使用 `data-path`、`data-start`、`data-end`。实验数据、短签名和实践命令不得为了通过检查而折叠，未分类的 `pre` 会阻断。候选在隔离预览目录检查时，入口、manifest 和实际目录也必须是同一个期望集合，不得把未发布单元写回正式清单。
+候选模式与构建器共享 AST、锚点与绑定校验；`--markdown` 仍用于复核记录等非渲染 Markdown。HTML 检查覆盖课目目录、manifest 与入口的一致性，本地资源，真实源码固定 SHA／路径／行号及摘录原文，以及具体实现和伪代码的就近默认折叠。构建器在独立文件上检查资源与源码；不把未发布单元写入正式目录或清单。
 
 自动通过不代表教学质量通过。逐课关闭全部源码与伪代码，在离线页面仅读可见正文，人工确认能：
 
@@ -45,7 +46,7 @@ python3 docs/course-v2/course_map.py check
 - [ ] 说明数据在哪里创建、复制、校验和接纳，失败后哪些尝试或状态已改变；
 - [ ] 解释设计取舍、适用条件与局限，并推演一个没有照抄示例的新场景。
 
-再实测桌面与 390px、键盘、无 JavaScript、离线、交互反馈／重置、复制／附件和可访问性；按稳定 Scenario ID 对照真实 Go 或已批准设计证据，记录浏览器／工具版本、实际命令、结果和未验证项。任一项未执行或失败都不得发布，不以篇幅、代码块数量或自动化通过替代上述审阅。
+再按渲染契约实测独立离线 HTML：真实 Chromium、宽屏与 320/390px、200% 缩放、键盘、无 JavaScript、目录中心轴与深链、反馈／复位、附件和可访问性。按稳定 Scenario ID 对照真实 Go 或已批准设计证据，记录工具版本、命令、结果和未验证项。适用检查未执行或失败时不得发布。
 
 ## Gate B 教学质量检查
 

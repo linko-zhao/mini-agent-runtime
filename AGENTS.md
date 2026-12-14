@@ -6,7 +6,8 @@
 
 - 历史档案 archive/legacy-course-day34-2026-12-04，SHA e3feaadaa0d013dc5e2785ab384a87a526ff6c8e。
 - 首次清理快照 archive/pre-greenfield-reset-2026-12-04，SHA 63ae49f8d2ad2ea8ad74bfae35f6630ad496d972。
-- 两份归档不得被后续自动化更新、删除或覆盖。
+- 两份归档分支不得被后续自动化更新、删除或覆盖；既有 main 课件的本地副本、原路径与外部隔离记录统一从 [课件归档索引](docs/course-archive/README.md) 进入。
+- 新一轮课程从空 manifest 和 L01 开始；旧 Published、Draft、Reviewed 只留在归档，不进入当前发布进度。
 - 原「Agent Runtime 56 天学习」自动化保持暂停；未经授权不得修改、删除、恢复或触发。
 
 ## 规范与事实优先级
@@ -31,8 +32,10 @@
 
 ## 课程与自动化
 
-课件写作、源码与实验凭证、理解验收及生成质量门禁遵循 [TEACHING-GUIDE.md](TEACHING-GUIDE.md)。发布授权与 Gate B 依路线图执行。
+课件选题、Markdown 写作、来源/附件检查与阅读复核统一从 [MAR 课程生产流程](docs/course-v2/pipeline.md) 进入；专业讲解、源码与实验凭证、理解验收及质量门禁遵循 [TEACHING-GUIDE.md](TEACHING-GUIDE.md)。当前流程不依赖 Learning Toolkit。新一轮尚无 Published 单元，旧课只从[归档索引](docs/course-archive/README.md)读取。发布授权与 Gate B 依路线图执行。
 
-开工前按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) 核对前置、独立授权和可写路径；遇到验证失败、基线变化或冲突按该文暂停。涉及 Toolkit Profile、通用 author/review、共享 UI、版本升级或正式清单写入，先读 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)。
+编写 Markdown 渲染输入、维护构建器或生成 LDS 隔离预览时，使用 [Markdown 渲染契约](docs/markdown-render-contract.md)；构建不替代专业复核或发布授权。
+
+开工前按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) 核对前置、独立授权和可写路径；遇到验证失败、基线变化或冲突按该文暂停。只有重新评估 Toolkit Profile、共享 UI 或版本升级时，才需查阅历史兼容候选及 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)；正式清单写入始终需要独立发布授权。
 
 自动化未获明确恢复授权前不写 Runtime、不操作个人工作区、不触发旧调度。获准后也只处理已验收且明确发布授权的单元，追上证据即暂停，不擅自实现、创 Issue 或发布；日增量通过不自动获得阶段或发布授权。

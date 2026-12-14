@@ -1,0 +1,36 @@
+{
+  "scenarioId": "R0-X03",
+  "input": "每次独立 Run；问题为「Agent 安全规范要求什么？」；默认模型/工具次数上限 4/2；工具定义是 read_document，参数 document_id 必须为 security-policy。模型/工具上限设为 1/2；模型每轮建议读取，ID 为与请求消息数等长的一串 x。",
+  "evidence": "simulation：教学快照由固定源码 78be98ad43752c007767bf1e66d4d8bd3e09ab59 的控制流推导；同输入的 Go 边界观测见 golden.json；非生产日志或模型思维。",
+  "prediction": {
+    "question": "第一次提议 x 之后能读取吗？",
+    "choices": [
+      "能：请求中有工具定义，无须检查模型额度。",
+      "能：工具尚有额度，所以先读再停止。",
+      "不能：读取后还需一次模型调用，预算不足。"
+    ],
+    "answer": 2,
+    "feedback": [
+      "工具定义不能替代剩余模型调用次数。",
+      "偏离派发条件：不仅要看工具额度，还要能再问模型。",
+      "正确。派发要求工具额度和剩余模型调用；H 仍只有 U。"
+    ]
+  },
+  "steps": [
+    {
+      "status": "initial",
+      "explanation": "新 Run，尚未发出请求。",
+      "snapshot": "当前 Driver；方向：宿主 → Driver；在途：问题。已接纳 H=[U=user「Agent 安全规范要求什么？」]；M/T=0/0；Final 为空；下一步发送模型请求。"
+    },
+    {
+      "status": "running",
+      "explanation": "第一次模型请求和提案；工具定义本身不是读取。",
+      "snapshot": "方向：Driver → Model → Driver；在途：Messages=[U]、Tools=[read_document 定义]；返回 tool_call：ID=x，Name=read_document，Arguments={\"document_id\":\"security-policy\"}。H=[U]；M/T=1/0；Final 为空；下一步检查响应和派发条件。"
+    },
+    {
+      "status": "error",
+      "explanation": "检查后发现没有下一次模型调用的额度。",
+      "snapshot": "方向：Driver → 宿主；在途：ErrBudget；H=[U]；M/T=1/0；Final 为空；读取未开始，终止。"
+    }
+  ]
+}
