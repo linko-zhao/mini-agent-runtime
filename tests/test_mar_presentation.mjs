@@ -65,6 +65,27 @@ async function readable(scope, text, id, kind) {
   check(!overflow, kind+' wraps or has a focusable scroll region with visible cue', {id, ...overflow});
 }
 
+async function codeScroll(page, width, javaScriptEnabled) {
+  // Workbench input and snapshots are checked separately in each playback state.
+  const rows = await page.locator('main pre:not([data-mar-scenario] pre)').evaluateAll(blocks => {
+    const folds = [...document.querySelectorAll('main details:not([open]):has(pre:not([data-mar-scenario] pre))')];
+    for (const fold of folds) fold.open = true;
+    const rows = blocks.map(pre => ({
+      kind:pre.dataset.codeKind, width:pre.clientWidth, content:pre.scrollWidth,
+      local:pre.tabIndex === 0 && ['auto','scroll'].includes(getComputedStyle(pre).overflowX),
+      cue:pre.ariaDescribedByElements?.some(el => el.matches('.lds-scroll-cue') &&
+        el.checkVisibility({visibilityProperty:true, opacityProperty:true}) && el.innerText.trim())
+    }));
+    for (const fold of folds) fold.open = false;
+    return rows;
+  });
+  for (const [index, row] of rows.entries()) {
+    if (row.content <= row.width + 1) continue;
+    check(row.local && row.cue, row.kind+' overflow needs local scrolling and a visible described cue',
+      {viewport:width, javaScriptEnabled, index, ...row});
+  }
+}
+
 async function interactive(bench, data, id, width, reduced) {
   const {prediction, steps} = data;
   const at = key => bench.locator('[data-workbench-'+key+']');
@@ -198,6 +219,7 @@ async function run(browser, width, javaScriptEnabled = true) {
       }
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await codeScroll(page, width, javaScriptEnabled);
     if (javaScriptEnabled) await history(page, width);
     console.log({width, javaScriptEnabled, reduced, scenarios:benches.length});
   } finally { await page.close(); }
