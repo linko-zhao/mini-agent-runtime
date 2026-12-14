@@ -96,11 +96,14 @@ class Retry(unittest.TestCase):
             r.env[prefix + '_BROWSER_EXECUTABLE'] = str(r.root / 'chromium')
         package = write(r.root / 'playwright-core/package.json', dict(version='1.56.1'))
         browser = write(r.root / 'chromium', 'fixture version 1')
+        browser.chmod(0o700)
         self.commit_fixture()
         r.complete()
         page = r.record['pageId']
         for key in ('MAR_BROWSER_EXECUTABLE', 'MBI_PLAYWRIGHT_MODULE'):
             old = r.env[key]
+            del r.env[key]
+            self.assertEqual(r.cli('status', code=3)['stage'], 'S7')
             r.env[key] = str(r.root / 'missing')
             self.assertEqual(r.cli('status', code=3)['stage'], 'S7')
             r.env[key] = old
@@ -112,6 +115,31 @@ class Retry(unittest.TestCase):
         write(browser, 'fixture version 2')
         r.cli()
         self.assertNotEqual(first, r.task('functional'))
+        r.pending(*PAGE_PAIR)
+        self.assertEqual(page, r.record['pageId'])
+        r.used()
+
+    def test_missing_browser_blocks_dispatch_without_losing_build(self):
+        r = self.r
+        write(r.repo / 'scripts/smoke-mar.mjs', 'fixture')
+        self.commit_fixture()
+        r.env.pop('MAR_BROWSER_EXECUTABLE', None)
+        r.env.pop('MAR_PLAYWRIGHT_MODULE', None)
+        r.ready()
+        head = r.register('build')
+        built = r.cli('build', '--task', head['taskId'], '--execute', code=0)
+        r.report(head, artifacts=built['artifacts'])
+        self.assertEqual(r.collect(head, code=3)['stage'], 'S7')
+        r.axes(built='Built')
+        r.pending()
+        page = r.record['pageId']
+        browser = write(r.root / 'chromium', 'fixture')
+        browser.chmod(0o700)
+        r.env['MAR_BROWSER_EXECUTABLE'] = str(browser)
+        self.assertIn('MAR_PLAYWRIGHT_MODULE', r.cli(code=3)['reason'])
+        package = write(r.root / 'playwright-core/package.json', dict(version='1.62.0'))
+        r.env['MAR_PLAYWRIGHT_MODULE'] = str(package.parent)
+        r.cli()
         r.pending(*PAGE_PAIR)
         self.assertEqual(page, r.record['pageId'])
         r.used()
@@ -149,6 +177,13 @@ class Retry(unittest.TestCase):
         old = r.submit('teaching')
         r.submit('technical')
         r.submit('delivery', code=0)
+        evidence = r.run / issue['evidence'][0]['path']
+        original = evidence.read_bytes()
+        write(evidence, 'damaged original P0 evidence')
+        self.assertEqual(r.cli(code=3)['stage'], 'S4')
+        r.pending()
+        write(evidence, original)
+        r.cli(code=0)
         write(r.run / 'tasks' / old['taskId'] / 'evidence/teaching-input.txt', 'replacement')
         reopened, = r.cli()['issues']
         self.assertEqual(reopened['status'], 'open')

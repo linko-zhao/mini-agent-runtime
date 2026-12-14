@@ -30,31 +30,31 @@ def load(path):
     return parse(read(path))
 
 
-def browser_environment(smoke):
-    """Bind the overrides used by this repository's smoke runner."""
+def browser_environment():
+    """Bind explicit inputs for each smoke runner, without a Playwright fallback."""
+    smoke = [ref(REPO, REPO / 'scripts' / name)
+             for name in ('smoke-mar.mjs', 'smoke-markdown.mjs')
+             if (REPO / 'scripts' / name).is_file()]
     settings = {'PLAYWRIGHT_BROWSERS_PATH': os.getenv('PLAYWRIGHT_BROWSERS_PATH')}
     for script in smoke:
         prefix = 'MAR' if script['path'].endswith('smoke-mar.mjs') else 'MBI'
         for suffix in ('BROWSER_EXECUTABLE', 'PLAYWRIGHT_MODULE'):
             key = prefix + '_' + suffix
             value = settings[key] = os.getenv(key)
-            if not value:
-                continue
+            require(value and Path(value).is_absolute(), 'S7 requires an explicit absolute path: ' + key)
             path = Path(value)
-            try:
-                if suffix == 'PLAYWRIGHT_MODULE':
-                    raw = (path / 'package.json').read_bytes()
-                    settings[key + '_VERSION'] = parse(raw)['version']
-                    settings[key + '_SHA256'] = digest(raw)
-                else:
-                    checksum = hashlib.sha256()
-                    with path.open('rb') as stream:
-                        for block in iter(lambda: stream.read(1024 * 1024), b''):
-                            checksum.update(block)
-                    settings[key + '_SHA256'] = checksum.hexdigest()
-            except EXPECTED:
-                settings[key + '_SHA256'] = None
-    return settings
+            if suffix == 'PLAYWRIGHT_MODULE':
+                raw = (path / 'package.json').read_bytes()
+                settings[key + '_VERSION'] = validate('text', parse(raw)['version'])
+                settings[key + '_SHA256'] = digest(raw)
+            else:
+                require(path.is_file() and os.access(path, os.X_OK), 'missing or non-executable ' + key)
+                checksum = hashlib.sha256()
+                with path.open('rb') as stream:
+                    for block in iter(lambda: stream.read(1024 * 1024), b''):
+                        checksum.update(block)
+                settings[key + '_SHA256'] = checksum.hexdigest()
+    return dict(smoke=smoke, browserEnvironment=settings)
 
 
 def budget_for(stage, target):
@@ -249,9 +249,9 @@ class Session:
                  pageId=None, buildStatus=None, verificationStatus=None)
         self.note('advance', 'frozen Draft')
 
-    def browser_settings(self, smoke):
+    def browser_settings(self):
         if self.browser_env is None:
-            self.browser_env = browser_environment(smoke)
+            self.browser_env = browser_environment()
         return self.browser_env
 
     def packet(self, task, writable):
@@ -302,10 +302,7 @@ class Session:
                 packet['changed'] = [e['path'] for e in self.obj('candidate')['files']
                                      if e not in previous['files']]
         if role in PAGE:
-            packet['smoke'] = [ref(REPO, REPO / 'scripts' / name)
-                               for name in ('smoke-mar.mjs', 'smoke-markdown.mjs')
-                               if (REPO / 'scripts' / name).is_file()]
-            packet['browserEnvironment'] = self.browser_settings(packet['smoke'])
+            packet.update(self.browser_settings())
             packet['browser'] = 'Reference evidence/browser.json with htmlSha256, url, browser, offline, nativeZoom, widths, keyboard, reducedMotion, noJS, screenshots[] (320, 390 and wide PNGs), log (smoke-mar JSONL or JSON with htmlSha256, widths, nativeZoom and exitCode)'
         if role == 'build':
             if 'attempt' in s:
@@ -330,6 +327,13 @@ class Session:
         if not retry:
             s['batch'] = []
         r.update(stage=stage, status='Interrupted')
+        if roles[0] in PAGE:
+            # Keep the accepted S6 build resumable if S7 tools are unavailable.
+            try:
+                self.browser_settings()
+            except EXPECTED:
+                s['invalid'] = 'S7'
+                raise
         for role in roles:
             tid = role + '-' + uuid.uuid4().hex[:12]
             task = self.make(role, tid, stage)
@@ -426,6 +430,13 @@ class Session:
         # earlier source change and cause fresh dispatches against obsolete inputs.
         role = self.current()[0]['role'] if s['batch'] else None
         editing = role in FIX and not s['trial']
+        # Findings and failed commands outlive their original review batches.
+        # Verify them at their own stage, even if a later recovery retired the task.
+        self.archived = {}
+        evidence = [item for issue in s['issues'] for item in issue['evidence']]
+        for item in evidence + s.get('failedEvidence', []):
+            tid = item['path'].split('/')[1]
+            self.archived.setdefault(tid, []).append(item)
         self.audit_tasks(EARLY)
         if not (editing and role == 'content-fix'):
             self.check_stage = 'S3'
@@ -443,14 +454,6 @@ class Session:
                 require(digest(raw) == e['sha256'], 'candidate changed: ' + e['path'])
         self.audit_tasks(CONTENT + ('content-fix',))
         self.check_stage = 'S6'
-        self.prerequisite = True
-        for item in s.get('failedEvidence', []):
-            verify(self.root, item)
-        for issue in s['issues']:
-            if any(self.task(tid)['role'] == 'build' for tid, _ in issue['origins']):
-                for item in issue['evidence']:
-                    verify(self.root, item)
-        self.prerequisite = False
         attempt = s.get('attempt')
         if attempt:
             for item in attempt.get('failed', []) + s['builds'].get(attempt['taskId'], []):
@@ -468,11 +471,17 @@ class Session:
 
     def audit_tasks(self, roles):
         r, s = self.run, self.state
-        for tid in sorted(s['valid'], key=lambda i: self.task(i)['stage']):
+        ids = dict.fromkeys([*self.archived, *s['valid']])
+        for tid in sorted(ids, key=lambda i: self.task(i)['stage']):
             t = self.task(tid)
             if t['role'] not in roles:
                 continue
             self.check_stage = t['stage']
+            self.prerequisite = True
+            for item in self.archived.get(tid, []):
+                verify(self.root, item)
+            if tid not in s['valid']:
+                continue
             self.prerequisite = tid in EARLY or t['role'] in FIX
             packet = s['packets'][tid]
             data = parse(verify(self.root, packet))
@@ -481,12 +490,11 @@ class Session:
             for item in data.get('smoke', []):
                 verify(REPO, item)
             if t['role'] in PAGE and 'browserEnvironment' in data:
-                current = self.browser_settings(data['smoke'])
                 self.prerequisite = True
-                require(all(value for key, value in current.items() if key.endswith('_SHA256')),
-                        'missing browser executable or Playwright package')
+                current = self.browser_settings()
                 self.prerequisite = False
-                require(current == data['browserEnvironment'], 'browser verification environment changed')
+                require(all(value == data[key] for key, value in current.items()),
+                        'browser verification environment changed')
             for i in data.get('inputs', []):
                 verify(self.root, i)
             if t['receipt']:
