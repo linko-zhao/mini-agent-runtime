@@ -725,7 +725,10 @@ class Session:
             validate('text', proof[field])
         require(proof['target'] in (self.run['candidateId'], self.run['pageId']), 'wrong containment target')
         self.verify_evidence(proof)
-        s.setdefault('containments', []).append(self.archive(proof))
+        item = self.archive(proof)
+        containments = s.setdefault('containments', [])
+        if item not in containments:
+            containments.append(item)
         cause = 'content' if any(i['root'] == 'content' for i in pending) else 'page'
         self.remediate(cause)
         del s['paused']
@@ -1046,6 +1049,11 @@ class Session:
             self.run_command()
         except EXPECTED as error:
             reason = str(error)
+            # A replay must pass the same checks, but an unchanged block needs no new decision.
+            if (self.args.containment and self.run and not self.dirty and self.run['status'] == 'Blocked'
+                    and reason == self.run['checkpoint']['reason']
+                    and fingerprint(self.state) == self.run['checkpoint']['evidence'][0]['sha256']):
+                return self.result(reason), 3
             if (self.run and not self.query and not self.args.handoff and self.path.exists() and
                     (self.dirty or self.run['status'] != 'Completed' and self.args.verb not in SCOPES
                      or self.args.task and self.args.task in self.state['batch'])):

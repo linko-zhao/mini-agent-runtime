@@ -1,7 +1,7 @@
 """Final-round P2 decisions from sealed task packets, across fresh CLI processes."""
 import unittest
 
-from test_course_cli import CONTENT_PAIR, PAGE_PAIR, Run, now, read, write
+from test_course_cli import CONTENT_PAIR, PAGE_PAIR, Run, now, read, snapshot, write
 
 
 class TrialStop(unittest.TestCase):
@@ -103,6 +103,16 @@ class TrialStop(unittest.TestCase):
         self.assertEqual(out['issues'], paused['issues'])
         self.assertEqual(out['pageId'], paused['pageId'])
         self.assertEqual(out['candidateId'], paused['candidateId'])
+        state = read(r.run / out['checkpoint']['evidence'][0]['path'])
+        self.assertCountEqual(state['paused'], ['I1', 'I2'])
+        item, = state['containments']
+        self.assertEqual(read(r.run / item['path']), read(proof))
+        before = snapshot(r.run)
+        again = r.cli('resume', '--containment', proof, code=3)
+        self.assertEqual(again['checkpoint'], out['checkpoint'])
+        self.assertEqual(again, out)
+        self.assertEqual(r.cli('resume', code=3)['reason'], out['reason'])
+        self.assertEqual(snapshot(r.run), before)
         r.pending()
         r.used(content=1)
         r.axes(built='Built')
