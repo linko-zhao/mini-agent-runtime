@@ -2,7 +2,7 @@
 
 本次交付限独立离线预览。内容 Content Ready，构建 Built，页面 Verified，运行 Completed。未发布，未启动调度。
 
-[下载离线 HTML](L01.html) · [运行记录](run.json) · [实施基线](baseline.md) · [主控手册](../../production/controller.md)
+[下载离线 HTML](L01.html) · [运行记录](run.json) · [双仓对照](dual.md) · [最终交付独审](audit/final-delivery.md) · [独审实测](audit/delivery-browser.zip) · [文件校验](SHA256SUMS) · [实施基线](baseline.md) · [主控手册](../../production/controller.md)
 
 关联 #37、#38。[执行契约设计](execution-design.md)记录开工时计划，实际操作见[领域命令](../../production/mar-cli.md)。本次从现有候选重新核证，未沿用旧版 Reviewed。
 
@@ -167,6 +167,8 @@ R0 的固定输入、测试替身与 Go 观测可复查。中间快照为教学�
 
 ## 公共行为对照
 
+以下 40 项是封存前的共同基线。追加试修上限与止险恢复检查后，两仓各 44 项的结果及后续按变更范围复跑的 7 项见[双仓对照](dual.md)和[原始日志](final-regression/outputs.zip)。
+
 双仓各 40 项 CLI 测试共五组，公共 14 项、恢复 7 项、重试 8 项、预算边界 3 项、残留与补证 8 项。五组轨迹分别为 327、80、206、58、146 行，各仓合计 817 行。[公共输入与逐组摘要](regression/mini-agent-runtime-parity.json)可用于复核结果。
 
 [命令轨迹对照](regression/comparison.json) · [本仓测试日志](regression/mini-agent-runtime.log) · [原生产规则回归](regression/mini-agent-runtime-check.log)
@@ -232,3 +234,5 @@ R0 的固定输入、测试替身与 Go 观测可复查。中间快照为教学�
 - [截图 2](screenshots-02.zip) 共 342 张，29.9 MiB
 - [截图 3](screenshots-03.zip) 共 266 张，29.9 MiB
 - [截图 4](screenshots-04.zip) 共 20 张，1.2 MiB
+
+双仓对照与最终交付独审在两仓证据封存后生成，和本页最新索引一同列入 SHA256SUMS。证据包内 README 保留封存时的版本。
