@@ -1,0 +1,8 @@
+[
+  {
+    "findingId": "I3",
+    "before": "content:docs/course-v2/l01-candidate/content.md:102-110 第 104 行引文后直接出现两条源码链接，解释在第 110 行。原版内存检查复现 HTML 826、841 行的两条就近解释错误。",
+    "after": "content:docs/course-v2/l01-candidate/content.md:106 第 104 行文档原话之后先解释业务要求和读取行为，说明 document.Read 成功时只把原文作为字符串返回给 Driver。两条链接按原顺序移至 108、110 行，源码范围和地址不变。",
+    "regression": "两条源码在内存 HTML 的 827、842 行都能回溯到可见解释段。check_lesson 返回零错误。全部 13 处源码折叠且逐行吻合，30 项测试、渲染输入检查、课程结构和知识映射检查均通过。待新候选双审，再用独立构建复验两次输出及全部静态门禁。"
+  }
+]

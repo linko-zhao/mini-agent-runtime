@@ -1,0 +1,487 @@
+{
+  "agentId": "/root/mar_pagefix1",
+  "candidateId": "7c3f49c6458572b47ba173604f403ee63bfa8e39f48d111097b932db4742a7f9",
+  "lessonId": "L01",
+  "pageId": "411b82363bff653c728d3d3f376f7a5542f8714930151ae9498e4abccccad5a7",
+  "role": "page-fix",
+  "round": 1,
+  "runId": "mar-20261214",
+  "taskId": "page-fix-64e486c7744b",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "changes",
+      "status": "pass",
+      "environment": "Linux，Python 3.12.14，Node v24.22.3，Chrome for Testing 151.0.7922.34，Playwright offline，file://，LDS 0.1.0。任务目录 /workspace/work/runs/mar-20261214/tasks/page-fix-64e486c7744b，E 为其 evidence 子目录。",
+      "command": "按 packet 核对候选、页面、失败证据与 SHA-256。node /workspace/work/mar-page-tests/test_mar_presentation.mjs --html /workspace/work/runs/mar-20261214/tasks/build-f4db86914cfc/artifacts/preview.html。git diff --check，git diff，node scripts/course_render/vendor/verify-vendor.mjs scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.1.0.zip",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/before.log",
+          "sha256": "d859febe2b81a380b3e91abc213c01a3b2808e2e4b32575da7a1befb3268f8bf"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/after.log",
+          "sha256": "b196f0e25e5bff002b8ae992e59e6f318c0ffc06794f857406a8062e8fe8a970"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/changes.patch",
+          "sha256": "ceaf91f53003f70e003b055948f2a72a0ee566887175265207f72bed9a69a932"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/red.log",
+          "sha256": "9a04feefd5b19868bdb7846171b48a50166e20f358c8269414bef0c9a1076a37"
+        }
+      ],
+      "reason": "page: 工作台表单、状态与快照、深链恢复。旧页面预期失败，退出 1，复现 14 处断言失败。修复 I4–I9 仅改四个获准输入，diff 检查和 LDS 校验退出 0。候选、锁、ZIP 及其余页面输入摘要与原包一致。"
+    },
+    {
+      "checkId": "regression",
+      "status": "pass",
+      "environment": "Linux，Python 3.12.14，Node v24.22.3，Chrome for Testing 151.0.7922.34，Playwright offline，file://，LDS 0.1.0。任务目录 /workspace/work/runs/mar-20261214/tasks/page-fix-64e486c7744b，E 为其 evidence 子目录。",
+      "command": "python3 -B scripts/build-course-preview.py --source docs/course-v2/l01-candidate/content.md --output \"$E/page/preview.html\" && node /workspace/work/mar-page-tests/test_mar_presentation.mjs --html \"$E/page/preview.html\" && node scripts/smoke-mar.mjs --html \"$E/page/preview.html\" --source docs/course-v2/l01-candidate/content.md --out \"$E/smoke\"。python3 -B -m unittest discover -s scripts -p \"test_*.py\" -v。依次以 TASK=$E node \"$E/<名称>.cjs\" 运行 history、actions、probe、cross、guard、network。",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/1440-choices.png",
+          "sha256": "0fed6e60aa3894a17be0e82f9de803cb1d712722ca51052d56a3317c3749c22b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/1440-last.png",
+          "sha256": "5860566c4cd01b110cd33380512f5349351418ba9544262f295e4d9c455b14b0"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/320-choices.png",
+          "sha256": "ec0d4ca1869f0ae6e30fc55129db93d4b4797ca53ec1b9b28ac65779d2376b9b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/320-last.png",
+          "sha256": "3937a4dd00c7f7575077454417a92ae95541dbc63d03100601dd8ee70019f1ae"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/390-choices.png",
+          "sha256": "8edec34f02ae40384b993bd1cf404536da29dfc7e490c0d2b6819f263b4d520b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/390-last.png",
+          "sha256": "5b31cc1d5eec6dd3c4d19cadea4a08d72b484c99de136009db28ea1f705c0965"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/act-choice0.png",
+          "sha256": "7050d23be81be6fd77e8307cd1c396d56b5728581ae1008fe7b87ed35134b5fd"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/act-locked.png",
+          "sha256": "cacd50d4033a167265a57611af59b08f547d181078385ab3576d914df52c684b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/act-step1.png",
+          "sha256": "5d8806ff7446d6bffe22e014876fe066baab4ca062a5a01a465cecc573c294f1"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/act-step4.png",
+          "sha256": "a2d84daf01080214f728ccffab0a24d54cff6899e565c44a3ed559afa26d06b1"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/act-submit0.png",
+          "sha256": "0b9e3fc67b787a6aa8e0e382f67ab40a555a1e5eb1358b00f55a47a1f0306e18"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/actions.cjs",
+          "sha256": "657bb2c2c20005227bb365f0b161ff0a3e58fe4944e4396f9292239b70b60f03"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/actions.log",
+          "sha256": "1b23dc585bb8517ae816ffddc6027fbc4b56dc8c448a34b3c08f685cf27dff51"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/build.log",
+          "sha256": "72c578ad1809d4f588e240d63e610a9c81ce430acfc01dec021b139d7ee3b102"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/cross.cjs",
+          "sha256": "98c5dafc882dd072d8cd76dbeb7578c65c7e2077987c34a1fdcd510d6fcdb09d"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/cross.log",
+          "sha256": "fe6ceeafcbed4a94bdc6ac9b4185fe8bbf1970f66fdb8353770cd4f98aa8cd5c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/guard.cjs",
+          "sha256": "315de4044e2ee0f97d08f1c7a63eeafe6a5d728b74360d3d75664b837b9d0221"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/guard.log",
+          "sha256": "95696160f0d9d3cb67a42f7185bc13eafee30f1b180544ff50859c9ba0741fae"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-back.png",
+          "sha256": "093de77efe262f2e271595a899b635a061389a1bdf2755c8c26dc3b9933597d8"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-collapse.png",
+          "sha256": "1ffb9e13a962ab3cc22ad62f281e30c36951f5333de87f19140bfffc31c640b0"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-experiment.png",
+          "sha256": "093de77efe262f2e271595a899b635a061389a1bdf2755c8c26dc3b9933597d8"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-forward-alone.png",
+          "sha256": "0070688e24b4ffbbb8a1ae8f12562824b761746e38f0493ab80dbc6bf0cd5d5c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-forward.png",
+          "sha256": "0070688e24b4ffbbb8a1ae8f12562824b761746e38f0493ab80dbc6bf0cd5d5c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-open-above.png",
+          "sha256": "2ef4225deb1e18ab52e06ce99316d55c781cfbd68e0d6bda112ce3811f735654"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-reload-after-fold.png",
+          "sha256": "b623eed07ca9c55093587780364bdf4367d1401393f247646a6caee45ddc1897"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-reload.png",
+          "sha256": "b623eed07ca9c55093587780364bdf4367d1401393f247646a6caee45ddc1897"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-target-alone.png",
+          "sha256": "0070688e24b4ffbbb8a1ae8f12562824b761746e38f0493ab80dbc6bf0cd5d5c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history-target.png",
+          "sha256": "0070688e24b4ffbbb8a1ae8f12562824b761746e38f0493ab80dbc6bf0cd5d5c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history.cjs",
+          "sha256": "d21ab61e8b785776939b95df4c80b60803004bdf0027d30278cc5c0e64943ed4"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/history.log",
+          "sha256": "e42fade3c37df520debd2590321146d3a4eabc37f89ad682376cc8965c8a70eb"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/network.cjs",
+          "sha256": "b025eec88160817ee4d8c5e2c65b303b4fd2b9393f37cd2dbf91d3afbba19408"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/network.log",
+          "sha256": "95696160f0d9d3cb67a42f7185bc13eafee30f1b180544ff50859c9ba0741fae"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/page/preview.html",
+          "sha256": "6a53af387bd8760494316bc04ee08ab4ecc84e8a5e871ba2c59a0aeb90b2e8a9"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/probe.cjs",
+          "sha256": "e4a93961e11a4bfb290d95d67e414d75badda6c22fac14015d3ec50a0ba50b7a"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/probe.log",
+          "sha256": "d90d3b2ca2f43158c649d1650a03d9c81db87fce8ef4da213039610e931ebc80"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/reduced-cold.png",
+          "sha256": "03c985bbdebcd474a15b72f5763ad09cf68eb42505b0529199a7c84b229496d4"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1199.png",
+          "sha256": "836d89423b1c8e50351108c4acafc5bc87364802dc53f93d12b281cbc836ce47"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1200.png",
+          "sha256": "f90eb8008779779afc57e95be57419160fc192025eded9279cee1eba4f2da09f"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1280.png",
+          "sha256": "a9e99229bc6f7202e2a9769b9b9f717a3506ee217f60dc334e4ad21f8e7d652b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-end.png",
+          "sha256": "95d9eb3fe158dce061a5b7df1e47a94ef6015e9f582772f83a29259328655506"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-figure-0.png",
+          "sha256": "d35b7b6caeb0c699ec083e70e8262487019fc12c4c1624f7d62adbab8fb54707"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-figure-1.png",
+          "sha256": "f74e6e27e78876cba5c007fede7dab9be0abaee7f0eb636eebcc7da27776c495"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-0-initial.png",
+          "sha256": "796616cd225c0e62affd2cecfa6a1846e05c7810b5d2b58f6f45afff8eb4c001"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-0.png",
+          "sha256": "ae0ae540597ea30a526306ecc90d5645f4cbbbdc3bb074c79b139816af2c7c06"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-1.png",
+          "sha256": "e502b6757c124cabc24609e36125fe2c4d647ac441b855dbc7f4eb3e05b0014c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-2.png",
+          "sha256": "c1cfd4ca97d51ab409d7a3b99436f5115638ef1f47caf4a4a25eb59539f29360"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-3.png",
+          "sha256": "5dd61256abf7bbbd44f80232851bf6a17d22729a90c19bffc3769304e63f1d65"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-4.png",
+          "sha256": "5223d5d932be6478095f40e85e89f1d9498c1b083690b2b8a7b7ff921bd3ca62"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-5.png",
+          "sha256": "6a347889ad03119bb17cd76e8a1cda46ebdf4688fdc9d80e7518c45708218142"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-6.png",
+          "sha256": "6bb347e2d9bc363b50f78d44a13a6c02b6d4adbaacd6543f54591e09378da32b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-interactive-7.png",
+          "sha256": "782583b570e00ee51eff6cc9a8155b8766083745c336f3fcb94c69175001eb0d"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-middle.png",
+          "sha256": "5c2bbfa6f30fb0af4ac349a255ff8aa59ca0ca4caa5aab33bff84267b86ed180"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440-toc.png",
+          "sha256": "efdd0a4471c7c70a9da994d95f25a524924c6f9c1bffb023547dd847ded5f536"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/1440.png",
+          "sha256": "5b5756a2b7b4ab7c91f0df709653c8ea4772063b529b5d5d6e82f0dd7d0e3983"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-end.png",
+          "sha256": "e61295e470389e9bb292bc2aaf1e7a3ba657a8ea5b8a90123ea5540f59e9094f"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-figure-0.png",
+          "sha256": "369b7e28b1c507691ae20e39bde79edeadcd9cf1030387cb0e16f3d41c642f56"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-figure-1.png",
+          "sha256": "52959041c47040ee9b917e19180662d859985c3f63279517328bb12ec8f6d464"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-0-initial.png",
+          "sha256": "e6c41814f8b3efa7c977c10fdf186e45d09b50cd0986040d27d50c0dcb95622c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-0.png",
+          "sha256": "d2a262d68011cd7af5acadb2a2920d0564695a17a7023d3ae1837281b1411ab4"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-1.png",
+          "sha256": "2a477cd54090afcbfb209244f11c2c189626f7e6b00de448625cca132838f80c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-2.png",
+          "sha256": "27f7c72df1da5baa9456f7d4507b20bd5b629b871c4ef7fc670ce3f264e535a4"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-3.png",
+          "sha256": "f7f50a150f2f0fe192284d4437d11e9f9a4b28e191f44101c808f380864e0c96"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-4.png",
+          "sha256": "d2968659ff4843d9c5dadbb462276af26947cd524fc19669929d63d5a0ade5e2"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-5.png",
+          "sha256": "fd26ccc1239b3f2e429a8b2329bfad8a0404e7ffdda76f6958180d591f4d07d6"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-6.png",
+          "sha256": "2e90985dcb02c0625209d4019337dc1414af411d7da0ea32f6c6299f511171c3"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-interactive-7.png",
+          "sha256": "c429e3d2beea4263916f5055d6dc78b1b5c634899ff850449ea16a6614eb3182"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-middle.png",
+          "sha256": "fa82578085b278beb474f5eee0a7a5d3514754ecfe1c85d1c72d775c69f36695"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-static-0.png",
+          "sha256": "86baa9e26293881db4a5455a6b5b27af72349d55e5ff5fd87498d431bc961315"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-static-1.png",
+          "sha256": "b4a4d5556096069cd61028e5f265c1c8ea3e17639bc84e5c0c6b1c278add91ed"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-static-2.png",
+          "sha256": "31aa2eb09773df7a7439c16ff6afe2f6e5f8f15ab2fd5dca41e27a265ed3ce0a"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-static-3.png",
+          "sha256": "a0feba2e142e3b769fcc5bc3a03a21e47b57b18f0b6e47b8c93817002ebdbf8a"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-static-4.png",
+          "sha256": "a1044654e783ba3eaca652ed1a70eccd834a8ef24fc516aae15a0bd72a213615"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-static-5.png",
+          "sha256": "af0c12a9619d89004d6072f5da25479ec52f6e480f6be16dc6cb9c7ae5200157"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-static-6.png",
+          "sha256": "7e703751ca86f48e3731878f7eb69a3931346c8d247fef1c9612490a37fae348"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-static-7.png",
+          "sha256": "8844b0b2960b3aaf736e83eee5c80dd896602cb20392c74b8f9de3c1acc832f8"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320-toc.png",
+          "sha256": "4a88039284676b81c1633529de8c3b545583662e6ede78a53d059d9d4e85c745"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/320.png",
+          "sha256": "be56047330146d0bf3d0146f14d04844bfdca13500165bb1e35057437ceb6e86"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-end.png",
+          "sha256": "1ffb9e13a962ab3cc22ad62f281e30c36951f5333de87f19140bfffc31c640b0"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-figure-0.png",
+          "sha256": "68cbe5dccf7e7b16ccc3e4cf8683927f11e8de7e6ac0968c7c3ae7f69c30b19a"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-figure-1.png",
+          "sha256": "80947514509dbb105e2116f1b1c70786504110bbee2b645cb2ea86cefce8ce39"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-middle.png",
+          "sha256": "512c2b751003fec952badab6c5b2f4bbb6c6d58e54f1597b38b9a03a03a69bf4"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-0-initial.png",
+          "sha256": "63a14b77cdd67e7da6c64491321a85922a10733c89705d7a4f29f544e70d30bf"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-0.png",
+          "sha256": "5d115d8a59b78fbf56f2788ccd9a1e4a086d74b486e4c9608afbf724e6cecb63"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-1.png",
+          "sha256": "5fd2f005019bd8ce2b0d8edce8f2a6e12329fe9f4d9e680fca6faf618c631966"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-2.png",
+          "sha256": "0d23fe96b46903aef325eb6f0120e9be055a0d6f356762f11135bbd2c49a72f7"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-3.png",
+          "sha256": "08c34fd942b387eb0cfbd6fb464aad73aae4710c298c5ba8744fd72beb30a3a1"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-4.png",
+          "sha256": "f67445f168225aa77011b9bb0517d18f4e45774a2c61fba2dec3dec476956583"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-5.png",
+          "sha256": "c8d41600202814f630ca043f4da0858104270ea551658d7d1bb8900d6ddb06cc"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-6.png",
+          "sha256": "c1d859b6f4f36a653329e66ba5df0d612b58e5dcfcaaa19c5db37c032d397b1b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-reduced-7.png",
+          "sha256": "76524b1a60c06136cd656155f48181b0b61d5889dbca5f467b1db84ead96c223"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390-toc.png",
+          "sha256": "83b4e483536c069ec6e2be8f34dcf8893b5d2a660849240f109356d3fc6dd5d1"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/390.png",
+          "sha256": "0b6785d1aae20091a9fee2757ae7a70837bc7a7a66bda9fc15a22d53f567836b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/480.png",
+          "sha256": "5615dcb15f76d18f75528ee1a0b900cc5d3dbbf23f25c4a8aae49b4c7e9d0bbe"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/481.png",
+          "sha256": "37ea9f7e5293966857c1ff306df72a4928760e26956bf85f1aacbbcc1f89fa0b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/767.png",
+          "sha256": "66776340c61aea085e654bef4fc8cd50e84f41ff4c76be57b732036ac66509f0"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/768.png",
+          "sha256": "c763c8012361ea3b03db6a391bdcecc02a59b19b0f88a8350fc34c6a384b4c0c"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/browser.json",
+          "sha256": "4ca94e04deeb07521bd526d05b0bf417619e5fa3fb8c0766db6037002827c45b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/browser.jsonl",
+          "sha256": "407b9caa20c12506c62c6ace5f00cd05a871d22808dcb1845681628392384ffc"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/mobile-answer.png",
+          "sha256": "b3c879378e2dfe7da0d044746c5159d183eb0858350306e38bde068a33b8a959"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/mobile-handout.png",
+          "sha256": "7253105115853b35093e5178a6d1f5958bc2ffa9327cffede1f64d4ce4eef269"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/source-copy.png",
+          "sha256": "94ccf4a67ad007f828f800651a9fdbd988e5965e6167a6a082a3b675d7bf161e"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/static.png",
+          "sha256": "be56047330146d0bf3d0146f14d04844bfdca13500165bb1e35057437ceb6e86"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke/zoom-200.png",
+          "sha256": "ba007fcf1fd9bbeb61abb6af0636ad91028382d94b17b4904abed04e444aaa2b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/smoke.log",
+          "sha256": "9c96983ab909a24ab3e030d1b3ba8910e264f27cfeda2bafe3ea1a5a3bf7d8e3"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/test.log",
+          "sha256": "c6e2756fa50eb7475a3ae6fbe65a48be4de652522345174f63dbc478ccf91c8e"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/unit.log",
+          "sha256": "6040bc0b7586626fa25af8f95ad4fc9d4995afc0adcc8cba14f481b49788868b"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/zoom-choices.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        },
+        {
+          "path": "tasks/page-fix-64e486c7744b/evidence/zoom-last.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        }
+      ],
+      "reason": "page: 隔离构建和全部修订后检查均退出 0。30 个单测、十档宽度冒烟、专项测试及补充探针通过。八组实验无孤立单选钮、过小按钮和横溢，状态与可用动作一致，两条导航序列标题和焦点均可见。原生 200% 有无脚本均可读。浏览器以 offline 启动，file:// 的 navigator.onLine 返回 true，网络记录只见本地文件，无外部请求。核验 DOM live 内容，未进行实体读屏器语音测试。"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/page-fix-64e486c7744b/artifacts/fixes.json",
+      "sha256": "429e76a20c30c75de37192ced6850dea43f9bef1a9a761bcaf0b5add452ee6c2"
+    }
+  ],
+  "summary": "I4–I9 已在四个 Builder 和 MAR 适配层输入修订，隔离回归通过。未改候选、LDS 或正式路径，未提交。仅作整改实证，待独立重建和双席复验。"
+}

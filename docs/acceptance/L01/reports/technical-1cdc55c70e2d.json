@@ -1,0 +1,147 @@
+{
+  "agentId": "/root/mar_technical2",
+  "candidateId": "7c3f49c6458572b47ba173604f403ee63bfa8e39f48d111097b932db4742a7f9",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "technical",
+  "round": 1,
+  "runId": "mar-20261214",
+  "taskId": "technical-1cdc55c70e2d",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "fixed-source",
+      "status": "pass",
+      "command": "在席位根执行 python3 <本任务>/evidence/verify.py，逐项 git -C /workspace/mini-agent-runtime show <固定 SHA>:<文件>。核读 snapshot、diff、content.md 1–294、render.json、Gate A、知识映射、实现和测试。",
+      "environment": "Linux amd64，Python 3.12.14，隔离席位 mar_technical2，固定 Git 对象只读",
+      "reason": "预期候选与清单、固定原件及引文一致。退出 0，重算候选 ID 命中，26 个文件与冻结提交逐字一致，13 个源码绑定、10 个测试链接及 2 个验收链接均命中指定原文与行段。仅正文变动，旧稿摘要可逆核。I3 的两条源码链接之前均已有 106 行普通解释。固定记录区分 CI 与较早本地实测。",
+      "evidence": [
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/verified.log",
+          "sha256": "db6d9cfcc1878ef427ef40148f660d1af7c71290dc9f5bcef2990697fa717512"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/verify.py",
+          "sha256": "c23c1b710208c99cd95d8a3759c812190625bdf3f2e12a5b4035324afda1cda2"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/claims.md",
+          "sha256": "c4e06a925aee1fe2fd9f406a8063dd3d007280bf822f3abc3800d06c795a890b"
+        }
+      ]
+    },
+    {
+      "checkId": "runtime",
+      "status": "pass",
+      "command": "从 main.go 15–39 追踪 driver.go 47–142、protocol.go 14–103、errors.go 9–28、Scripted.Generate 与 document.Read，逐边核对 history.svg、run.svg、讲义、题解。执行 go test -count=1 -v ./... 及独立探针。",
+      "environment": "Linux amd64，Go 1.27.4，GCC 14.2.0，GOTOOLCHAIN=local，GOPROXY=off，GOWORK=off，独立副本 mar_tech2_tmp/copy",
+      "reason": "预期唯一同步调用点，派发先检查，历史仅在通过后成组接纳。退出 0，A1 为 2/1、UPTF，直接返回为 1/0、UF。C2 第二次派发前停止，E 为 1/1、U，取消优先。空字符串 CLI 退出 1。两图边和接纳位置符合源码。新增 65 字节工具上限反例的 Result 与 E 相同但 ErrBudget 不同，验证须结合错误诊断。",
+      "evidence": [
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/claims.md",
+          "sha256": "c4e06a925aee1fe2fd9f406a8063dd3d007280bf822f3abc3800d06c795a890b"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/go.log",
+          "sha256": "a4ddbf22605116db2dcdcc8ba57cd135642c6b05b91118d8b4bb062dc2572878"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/probe.log",
+          "sha256": "c2253f5e5409cd42700684724b5ec1e54586124e3782da7a43135d6ce8b06bd1"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/comparison.log",
+          "sha256": "2da5e640602e36c400719076dcc13a6a1fe475ae0550fe04c2ac3f789c428512"
+        }
+      ]
+    },
+    {
+      "checkId": "scenario",
+      "status": "pass",
+      "command": "逐项比对 content.md 154–209、269–294，八个回放 JSON、golden.json、integration/runtime_test.go。运行 go test -count=1 -v ./integration -run ^TestSeatCapture$ 及 python3 <本任务>/evidence/compare.py。",
+      "environment": "Linux amd64，Go 1.27.4，GCC 14.2.0，GOTOOLCHAIN=local，GOPROXY=off，GOWORK=off，独立副本 mar_tech2_tmp/copy，Python 3.12.14",
+      "reason": "预期八组边界观测、题解和演示步骤一致。两命令退出 0，34 个事件及八组结果和错误字段全部相等，33 个快照与 24 组选项反馈符合分支。A2 仅第二份请求的工具正文变化。同步取消与原测试协程取消的差别已标明。复位仅属模拟，页面交互留待页面审查。",
+      "evidence": [
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/scenarios.md",
+          "sha256": "4f2a840dd0de08796e59403bfd8a5ff1f6a74f4e7cec413423e6468a08972dca"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/comparison.log",
+          "sha256": "2da5e640602e36c400719076dcc13a6a1fe475ae0550fe04c2ac3f789c428512"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/compare.py",
+          "sha256": "f75e36cbe7f2fc5f81ad046512c339547adbdfa238f64beca88ce58a4e377172"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/probe_test.go",
+          "sha256": "b177f2f2ffba21e3f8d4851bc2069d904d5923b20a8c479cdca75d77cc4f78b4"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/probe.log",
+          "sha256": "c2253f5e5409cd42700684724b5ec1e54586124e3782da7a43135d6ce8b06bd1"
+        }
+      ]
+    },
+    {
+      "checkId": "reproduction",
+      "status": "pass",
+      "command": "按 content.md 263–265 原筛选执行 go test -count=1 -v ./integration -run 与 go run ./cmd/runtime，另跑全量、race、vet、CGO_ENABLED=0 构建、env -i 下正常及异常 CLI 与 strace。参数见 go.log。",
+      "environment": "Linux amd64，Go 1.27.4，GCC 14.2.0，GOTOOLCHAIN=local，GOPROXY=off，GOWORK=off，独立副本 mar_tech2_tmp/copy",
+      "reason": "按 Git 原件逐字匹配的席位副本替代 git archive 导出。9 个指定测试、全量、race、vet、构建、单次问答均退出 0，无跳过。CLI 正常输出 A1，空查询和缺参分别按预期退出 1 和 2，正常路径网络跟踪 0 字节。探针另测完全相同答案可零读取，未改工程实现。",
+      "evidence": [
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/go.log",
+          "sha256": "a4ddbf22605116db2dcdcc8ba57cd135642c6b05b91118d8b4bb062dc2572878"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/verified.log",
+          "sha256": "db6d9cfcc1878ef427ef40148f660d1af7c71290dc9f5bcef2990697fa717512"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/scenarios.md",
+          "sha256": "4f2a840dd0de08796e59403bfd8a5ff1f6a74f4e7cec413423e6468a08972dca"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/probe_test.go",
+          "sha256": "b177f2f2ffba21e3f8d4851bc2069d904d5923b20a8c479cdca75d77cc4f78b4"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/probe.log",
+          "sha256": "c2253f5e5409cd42700684724b5ec1e54586124e3782da7a43135d6ce8b06bd1"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/comparison.log",
+          "sha256": "2da5e640602e36c400719076dcc13a6a1fe475ae0550fe04c2ac3f789c428512"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "I3",
+      "location": "content:docs/course-v2/l01-candidate/content.md:102-110",
+      "problem": "第 104 行引文隔开解释与第 106、108 行的两条源码绑定。生成的 HTML 第 826、841 行均被拒绝，首次预览未生成。",
+      "recommendation": "将第 110 行的双重身份说明移至第 104 行引文后、首条源码链接前，明确文档函数只返回文本。保留引用、原有链接与行号，重新冻结双审并重复构建，核对两处源码组的前置解释及全部静态门禁。",
+      "severity": "P1",
+      "disposition": "fixed",
+      "evidence": [
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/verified.log",
+          "sha256": "db6d9cfcc1878ef427ef40148f660d1af7c71290dc9f5bcef2990697fa717512"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/claims.md",
+          "sha256": "c4e06a925aee1fe2fd9f406a8063dd3d007280bf822f3abc3800d06c795a890b"
+        },
+        {
+          "path": "tasks/technical-1cdc55c70e2d/evidence/verify.py",
+          "sha256": "c23c1b710208c99cd95d8a3759c812190625bdf3f2e12a5b4035324afda1cda2"
+        }
+      ],
+      "reason": "按 I3 原位置复查。104 行原引文后紧接 106 行的可见解释，明确 document.Read 成功只返文本。108、110 行为原两条源码链接，SHA 和行号未变，语义与 Driver 派发及 Read 原件一致，已移除引用隔断。S5 确认内容修复。重复构建和 HTML 静态门禁归 S6，本席无页面，未替其签核。"
+    }
+  ]
+}

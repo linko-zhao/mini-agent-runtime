@@ -1,0 +1,268 @@
+{
+  "agentId": "/root/mar_build",
+  "candidateId": "9f250136a6de37735c5850a620fd3ff5509fd09a346a4f758fb456e0a4fb969b",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "build",
+  "round": 0,
+  "runId": "mar-20261214",
+  "taskId": "build-67aa646c08a8",
+  "version": "1.0.0",
+  "result": "fail",
+  "checks": [
+    {
+      "checkId": "C01",
+      "status": "pass",
+      "reason": "page:标题和目录。C01 夹具中文及重复锚点通过，回归退出 0。内存诊断退出 0，26 个标题的顺序、标题文字及唯一 ID 完整，普通 8 节 H2 进入目录。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-67aa646c08a8 --execute 及 python3 -B /workspace/work/runs/mar-20261214/tasks/build-67aa646c08a8/evidence/probe.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}; PYTHONDONTWRITEBYTECODE=1, lxml 6.1.1 仅用于内存诊断",
+      "evidence": [
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/build.json",
+          "sha256": "5849e45fffd9ae4b2281eaf294e78ee2acab522450bce1859799b856c6bad67d"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-3.log",
+          "sha256": "711f2dd343ac4bf5a29bde979ebadc238f32f7f34f24a9d9fc0a5bae281393e0"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.log",
+          "sha256": "6bb8c8cd5a36366126e950772aeebe76eb4f18e56bf8591d069b7fd8a05a0499"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.py",
+          "sha256": "8d4473feab9f5959b811d613cb1f514178342134c960d2e94f7808a5fcda6397"
+        }
+      ]
+    },
+    {
+      "checkId": "C02",
+      "status": "pass",
+      "reason": "page:正文和代码。回归退出 0，覆盖原生标签、四类围栏和缩进。内存诊断退出 0，实际 run-data、command 全文一致，引用、表格、列表、图解保留。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-67aa646c08a8 --execute 及 python3 -B /workspace/work/runs/mar-20261214/tasks/build-67aa646c08a8/evidence/probe.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}; PYTHONDONTWRITEBYTECODE=1, lxml 6.1.1 仅用于内存诊断",
+      "evidence": [
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/build.json",
+          "sha256": "5849e45fffd9ae4b2281eaf294e78ee2acab522450bce1859799b856c6bad67d"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-3.log",
+          "sha256": "711f2dd343ac4bf5a29bde979ebadc238f32f7f34f24a9d9fc0a5bae281393e0"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.log",
+          "sha256": "6bb8c8cd5a36366126e950772aeebe76eb4f18e56bf8591d069b7fd8a05a0499"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.py",
+          "sha256": "8d4473feab9f5959b811d613cb1f514178342134c960d2e94f7808a5fcda6397"
+        }
+      ]
+    },
+    {
+      "checkId": "C03",
+      "status": "fail",
+      "reason": "content:content.md:104-108。默认折叠与深链脚本均在，夹具退出 0。真实构建要求源码紧跟可见解释，HTML 第 826、841 行前为引文，构建器退出 1。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-67aa646c08a8 --execute 及 python3 -B /workspace/work/runs/mar-20261214/tasks/build-67aa646c08a8/evidence/probe.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}; PYTHONDONTWRITEBYTECODE=1, lxml 6.1.1 仅用于内存诊断",
+      "evidence": [
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/build.json",
+          "sha256": "5849e45fffd9ae4b2281eaf294e78ee2acab522450bce1859799b856c6bad67d"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-3.log",
+          "sha256": "711f2dd343ac4bf5a29bde979ebadc238f32f7f34f24a9d9fc0a5bae281393e0"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.log",
+          "sha256": "6bb8c8cd5a36366126e950772aeebe76eb4f18e56bf8591d069b7fd8a05a0499"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.py",
+          "sha256": "8d4473feab9f5959b811d613cb1f514178342134c960d2e94f7808a5fcda6397"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-5.log",
+          "sha256": "f2321d906c3e83e04d842b03ddc0a497abef7f4b7db30d42d6705409f4336734"
+        }
+      ]
+    },
+    {
+      "checkId": "C04",
+      "status": "pass",
+      "reason": "page:附件和静态轨迹。夹具及内存诊断均退出 0，9 个下载与 2 张 SVG 原字节一致，8 组模拟共 33 个有序快照逐项一致，13 个闭合源码摘录匹配固定 R0。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-67aa646c08a8 --execute 及 python3 -B /workspace/work/runs/mar-20261214/tasks/build-67aa646c08a8/evidence/probe.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}; PYTHONDONTWRITEBYTECODE=1, lxml 6.1.1 仅用于内存诊断",
+      "evidence": [
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/build.json",
+          "sha256": "5849e45fffd9ae4b2281eaf294e78ee2acab522450bce1859799b856c6bad67d"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-3.log",
+          "sha256": "711f2dd343ac4bf5a29bde979ebadc238f32f7f34f24a9d9fc0a5bae281393e0"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.log",
+          "sha256": "6bb8c8cd5a36366126e950772aeebe76eb4f18e56bf8591d069b7fd8a05a0499"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.py",
+          "sha256": "8d4473feab9f5959b811d613cb1f514178342134c960d2e94f7808a5fcda6397"
+        }
+      ]
+    },
+    {
+      "checkId": "C05",
+      "status": "pass",
+      "reason": "page:拒绝无效输入。回归退出 0，损坏 ZIP、无效绑定、缺件、路径逃逸等负例均拒绝且保留既有字节。实际构建退出 1，任务内无半成品。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-67aa646c08a8 --execute 及 python3 -B /workspace/work/runs/mar-20261214/tasks/build-67aa646c08a8/evidence/probe.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}; PYTHONDONTWRITEBYTECODE=1, lxml 6.1.1 仅用于内存诊断",
+      "evidence": [
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/build.json",
+          "sha256": "5849e45fffd9ae4b2281eaf294e78ee2acab522450bce1859799b856c6bad67d"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-3.log",
+          "sha256": "711f2dd343ac4bf5a29bde979ebadc238f32f7f34f24a9d9fc0a5bae281393e0"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.log",
+          "sha256": "6bb8c8cd5a36366126e950772aeebe76eb4f18e56bf8591d069b7fd8a05a0499"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.py",
+          "sha256": "8d4473feab9f5959b811d613cb1f514178342134c960d2e94f7808a5fcda6397"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-5.log",
+          "sha256": "f2321d906c3e83e04d842b03ddc0a497abef7f4b7db30d42d6705409f4336734"
+        }
+      ]
+    },
+    {
+      "checkId": "C06",
+      "status": "unverified",
+      "reason": "page:隔离与重复构建。回归退出 0，夹具两次字节一致且受保护目标拒写。实际首轮被静态门禁拒绝，未执行产物 cmp。两次内存渲染相同，不能代替正式重建。168 项前后仅主控另改 controller.md，正式区未变。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-67aa646c08a8 --execute 及 python3 -B /workspace/work/runs/mar-20261214/tasks/build-67aa646c08a8/evidence/probe.py，python3 -B scripts/check-course-structure.py 和 python3 -B docs/course-v2/course_map.py check",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}; PYTHONDONTWRITEBYTECODE=1, lxml 6.1.1 仅用于内存诊断",
+      "evidence": [
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/build.json",
+          "sha256": "5849e45fffd9ae4b2281eaf294e78ee2acab522450bce1859799b856c6bad67d"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-3.log",
+          "sha256": "711f2dd343ac4bf5a29bde979ebadc238f32f7f34f24a9d9fc0a5bae281393e0"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.log",
+          "sha256": "6bb8c8cd5a36366126e950772aeebe76eb4f18e56bf8591d069b7fd8a05a0499"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.py",
+          "sha256": "8d4473feab9f5959b811d613cb1f514178342134c960d2e94f7808a5fcda6397"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-5.log",
+          "sha256": "f2321d906c3e83e04d842b03ddc0a497abef7f4b7db30d42d6705409f4336734"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/manifest.py",
+          "sha256": "78c0ef610658718cca665abb85ea6553a1291798147bcb539a8ae678e68d32d1"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/all-before.sha256",
+          "sha256": "962100b2975579ffd5d6d6d49d55ba15c654e7e6207c8c123daed16e74bbe430"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/all-after.sha256",
+          "sha256": "3824b3c9c4dc824cd46259ce41868f3bdeb355657e5df66d2d0969cf2b391f3b"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/regression.log",
+          "sha256": "3f2d663c52ea82a99c6e19d257655f8117d3e3a0bd85ea1af133a2d64022d266"
+        }
+      ]
+    },
+    {
+      "checkId": "mar-static",
+      "status": "fail",
+      "reason": "content:content.md:106,108。26 项候选、45 项构建输入及 LDS 0.1.0 锁与摘要核实。30 项回归无跳过，Markdown、库存与选课检查均退出 0，仍为零发布和 L01。真实 HTML 局部解释检查报错，构建器退出 1，CLI 退出 3，未形成页面。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-67aa646c08a8 --execute 及 python3 -B /workspace/work/runs/mar-20261214/tasks/build-67aa646c08a8/evidence/probe.py，python3 -B scripts/check-course-structure.py 和 python3 -B docs/course-v2/course_map.py check",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}; PYTHONDONTWRITEBYTECODE=1, lxml 6.1.1 仅用于内存诊断",
+      "evidence": [
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/build.json",
+          "sha256": "5849e45fffd9ae4b2281eaf294e78ee2acab522450bce1859799b856c6bad67d"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-3.log",
+          "sha256": "711f2dd343ac4bf5a29bde979ebadc238f32f7f34f24a9d9fc0a5bae281393e0"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.log",
+          "sha256": "6bb8c8cd5a36366126e950772aeebe76eb4f18e56bf8591d069b7fd8a05a0499"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/probe.py",
+          "sha256": "8d4473feab9f5959b811d613cb1f514178342134c960d2e94f7808a5fcda6397"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-5.log",
+          "sha256": "f2321d906c3e83e04d842b03ddc0a497abef7f4b7db30d42d6705409f4336734"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/manifest.py",
+          "sha256": "78c0ef610658718cca665abb85ea6553a1291798147bcb539a8ae678e68d32d1"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/all-before.sha256",
+          "sha256": "962100b2975579ffd5d6d6d49d55ba15c654e7e6207c8c123daed16e74bbe430"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/all-after.sha256",
+          "sha256": "3824b3c9c4dc824cd46259ce41868f3bdeb355657e5df66d2d0969cf2b391f3b"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/regression.log",
+          "sha256": "3f2d663c52ea82a99c6e19d257655f8117d3e3a0bd85ea1af133a2d64022d266"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-0.log",
+          "sha256": "3ae2de179bc56dd2e0d255fcd26eda4fecfa428b231531960481b63e7a7bb5c0"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-1.log",
+          "sha256": "0b8227ffec1bae8a9e0cd7f8b126d3ac3c6596084ca44c59070f04c1d5de8795"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-2.log",
+          "sha256": "8718dcd54186e50ae949cad33c2774476e23ec32dc0d84361d8d7610de949561"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        },
+        {
+          "path": "tasks/build-67aa646c08a8/evidence/cli-return.log",
+          "sha256": "5838bc3c1b5a4ab73fdd58146b1e77f4d8b3828eef065113f680833c88f7a434"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/build-67aa646c08a8/artifacts/diagnosis.json",
+      "sha256": "67447025049defb6ddc84583857229237572b0732e803fb70ea1f85d51ab84fc"
+    },
+    {
+      "path": "tasks/build-67aa646c08a8/evidence/build.json",
+      "sha256": "5849e45fffd9ae4b2281eaf294e78ee2acab522450bce1859799b856c6bad67d"
+    }
+  ],
+  "summary": "S6 真实构建被两条源码绑定的前置解释检查阻断。未形成预览，未改源码或正式区。需按诊断回内容环。"
+}

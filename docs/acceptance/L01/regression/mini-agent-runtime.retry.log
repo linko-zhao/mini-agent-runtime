@@ -1,0 +1,13 @@
+test_browser_changes_invalidate_verification_only (__main__.Retry.test_browser_changes_invalidate_verification_only) ... ok
+test_environment_only_retry_can_complete (__main__.Retry.test_environment_only_retry_can_complete) ... ok
+test_failed_page_review_keeps_nested_browser_evidence (__main__.Retry.test_failed_page_review_keeps_nested_browser_evidence) ... ok
+test_invalid_closure_requires_both_reviews_again (__main__.Retry.test_invalid_closure_requires_both_reviews_again) ... ok
+test_missing_browser_blocks_dispatch_without_losing_build (__main__.Retry.test_missing_browser_blocks_dispatch_without_losing_build) ... ok
+test_new_review_precedes_older_build_when_both_are_stale (__main__.Retry.test_new_review_precedes_older_build_when_both_are_stale) ... ok
+test_retry_keeps_failed_inputs_and_logs_until_diagnosis (__main__.Retry.test_retry_keeps_failed_inputs_and_logs_until_diagnosis) ... ok
+test_unbound_text_log_rejected (__main__.Retry.test_unbound_text_log_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 109.340s
+
+OK

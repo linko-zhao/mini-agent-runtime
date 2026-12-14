@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "runId": "mar-20261214",
+  "lessonId": "L01",
+  "taskId": "design",
+  "role": "design",
+  "agentId": "/root/mar_design",
+  "candidateId": null,
+  "pageId": null,
+  "round": 0,
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "design",
+      "status": "pass",
+      "command": "逐段对照 Learning Plan §5–8、TEACHING-GUIDE.md、L01 content.md 和本轮 evidence-map.md。执行 python3 -B scripts/check-course-structure.py --markdown /workspace/work/runs/mar-20261214/tasks/design/artifacts/design.md",
+      "environment": "Linux x86_64，Python 3.12.14，/workspace/mini-agent-runtime，2026-12-14 UTC",
+      "evidence": [
+        {
+          "path": "tasks/design/evidence/mapping.log",
+          "sha256": "e17cef6039f466a5af13a63533b937793d1696626a62b2c33a5c2847815133b7"
+        }
+      ],
+      "reason": "预期四项学习产出可从同题推演、验错并迁移。已在设计稿中将正文 23–205 和末尾答案对应到控制图、请求对照、排障和选型。八组输入均有研究依据，E 单独界定两种取消注入。Markdown 检查退出 0。仅设计交接，未执行 Go 或浏览器。"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/design/artifacts/design.md",
+      "sha256": "8bbf1432ddbebf7ff5a7d32f2b2a21f3085ea707c8b1d7ccfb79c59288528881"
+    }
+  ],
+  "summary": "L01 运行机制型设计已交接。作者需同步开工 SHA 与验收链接，明确 R0-X05 协程通知和观测附件同步取消只共享返回检查分支。"
+}

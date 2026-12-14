@@ -1,0 +1,155 @@
+{
+  "agentId": "/root/mar_delivery",
+  "candidateId": "7c3f49c6458572b47ba173604f403ee63bfa8e39f48d111097b932db4742a7f9",
+  "lessonId": "L01",
+  "pageId": "16ed92b8a05573a824f3307fecf01b63f4a3b327e53735489f3f4c1f8e0cd5f2",
+  "role": "delivery",
+  "round": 2,
+  "runId": "mar-20261214",
+  "taskId": "delivery-72ce643816ad",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "scope",
+      "status": "pass",
+      "command": "阅读 authorization/implementation.txt、preview.json、STATUS、Gate A 和任务包，运行 python3 work/control.py mar status、git ls-remote origin、course_map.py check/next 与 check_handoff.py check，详见 scope.log。",
+      "environment": "Linux x86_64，Python 3.12.14，Git 2.56.1，Node 24.22.3，Chrome for Testing 151.0.7922.34，Playwright Core 1.62.1，LDS 0.1.0，仓库 /workspace/mini-agent-runtime",
+      "evidence": [
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/scope.log",
+          "sha256": "87a5637c487f80c754a2645757446c03d25ce8cc2359807cce42a1b59b5bbad9"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/audit.log",
+          "sha256": "eebd5fe2b86b4c9bb6bdd25ce7059f418dbb62979b3b6351e635e39bd990d792"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/observations.md",
+          "sha256": "2996860f2c6f08264dec0c1f8c087370ee3ba590260c8e44ccc6e50c480e08bf"
+        }
+      ],
+      "reason": "只授权 L01 隔离预览。实查远端 main 159ba6fcda64f2e17c89404b90fff258d98acc86，R0 固定 78be98ad43752c007767bf1e66d4d8bd3e09ab59，交接与选课均 ready，命令退出 0。状态查询先见待绑定，回读为本席运行中。可交付 docs/acceptance/L01/L01.html，238729 字节，SHA-256 c81e9064420790195cdb7a8b87846e6f2105d69ade6ca676dfe83f95ccf24aba。只审本次预览，未签后续汇总及推送。"
+    },
+    {
+      "checkId": "chain",
+      "status": "pass",
+      "command": "python3 /workspace/work/runs/mar-20261214/tasks/delivery-72ce643816ad/evidence/audit.py，回读 run.json、history、各独立 receipt、dispatch/packet、冻结 Git 对象、原报告、拒收件和交付副本。",
+      "environment": "Linux x86_64，Python 3.12.14，Git 2.56.1，Node 24.22.3，Chrome for Testing 151.0.7922.34，Playwright Core 1.62.1，LDS 0.1.0，仓库 /workspace/mini-agent-runtime",
+      "evidence": [
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/audit.py",
+          "sha256": "f33814f4b54cbc49ee863a6e5603581b8412aacaae2cfdc0393cf5fdb91d3680"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/audit.log",
+          "sha256": "eebd5fe2b86b4c9bb6bdd25ce7059f418dbb62979b3b6351e635e39bd990d792"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/observations.md",
+          "sha256": "2996860f2c6f08264dec0c1f8c087370ee3ba590260c8e44ccc6e50c480e08bf"
+        }
+      ],
+      "reason": "退出 0。23 个不同席位含本席，转录回执均为 fork_turns=none，未取得平台签名。21 份有效收件报告含失败轮共 159 项检查。首功能席原空 stderr 被拒，旧路径后改为说明，原件不用于结论。同一页由独立新席重测。2 版候选、3 版页面 ID 可复算。当前 26 个候选和 45 个构建输入均匹配，修改后新席双审、重建、同页双验与交付原字节一致。"
+    },
+    {
+      "checkId": "gates",
+      "status": "pass",
+      "command": "回读 TEACHING-GUIDE Gate B、DESIGN §7、S1–S7 原始报告、Go 与构建日志、两席 JSONL 和截图。node tests/test_mar_presentation.mjs --html docs/acceptance/L01/L01.html 及 node /workspace/work/runs/mar-20261214/tasks/delivery-72ce643816ad/evidence/figures.cjs /workspace/mini-agent-runtime/docs/acceptance/L01/L01.html。",
+      "environment": "Linux x86_64，Python 3.12.14，Git 2.56.1，Node 24.22.3，Chrome for Testing 151.0.7922.34，Playwright Core 1.62.1，LDS 0.1.0，仓库 /workspace/mini-agent-runtime",
+      "evidence": [
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/observations.md",
+          "sha256": "2996860f2c6f08264dec0c1f8c087370ee3ba590260c8e44ccc6e50c480e08bf"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/audit.log",
+          "sha256": "eebd5fe2b86b4c9bb6bdd25ce7059f418dbb62979b3b6351e635e39bd990d792"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/presentation.log",
+          "sha256": "380984319bd179ff916a09b93b8144ac82371130e7437f735c854e07b9a4168d"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/figures.cjs",
+          "sha256": "bb09b14feea2fcf183ab3c0088d6129f58eb6271863839205e15527a689ccd5e"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/figures.log",
+          "sha256": "f8e89bfd683348745f547489772f771028b924be9adfa54091168b328e5c653b"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/320-figure-0-end.png",
+          "sha256": "e73492e79f100975f06e880dee21331e3159dc6a72507f9c1f4bde40d276f115"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/320-figure-0-middle.png",
+          "sha256": "1ff78b6eb8c1bfccead3f1382aa6db6630849b70e2320cf7e0eaca394d0d92da"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/320-figure-0-start.png",
+          "sha256": "b51b5e246d024406b10f1da298654a37ac7fe15b4f6c7a6e856a98c84eaed44d"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/320-figure-1-end.png",
+          "sha256": "a43387eca5a6cf0db15ff24d7dd6e2047bee324e4df17a4b794ffa5a71b35f1e"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/320-figure-1-middle.png",
+          "sha256": "0757ccaaa8edb38cd29141fafd29bd416e4a90f578b6d1bb2304be367e6077a1"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/320-figure-1-start.png",
+          "sha256": "65ce2a6a3eeae42df24d9d88f5705cd13c6628a33933921dc7188361063da553"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/390-figure-0-end.png",
+          "sha256": "4bb96a85606ac46ff0b98c8e87bab4e47c8d0fa825c25cb0a32f34fce815aab8"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/390-figure-0-middle.png",
+          "sha256": "7368c44604dcbeb325c114cb14931b4ef50745060ce854eacc2e4fd934367453"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/390-figure-0-start.png",
+          "sha256": "f136540a84dc851e471be56851a3faeb477fa93200f08c331264396ff582aefb"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/390-figure-1-end.png",
+          "sha256": "dcadd4dd4e55cbffc683f2b2590847e813859c4720db8e123700629a478ab796"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/390-figure-1-middle.png",
+          "sha256": "d959262ad20220257e8e40a90fc6fc9e06269fcd44009856d0b45f36b7d99e1b"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/390-figure-1-start.png",
+          "sha256": "4a7bc26fc85577eeb08b93cb222d9eca5ae6bc35541e509828e455cf3e7609c8"
+        }
+      ],
+      "reason": "单元专业门禁及 C01–C08 有效。30 项构建回归、三轮各两次生成、终版原生 200% 和 8 场景证据符合预期。本席交付页断网四种模式和窄屏两图补验均退出 0。两席 320 图一自动空白帧排除，另见视觉 320-f0c 及本席键盘横移实图。I3、I4–I9、I11 双验固定，内容 1/3、页面 2/3，无开放 P0/P1 或残留 P2。P3 仅沿用原记录。未复跑 Go、构建、全套 smoke 或读屏器。无需回退。"
+    },
+    {
+      "checkId": "protected",
+      "status": "pass",
+      "command": "git diff --exit-code origin/main 与固定 R0 工程对比，git ls-remote origin，git status，读取 manifest、STATUS、授权与运行决策，执行结构、Markdown 和 vendor 校验。",
+      "environment": "Linux x86_64，Python 3.12.14，Git 2.56.1，Node 24.22.3，Chrome for Testing 151.0.7922.34，Playwright Core 1.62.1，LDS 0.1.0，仓库 /workspace/mini-agent-runtime",
+      "evidence": [
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/scope.log",
+          "sha256": "87a5637c487f80c754a2645757446c03d25ce8cc2359807cce42a1b59b5bbad9"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/audit.log",
+          "sha256": "eebd5fe2b86b4c9bb6bdd25ce7059f418dbb62979b3b6351e635e39bd990d792"
+        },
+        {
+          "path": "tasks/delivery-72ce643816ad/evidence/observations.md",
+          "sha256": "2996860f2c6f08264dec0c1f8c087370ee3ba590260c8e44ccc6e50c480e08bf"
+        }
+      ],
+      "reason": "退出 0。相对 main 的 56 个变动及新增路径均在授权内。正式入口、清单、知识图、归档及 Runtime 无差异，远端归档分支仍为指定 SHA，清单 units 为空。未见学习进度、调度或发布写入，无发布授权。未查询外部调度器，未判定阶段 Gate B、学习者掌握或正式发布。"
+    }
+  ],
+  "result": "pass",
+  "findings": []
+}

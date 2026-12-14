@@ -1,0 +1,13 @@
+test_conflicting_rechecks_reopen_residual (__main__.Followup.test_conflicting_rechecks_reopen_residual) ... ok
+test_content_only_residual_requires_delivery_recheck (__main__.Followup.test_content_only_residual_requires_delivery_recheck) ... ok
+test_fix_and_trial_require_nonblank_text (__main__.Followup.test_fix_and_trial_require_nonblank_text) ... ok
+test_negative_verdict_failed_check_and_findings_stay_sealed (__main__.Followup.test_negative_verdict_failed_check_and_findings_stay_sealed) ... ok
+test_page_retry_keeps_build_and_requires_actual_checks (__main__.Followup.test_page_retry_keeps_build_and_requires_actual_checks) ... ok
+test_residual_needs_evidence_of_attempt (__main__.Followup.test_residual_needs_evidence_of_attempt) ... ok
+test_residual_rechecked_through_delivery (__main__.Followup.test_residual_rechecked_through_delivery) ... ok
+test_retry_only_gap_keeps_report_and_requires_fresh_identity (__main__.Followup.test_retry_only_gap_keeps_report_and_requires_fresh_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 179.272s
+
+OK

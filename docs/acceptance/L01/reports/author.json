@@ -1,0 +1,92 @@
+{
+  "version": "1.0.0",
+  "runId": "mar-20261214",
+  "lessonId": "L01",
+  "taskId": "author",
+  "role": "author",
+  "agentId": "/root/mar_author",
+  "candidateId": null,
+  "pageId": null,
+  "round": 0,
+  "result": "pass",
+  "summary": "L01 教学输入已修订并完成作者自检。更新开工 SHA，保留历史链接与 R0 基线，区分 X05 原测试及观测取消方式。26 项待冻结文件见 files.json。未构建预览、代审或提交。",
+  "artifacts": [
+    {
+      "path": "tasks/author/artifacts/files.json",
+      "sha256": "1943b4b4ea126541c7eca79329d8a8b1696c7689659606b05af6abe2f0354ef6"
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "author",
+      "status": "pass",
+      "environment": "2026-12-14 UTC，Linux amd64，Python 3.12.14 (/workspace/work/py)，markdown-it-py 4.0.0，mdurl 0.1.2，Pillow 12.3.0，Go 1.27.4，Git 2.56.1，Node 24.22.3。仓根 /workspace/mini-agent-runtime，E 指 tasks/author/evidence 绝对路径。",
+      "command": "bash \"$E/check.sh\"",
+      "reason": "预期 30 项单测与格式、资源、结构和知识映射门禁全部通过。首次归档链接错误由工程席修正后，全套 30/30 通过，无跳过。--render-markdown、--markdown、正式集合检查和 course_map.py check 退出 0，L01 ready，零发布。历史记录、正式区无本席变更。",
+      "evidence": [
+        {
+          "path": "tasks/author/evidence/check.sh",
+          "sha256": "58c671215843f03842624424c6f9173f5ddb6387c49c7e0406f635b84d6b1a94"
+        },
+        {
+          "path": "tasks/author/evidence/check.log",
+          "sha256": "723c55ab1d94f015b03ac648511cf22e55593ed51115c3e9e1d4bd125e397988"
+        },
+        {
+          "path": "tasks/author/evidence/check2.log",
+          "sha256": "d06f8a7fb6fe440bd02a23cfa226aa54e3cd31f7ec99ec2a9b92c4eb187eb915"
+        },
+        {
+          "path": "tasks/author/evidence/changes.diff",
+          "sha256": "826fb0507ea7982760b47e6d96b0fb2bb7e8029729c5be9c4c5c73512ea0f553"
+        }
+      ]
+    },
+    {
+      "checkId": "sources",
+      "status": "pass",
+      "environment": "2026-12-14 UTC，Linux amd64，Python 3.12.14 (/workspace/work/py)，markdown-it-py 4.0.0，mdurl 0.1.2，Pillow 12.3.0，Go 1.27.4，Git 2.56.1，Node 24.22.3。仓根 /workspace/mini-agent-runtime，E 指 tasks/author/evidence 绝对路径。",
+      "command": "从固定提交执行 git show 读取带行号源码，核对正文、图解、各分支与附件。运行 python3 -B \"$E/verify.py\"。",
+      "reason": "预期真实源码及验收链接可在 Git 核对，声明文件齐全。25 条固定 URL、25 项绑定、8 组预测和快照、34 个边界事件与 26 项输入符合预期。修正本席首次 XML 核对脚本 API 后全量退出 0。网络可达性未测。",
+      "evidence": [
+        {
+          "path": "tasks/author/evidence/notes.md",
+          "sha256": "e6833fdbba08a2543efccc7ae5e487f046dd2ac46317340eb9a4e65fb8f64b04"
+        },
+        {
+          "path": "tasks/author/evidence/source.log",
+          "sha256": "4edc3ffbb027e1a97379fa60a32ab75384184dd8d0cea015aa246999c4ff57bb"
+        },
+        {
+          "path": "tasks/author/evidence/verify.py",
+          "sha256": "8256cf53d34536640f45979eb23d09c1e6f4f8e01ed4a92554a30ac02424c50b"
+        },
+        {
+          "path": "tasks/author/evidence/verify.log",
+          "sha256": "7af3122b128c8030aa2bca4adc43bebd9612ba4b12492437679403b9f0eb2625"
+        },
+        {
+          "path": "tasks/author/evidence/verify2.log",
+          "sha256": "9f2ec5b628140670f75517696ca78f03262983b7209e7729137791c2f020391c"
+        }
+      ]
+    },
+    {
+      "checkId": "replay",
+      "status": "pass",
+      "environment": "2026-12-14 UTC，Linux amd64，Python 3.12.14 (/workspace/work/py)，markdown-it-py 4.0.0，mdurl 0.1.2，Pillow 12.3.0，Go 1.27.4，Git 2.56.1，Node 24.22.3。仓根 /workspace/mini-agent-runtime，E 指 tasks/author/evidence 绝对路径。",
+      "command": "python3 \"$E/replay.py\"",
+      "reason": "从 content.md 原样提取 sh command，在临时隔离目录运行。预期 X01A 至 X07 所选测试通过，CLI 返回 A1 原文。9 项主测试实过，CLI 输出安全规范要求及原文，退出 0。未重做探针。",
+      "evidence": [
+        {
+          "path": "tasks/author/evidence/replay.py",
+          "sha256": "c3e24b40caf9c10477b04548d11b27f7ebe76e564292c760c1fa68a17fcffcc3"
+        },
+        {
+          "path": "tasks/author/evidence/replay.log",
+          "sha256": "de8c3bdc0a987745255f12c80c9574defc6a34a653c452bfe2dab25d111f8e68"
+        }
+      ]
+    }
+  ]
+}

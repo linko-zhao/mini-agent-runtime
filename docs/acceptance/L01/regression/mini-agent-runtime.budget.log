@@ -1,0 +1,8 @@
+test_g26_invalid_content_budget_in_page_review (__main__.BudgetGuard.test_g26_invalid_content_budget_in_page_review) ... ok
+test_invalid_page_budget_cannot_replay_completed (__main__.BudgetGuard.test_invalid_page_budget_cannot_replay_completed) ... ok
+test_recheck_at_both_limits_can_complete (__main__.BudgetGuard.test_recheck_at_both_limits_can_complete) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 43.771s
+
+OK

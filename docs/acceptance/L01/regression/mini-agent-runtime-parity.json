@@ -1,0 +1,52 @@
+{
+  "source": {
+    "scripts/course.py": "0dd78225c95f0b13d1cec17926ffed75001e488c2f946f8b0bf5e038e3419f21",
+    "scripts/course_engine.py": "26685e732b378f2189ead5cb0c043c11d0a7e6f17a2fdc09fdc215ce3d56bc6a",
+    "tests/course_fixture.py": "5b7e84634ec160f8163ac8d8be7f6fdf4f408d16f23c9d29c6d65df53728f003",
+    "tests/test_course_cli.py": "a1836db05dd11ee5884c2d070d850f204e9ea379fda20f4e078321f3b60e97ce",
+    "tests/test_course_followup.py": "f25aeac1aecf53365839254c2a147c5f5ad91ba099ff1e5be72ef306d316738d",
+    "tests/test_budget_guard.py": "ef48e19ce86511995d8cb49dd3048c274bfe9607238c8a8212615b4f8bd09e04",
+    "tests/test_course_recovery.py": "fde894a55cf654688b8cd51c4219f433b6fd4a3c64e43ee61218176eaaa4ed6c",
+    "tests/test_course_retry.py": "f120e36e8854d5c59d0b8623912377811fc09eed5b20554ed87b19031c85e22b",
+    "tests/test_production_contract.py": "180cf4a982da2032b6b51ed32cb19063b229e43ef78cb986c0882af0e300c235",
+    "docs/production/cases.json": "af8971083a3e6e8b53222f84764fe530bbd78f862855e5c4b06cef38ddc161f9"
+  },
+  "rows": {
+    ".jsonl": {
+      "sha256": "205343ff0dad647e0fba86eb8d4e8246017d0bb0d2ce9611ce7f335dd2476b2f",
+      "lines": 327,
+      "same": true
+    },
+    ".retry.jsonl": {
+      "sha256": "f69c198a518c18a74a75820c3b89ce3ebb267b0b592951537bd0b8c24b302810",
+      "lines": 206,
+      "same": true
+    },
+    ".recovery.jsonl": {
+      "sha256": "78c1987cb7119aeb89cba7f677a782cf9c2a74be1f5a71efabbe2da5b1256c0c",
+      "lines": 80,
+      "same": true
+    },
+    ".budget.jsonl": {
+      "sha256": "690ad5e6f5e3d5417fcaa342a9593cc50453c5be49c4acfd5208a367e13c3523",
+      "lines": 58,
+      "same": true
+    },
+    ".followup.jsonl": {
+      "sha256": "72579a17dfd8547416a2796be7fa6e968ee6d195f1ee330fb9a117023909463b",
+      "lines": 146,
+      "same": true
+    },
+    ".cases.txt": {
+      "sha256": "c87875c85e51eabe47c20f10a496b7ad544f6f5a0bbc835fb289dd47f4a69467",
+      "lines": 102,
+      "same": true
+    },
+    "-check.log": {
+      "sha256": "ca7ef62604180a5f8baa63390d97ee89524672b0fb029cfb4a42add02c7f8cb3",
+      "lines": 171,
+      "same": true
+    }
+  },
+  "scope": "本地生产控制器，隔离夹具。仅回归脚本和它们使用的公共输入，不包含真实浏览器验收。"
+}

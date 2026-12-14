@@ -1,0 +1,12 @@
+test_delivery_findings_cannot_be_retried_away (__main__.Recovery.test_delivery_findings_cannot_be_retried_away) ... ok
+test_earlier_seat_invalidated_once_after_repair (__main__.Recovery.test_earlier_seat_invalidated_once_after_repair) ... ok
+test_earliest_fault_precedes_stale_screenshot (__main__.Recovery.test_earliest_fault_precedes_stale_screenshot) ... ok
+test_lock_identity_and_documented_handoff (__main__.Recovery.test_lock_identity_and_documented_handoff) ... ok
+test_recover_preflight_only_after_restoring_original (__main__.Recovery.test_recover_preflight_only_after_restoring_original) ... ok
+test_sealed_negative_survives_wrong_peer_and_source_change (__main__.Recovery.test_sealed_negative_survives_wrong_peer_and_source_change) ... ok
+test_source_status_history_and_persistent_delivery (__main__.Recovery.test_source_status_history_and_persistent_delivery) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 25.973s
+
+OK

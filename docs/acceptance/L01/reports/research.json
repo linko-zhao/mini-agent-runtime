@@ -1,0 +1,82 @@
+{
+  "version": "1.0.0",
+  "runId": "mar-20261214",
+  "lessonId": "L01",
+  "taskId": "research",
+  "role": "research",
+  "agentId": "/root/mar_research",
+  "candidateId": null,
+  "pageId": null,
+  "round": 0,
+  "result": "pass",
+  "summary": "固定 R0 的实现、验收及八组对照支持 L01。34 个边界事件、结果和错误判定与 golden.json 一致。接纳时点按源码推导。作者需更新开工 SHA，区分 X05 协程取消与观测附件的同步取消。",
+  "artifacts": [
+    {
+      "path": "tasks/research/artifacts/evidence-map.md",
+      "sha256": "eb11bacdcd8c05e738b133022dacaf51c6b83bc71069144e72d84652fd252dc2"
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "research",
+      "status": "pass",
+      "command": "在仓库根依次执行 bash \"$E/rerun.sh\"、bash \"$E/probe.sh\"、python3 \"$E/check.py\"。E 为 tasks/research/evidence 的绝对路径。以 git show <SHA>:<path> | nl -ba 和 git diff 核读 Gate A、工程交接、原候选引用与固定实现、测试，逐项比对见 evidence-map.md。",
+      "environment": "Linux amd64，Go 1.27.4，GOTOOLCHAIN=local，GOWORK=off，GOPROXY=off，GCC 14.2.0，glibc 2.41，Python 3.12.14，strace 6.13，两个独立 git archive 副本。",
+      "evidence": [
+        {
+          "path": "tasks/research/evidence/check.py",
+          "sha256": "f56976211eb2dc48871df7552b0e85c2d48173e30b96e51966ff1e69162d2c9e"
+        },
+        {
+          "path": "tasks/research/evidence/compare.log",
+          "sha256": "b81b27f76c3999f219ed94af2e87b132d58c51efc758d944e2e77cc72b39bf63"
+        },
+        {
+          "path": "tasks/research/evidence/empty.stderr",
+          "sha256": "4e456d1a0f3569865423ae5289c22c0b2e00e20a25f6beb1aacebb50f7c2c065"
+        },
+        {
+          "path": "tasks/research/evidence/historical.log",
+          "sha256": "911feb5229daf8723f40f8b9e362cca676d143ca19685904ff23c46d81d187f7"
+        },
+        {
+          "path": "tasks/research/evidence/inputs.log",
+          "sha256": "c2a160eb4c5756ef645f3048e3877b34ce9bfd4af9aaa4a5a67f57a661586cf9"
+        },
+        {
+          "path": "tasks/research/evidence/l01_observe_test.go",
+          "sha256": "e18c9cc31ddd32ef0cbdabd662d5dc15131202a8a1ef6f19887cfb6871e15256"
+        },
+        {
+          "path": "tasks/research/evidence/matrix.log",
+          "sha256": "763d684479d2b87b2aa38d6e75a71ca1b2759c9a34e2133f94cc0cb3de6cbbd9"
+        },
+        {
+          "path": "tasks/research/evidence/numbered.log",
+          "sha256": "68b1938a5aaa83978b9373e68c690b86d5bbdd8bdb2c56369d87a6fbeeddf62d"
+        },
+        {
+          "path": "tasks/research/evidence/observations.log",
+          "sha256": "2bba2bb2a5983691dedeff0573ea72f6bdb241dbec2e3b790c93f24f6f93317b"
+        },
+        {
+          "path": "tasks/research/evidence/probe.diff",
+          "sha256": "9feb7f529d40f3f3f4ffea81f045161671b3c3e91e8c4dd587fdb531676ee90e"
+        },
+        {
+          "path": "tasks/research/evidence/probe.log",
+          "sha256": "5445bf1035fe69fdb47d521bfb8e6d7b804831c32891159467453d8b198ce2fb"
+        },
+        {
+          "path": "tasks/research/evidence/probe.sh",
+          "sha256": "1cad557d46e60849ee5605d66674e23ad590a10fa4eba7827303b858297d8fd9"
+        },
+        {
+          "path": "tasks/research/evidence/rerun.sh",
+          "sha256": "60af52373fca1c6fee16068974f99bea28695513b6a169d4c70572c4b5d569dc"
+        }
+      ],
+      "reason": "固定 78be98ad43752c007767bf1e66d4d8bd3e09ab59，工程交接预期且实际 ready。Driver.Run 83–140、integration/runtime_test.go 18–442 等逐条定位见证据表。完整集成、普通、race、vet、构建、CLI、独立探针及比对均按预期退出 0，空查询预期且实见退出 1、stdout 为空。正常离线网络跟踪 0 字节。X01A/B、X02、X03、X05 八组请求、响应、读取、终态和错误与观测附件相符。未将源码推演、网络可达性或远端 CI 列作本轮实测。"
+    }
+  ]
+}

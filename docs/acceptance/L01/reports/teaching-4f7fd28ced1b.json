@@ -1,0 +1,123 @@
+{
+  "agentId": "/root/mar_teaching2",
+  "candidateId": "7c3f49c6458572b47ba173604f403ee63bfa8e39f48d111097b932db4742a7f9",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "teaching",
+  "round": 1,
+  "runId": "mar-20261214",
+  "taskId": "teaching-4f7fd28ced1b",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "knowledge",
+      "status": "pass",
+      "command": "按 records.md 复算 snapshot.json、packet.inputs 与输入摘要。顺读 content.md 1–31，对照 Plan §§2、4.1、5–6、8、knowledge-map.json 及 Gate A。",
+      "environment": "Linux x86_64，Bash，Python 3.12.14。S5 独立阅读 UTF-8 冻结文件，首读遮答案，无浏览器或 Go 执行。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/identity.txt",
+          "sha256": "30c1c19ab7fc0ba8e9e00bc42cdbb92c2935ca2a3addebdb5edca34b7067bea3"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/first.md",
+          "sha256": "67d1ea8b0661165ae5412d96d363c975a6837d6c591c0fa212c86a0d7b662da3"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/teaching.md",
+          "sha256": "496e971514c779881b3418f5b290923f2436c67a29850515872cb0d429fbe4b7"
+        }
+      ],
+      "reason": "身份与 26 个文件逐一匹配，Python 退出 0。预期首课仅需 Go/JSON，实际 K0→K1→K3 入门以同一道文档题串起控制、消息、固定读取，目标均有可观察试答，未预设后续课能力。"
+    },
+    {
+      "checkId": "visible-flow",
+      "status": "pass",
+      "command": "先截读 content.md 1–210 复述，单读 211–227，读 history.svg 和 run.svg。用 diff.txt 逆推旧文，核 render.json 及固定 Go 片段。",
+      "environment": "Linux x86_64，Bash，Python 3.12.14。S5 独立阅读 UTF-8 冻结文件，首读遮答案，无浏览器或 Go 执行。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/first.md",
+          "sha256": "67d1ea8b0661165ae5412d96d363c975a6837d6c591c0fa212c86a0d7b662da3"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/teaching.md",
+          "sha256": "496e971514c779881b3418f5b290923f2436c67a29850515872cb0d429fbe4b7"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/bindings.txt",
+          "sha256": "ab5c6789a541ab598db03fa865e586b34ec0a4c21c0bb2193cfc1ce2e2cd5e69"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/identity.txt",
+          "sha256": "30c1c19ab7fc0ba8e9e00bc42cdbb92c2935ca2a3addebdb5edca34b7067bea3"
+        }
+      ],
+      "reason": "预期关掉实现后仍可重建控制和数据转移。37–152 与两图一致，43 行 seen 的疑问在 94、120 解开。I3 的 106 行解释紧接引文，先于两项来源，可辨返回与接纳。旧摘要与绑定原件核算退出 0。本席无 HTML，未代验静态构建。"
+    },
+    {
+      "checkId": "experiment",
+      "status": "pass",
+      "command": "遮住答案完成 154–198 的八组试答，再读 273–287 及回放 choices、feedback、steps。按 X01A/B、X02、X03、X05 查 golden.json 与 integration/runtime_test.go。",
+      "environment": "Linux x86_64，Bash，Python 3.12.14。S5 独立阅读 UTF-8 冻结文件，首读遮答案，无浏览器或 Go 执行。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/first.md",
+          "sha256": "67d1ea8b0661165ae5412d96d363c975a6837d6c591c0fa212c86a0d7b662da3"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/observations.txt",
+          "sha256": "b334ed4c6ffcf03515ed10714c87fbab1484768cc941038c83516b1510180a0d"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/teaching.md",
+          "sha256": "496e971514c779881b3418f5b290923f2436c67a29850515872cb0d429fbe4b7"
+        }
+      ],
+      "reason": "预期能定位第一次偏离。逐组核得 H、次数、错误、字段和反馈相符，计数核对退出 0。C2 与 D2 同为 2/1，分别因重复编号与工具额度止步。E 取消先于依赖错误，读替身 1/1 仍只有 U。试答无需交互。"
+    },
+    {
+      "checkId": "transfer",
+      "status": "pass",
+      "command": "独答 content.md 204–207，单改 C2 第二次编号，另做校车调度迁移题，再按 209、291–294 和 Plan §8 核阅。",
+      "environment": "Linux x86_64，Bash，Python 3.12.14。S5 独立阅读 UTF-8 冻结文件，首读遮答案，无浏览器或 Go 执行。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/first.md",
+          "sha256": "67d1ea8b0661165ae5412d96d363c975a6837d6c591c0fa212c86a0d7b662da3"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/teaching.md",
+          "sha256": "496e971514c779881b3418f5b290923f2436c67a29850515872cb0d429fbe4b7"
+        }
+      ],
+      "reason": "预期能由控制责任推出新约束。改为 c2 后可再次读取，校车停运必须由宿主核当日通告。库存题允许按是否强制查证选择程序路径，四题按职责、时点、排障及迁移可判分，无须背答案。"
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "I3",
+      "location": "content:docs/course-v2/l01-candidate/content.md:102-110",
+      "problem": "第 104 行引文隔开解释与第 106、108 行的两条源码绑定。生成的 HTML 第 826、841 行均被拒绝，首次预览未生成。",
+      "recommendation": "将第 110 行的双重身份说明移至第 104 行引文后、首条源码链接前，明确文档函数只返回文本。保留引用、原有链接与行号，重新冻结双审并重复构建，核对两处源码组的前置解释及全部静态门禁。",
+      "severity": "P1",
+      "disposition": "fixed",
+      "evidence": [
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/bindings.txt",
+          "sha256": "ab5c6789a541ab598db03fa865e586b34ec0a4c21c0bb2193cfc1ce2e2cd5e69"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/identity.txt",
+          "sha256": "30c1c19ab7fc0ba8e9e00bc42cdbb92c2935ca2a3addebdb5edca34b7067bea3"
+        },
+        {
+          "path": "tasks/teaching-4f7fd28ced1b/evidence/teaching.md",
+          "sha256": "496e971514c779881b3418f5b290923f2436c67a29850515872cb0d429fbe4b7"
+        }
+      ],
+      "reason": "新 106 行在引文后、108 与 110 行固定链接组前说明 document.Read 只把字符串交回 Driver，无审批或写入。逆向差异核对旧摘要一致，原引文与两链接未变，116 行自然接入尚未接纳的状态。教学内容根因已修，HTML 生成、重复构建与静态门禁仍由后续构建另验。"
+    }
+  ]
+}
