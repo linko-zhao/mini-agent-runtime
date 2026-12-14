@@ -102,3 +102,19 @@ COURSE_TEST_TRACE=1 python3 -B tests/test_budget_guard.py
 ```
 
 第一条检查规范自身。第二条把同一组用例交给本地控制器，SKIP 标明无法由本地接口完整观察的项。正式发布、调度平台与外部裁决均不在本地执行范围。后四条测试用新进程驱动 CLI，独立于真实课件的 Agent 结论。
+
+## 封存审查的复核与补证
+
+- S5、S7 和 S8 按各自任务包的每个 `findingId` 复核，提交本席证据。既有 P2 残留仍存在时写 `residual`，须有原整改的试修、影响、风险、原因和建议。两席结论不一致或另报同一问题仍开放时，按开放问题重新分流。漏核、缺试修依据或硬检查不通过均不得放行。
+- 双审已收齐且因必检项 `unverified` 或 `not_run` 阻断时，先核实环境问题及修复凭证。仅在双席均无发现、无待复核问题、其余检查全通过，且每个未通过的报告均有必检缺口时，才可对未完成验证的席位执行下列命令。主控必须核实缺口原因，CLI 只能验证记录中的状态和证据。
+
+```sh
+python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN" \
+  --task "$TASK" --retry "$RESOLUTION"
+```
+
+`TASK` 填原席位任务 ID，`RESOLUTION` 写已排除的故障及依据。按新任务包另派全新独立身份，重新执行完整检查并封存。另一席结论保留，旧报告、回执和证据继续校验，候选、页面及预算不变。若两席都需补证，先完成一席再处理另一席。不得用此入口替换实际失败、交付独审或已有发现。主线、规则、授权或冻结输入变化仍按原契约重新核证。
+
+运行 `python3 -B tests/test_course_followup.py` 验证。测试在临时 Git 仓库用真实 CLI 进程和模拟席位、浏览器证据运行。
+
+运行 `COURSE_TEST_TRACE=1 python3 -B tests/test_course_followup.py` 验证残留复核、阻断条件、补证回执和旧证据保全。
