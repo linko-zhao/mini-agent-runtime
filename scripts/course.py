@@ -400,6 +400,8 @@ class Session:
                 and not r['publicationStatus'] and all(d['outcome'] != 'publish' for d in r['decisions']),
                 'unresolved external write or unsupported run, read-only reconciliation required')
         require(load(self.root / 'history' / (fingerprint(r) + '.json')) == r, 'checkpoint was edited')
+        for cause, budget in r['budgets'].items():
+            require(budget['used'] <= budget['limit'], cause + ' budget used exceeds limit')
         s = parse(verify(self.root, r['checkpoint']['evidence'][0]))
         require(s['repo'] == str(REPO), 'different repository')
         if not self.query:
