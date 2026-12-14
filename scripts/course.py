@@ -284,6 +284,9 @@ class Session:
             self.browser_env = browser_environment()
         return self.browser_env
 
+    def fix_issues(self, cause):
+        return [i for i in self.state['issues'] if i['status'] == 'open' and i['root'] == cause]
+
     def packet(self, task, writable):
         r, s = self.run, self.state
         tid, role = task['taskId'], task['role']
@@ -312,10 +315,13 @@ class Session:
                 persist(page, verify(self.root, self.obj('page')['html']))
                 page.chmod(0o400)
                 inputs.append(ref(self.root, page))
+        if role in FIX:
+            selected = self.fix_issues(role.split('-')[0])
+        else:
+            selected = [f for f in s['issues'] if f['status'] in ('open', 'residual')
+                        and (role == 'delivery' or role in PAGE or f['root'] == 'content')]
         issues = [dict(findingId=f['id'], **{k: f[k] for k in ('severity', 'location', 'problem', 'recommendation')})
-                  for f in s['issues'] if f['status'] != 'fixed' and f['severity'] != 'P3'
-                  and (role == 'delivery' or role in PAGE or
-                       f['root'] == ('page' if role == 'page-fix' else 'content'))]
+                  for f in selected]
         packet = dict(at=now(), header=header, stage=task['stage'], target=r['authorization']['target'],
                       prompt=prompt, requiredChecks=s['matrix'][role], inputs=inputs, issues=issues,
                       writeRoots=writable, trial=s['trial'], fork_turns='none', rules=[
@@ -345,7 +351,7 @@ class Session:
             packet.update(candidate=self.obj('candidate'), page=self.obj('page') if task['pageId'] else None,
                           mainCommit=r['mainCommit'])
             if role in FIX:
-                packet['evidence'] = {f['id']: f['evidence'] for f in s['issues']}
+                packet['evidence'] = {f['id']: f['evidence'] for f in selected}
             if role == 'delivery':
                 packet['audit'] = 'Read run.json and all referenced records, independently verify current delivery.'
         path = base / 'packet.json'
@@ -684,23 +690,7 @@ class Session:
             require(all(f['root'] in ('page', 'content') for f in pending),
                     'root cause unresolved, independent read-only investigation required')
             cause = 'content' if any(f['root'] == 'content' for f in pending) else 'page'
-            issues = [f for f in pending if f['root'] == cause]
-            budget = r['budgets'][cause]
-            if budget['used'] >= budget['limit']:
-                # A writable fix can also record an attempt. Only the sealed dispatch
-                # distinguishes a final isolated trial, and only for issues it handled.
-                repeated = [i['id'] for i in issues if i['severity'] == 'P2' and any(
-                    parse(verify(self.root, s['packets'][tid]))['trial'] for tid in i.get('fixes', []))]
-                if repeated:
-                    details = [f"{d['role']} {f['findingId']}={f['disposition']} ({f['reason']})"
-                               for d in reports for f in d['findings'] if f['findingId'] in repeated]
-                    details.extend(f"{d['role']} {c['checkId']}={c['status']} ({c['reason']})"
-                                   for d in reports for c in d['checks']
-                                   if c['checkId'] in s['matrix'][d['role']] and c['status'] != 'pass')
-                    raise ValueError(f"{cause} budget exhausted ({budget['used']}/{budget['limit']}), "
-                                     f"unresolved after isolated trial: {', '.join(repeated)}. "
-                                     + '; '.join(details))
-            self.remediate(cause, issues)
+            self.remediate(cause)
             return
         require(all(d['result'] == 'pass' for d in reports), 'failed or incomplete review: new evidence required')
         if delivery:
@@ -737,16 +727,32 @@ class Session:
         self.verify_evidence(proof)
         s.setdefault('containments', []).append(self.archive(proof))
         cause = 'content' if any(i['root'] == 'content' for i in pending) else 'page'
-        self.remediate(cause, [i for i in pending if i['root'] == cause])
+        self.remediate(cause)
         del s['paused']
 
-    def remediate(self, cause, issues):
+    def remediate(self, cause):
         r, s = self.run, self.state
         content = cause == 'content'
         stage = 'S5' if content else 'S7'
         budget = r['budgets'][cause]
         trial = budget['used'] >= budget['limit']
-        require(not trial or all(i['severity'] == 'P2' for i in issues), cause + ' budget exhausted')
+        if trial:
+            issues = self.fix_issues(cause)
+            require(all(i['severity'] == 'P2' for i in issues), cause + ' budget exhausted')
+            # A writable fix can also record an attempt. Only the sealed dispatch
+            # distinguishes a final isolated trial, and only for issues it handled.
+            repeated = [i['id'] for i in issues if any(
+                parse(verify(self.root, s['packets'][tid]))['trial'] for tid in i.get('fixes', []))]
+            if repeated:
+                reports = [report(self.root, r, t, s['matrix'][t['role']]) for t in self.current()]
+                details = [f"{d['role']} {f['findingId']}={f['disposition']} ({f['reason']})"
+                           for d in reports for f in d['findings'] if f['findingId'] in repeated]
+                details.extend(f"{d['role']} {c['checkId']}={c['status']} ({c['reason']})"
+                               for d in reports for c in d['checks']
+                               if c['checkId'] in s['matrix'][d['role']] and c['status'] != 'pass')
+                raise ValueError(f"{cause} budget exhausted ({budget['used']}/{budget['limit']}), "
+                                 f"unresolved after isolated trial: {', '.join(repeated)}. "
+                                 + '; '.join(details))
         names = [i['path'] for i in self.obj('candidate')['files']]
         if not content:
             eligible = getattr(domain, 'page_fix_inputs', domain.build_inputs)(REPO, r['lessonId'])
@@ -775,9 +781,8 @@ class Session:
         changed = git('ls-files', '-o', '-z', '--exclude-standard').decode().split('\0')
         files.update(set(changed) - {''})
         require(files <= set(packet['writeRoots']), 'out-of-scope fix: ' + str(files - set(packet['writeRoots'])))
-        for issue in s['issues']:
-            if issue['status'] != 'open' or issue['root'] != cause:
-                continue
+        issues = self.fix_issues(cause)
+        for issue in issues:
             found = [row for row in rows if row['findingId'] == issue['id']]
             require(len(found) == 1 and has_text(found[0], FIX_FIELDS),
                     'missing fix details: ' + issue['id'])
@@ -792,8 +797,8 @@ class Session:
                 require(issue.get('attempt'), 'missing trial evidence')
             issue.setdefault('fixes', []).append(task['taskId'])
         if not files and not s['trial']:
-            require(all(i.get('attempt') and i['severity'] == 'P2' for i in s['issues']
-                        if i['status'] == 'open' and i['root'] == cause), 'mandatory fix needs committed changes')
+            require(all(i.get('attempt') and i['severity'] == 'P2' for i in issues),
+                    'mandatory fix needs committed changes')
             s['trial'] = True
         if s['trial']:
             s['trial'] = False
@@ -832,7 +837,7 @@ class Session:
                          origins=[[task['taskId'], 'build']], findingId='build',
                          **{k: diagnosis[k] for k in ('location', 'problem', 'recommendation', 'reason')})
             s['issues'].append(issue)
-            self.remediate(cause, [issue])
+            self.remediate(cause)
             del s['attempt']
             return
         if task['role'] == 'delivery':
