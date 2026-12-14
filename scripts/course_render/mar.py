@@ -114,23 +114,25 @@ def render_workbench(adapter, attachment, link_html):
     esc = html.escape
     data = esc(json.dumps({"answer": prediction["answer"], "feedback": feedback, "steps": steps},
                           ensure_ascii=True, separators=(",", ":")))
-    options = "".join(f'<label><input type="radio" name="prediction" value="{i}" required> {esc(choice)}</label> '
+    options = "".join(f'<label class="lds-choice"><input type="radio" name="prediction" value="{i}" required>'
+                      f'<span>{esc(choice)}</span></label>'
                       for i, choice in enumerate(choices))
     snapshots = "".join(f'<li><strong>{esc(step["status"])}</strong> — {esc(step["explanation"])}'
-                        f'<pre class="lds-code lds-local-scroll" data-code-kind="run-data" tabindex="0" role="region" aria-label="模拟状态"><code>{esc(step["snapshot"])}</code></pre></li>'
+                        f'<pre class="lds-code" data-code-kind="run-data" role="region" aria-label="模拟状态"><code>{esc(step["snapshot"])}</code></pre></li>'
                         for step in steps)
     return (f'<section class="lds-workbench lds-workbench-panel" aria-label="模拟回放：{esc(scenario["scenarioId"])}" data-mar-scenario="{data}">'
             f'<p><strong>模拟回放：{esc(scenario["scenarioId"])}</strong></p><p>模拟，不代表实测。{esc(scenario["evidence"])}</p>'
             f'<p>{link_html}</p><div class="lds-workbench-section"><p><strong>输入</strong></p>'
-            f'<pre class="lds-code lds-local-scroll" data-code-kind="run-data" tabindex="0" role="region" aria-label="模拟输入"><code>{esc(scenario["input"])}</code></pre></div>'
+            f'<pre class="lds-code" data-code-kind="run-data" role="region" aria-label="模拟输入"><code>{esc(scenario["input"])}</code></pre></div>'
             f'<form class="lds-workbench-section lds-workbench-prediction" data-workbench-predictions hidden>'
             f'<fieldset><legend>{esc(prediction["question"])}</legend>{options}</fieldset>'
-            f'<button type="submit">检查预测</button><p data-mar-prediction-feedback role="status"></p></form>'
+            f'<button class="lds-button" type="submit">检查预测</button><p data-mar-prediction-feedback role="status"></p></form>'
             f'<div data-mar-interactive hidden><div class="lds-workbench-controls">'
             f'<button type="button" data-workbench-previous>上一步</button><button type="button" data-workbench-next>下一步</button>'
             f'<button type="button" data-workbench-play>播放</button><button type="button" data-workbench-reset>复位</button></div>'
+            f'<div role="status" aria-atomic="true">'
             f'<div class="lds-workbench-status"><span data-workbench-status></span><span data-workbench-step></span></div>'
             f'<p class="lds-workbench-explanation" data-workbench-explanation></p>'
-            f'<pre class="lds-code lds-local-scroll" data-code-kind="run-data" tabindex="0" role="region" aria-label="当前模拟状态"><code data-mar-snapshot></code></pre>'
-            f'<p class="lds-workbench-feedback" data-workbench-feedback role="status"></p></div>'
+            f'<p class="lds-workbench-feedback" data-workbench-feedback></p></div>'
+            f'<pre class="lds-code" data-code-kind="run-data" role="region" aria-label="当前模拟状态" hidden><code data-mar-snapshot></code></pre></div>'
             f'<details class="lds-disclosure" data-mar-static><summary>查看全部模拟步骤（无脚本时可用）</summary><ol>{snapshots}</ol></details></section>')

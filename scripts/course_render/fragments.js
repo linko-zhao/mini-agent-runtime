@@ -11,15 +11,12 @@ function fragmentId(hash) {
   function reveal(hash) {
     const target = document.getElementById(fragmentId(hash));
     let group = target?.closest('details');
-    let changed = false;
+    if (!group) return;
     while (group) {
-      if (!group.open) {
-        group.open = true;
-        changed = true;
-      }
+      group.open = true;
       group = group.parentElement.closest('details');
     }
-    return changed ? target : null;
+    return target;
   }
 
   document.addEventListener('click', event => {
@@ -27,7 +24,19 @@ function fragmentId(hash) {
     const href = event.target.closest('a[href^="#"]')?.getAttribute('href');
     if (href) reveal(href);
   });
-  const restoreFragment = () => reveal(location.hash)?.scrollIntoView({ block: 'start' });
+  function restoreFragment() {
+    const target = reveal(location.hash);
+    if (!target) return;
+    // History may restore an offset saved with a different set of disclosures open.
+    const active = document.activeElement;
+    requestAnimationFrame(() => {
+      if (fragmentId(location.hash) !== target.id || document.activeElement !== active) return;
+      const rect = target.getBoundingClientRect();
+      if (!rect.height) return;
+      if (rect.top < 0 || rect.bottom > innerHeight) target.scrollIntoView({ block: 'start' });
+      target.focus({ preventScroll: true });
+    });
+  }
   window.addEventListener('hashchange', restoreFragment);
   window.addEventListener('load', restoreFragment, { once: true });
 })();

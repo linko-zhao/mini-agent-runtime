@@ -104,6 +104,13 @@ def page(lesson, archive):
 .lds-page-content img {{ max-inline-size: 100%; height: auto; }}
 .lds-figure-scroll > img {{ max-inline-size: none; }}
 .lds-workbench [hidden] {{ display: none !important; }}
+[data-workbench-predictions] fieldset {{
+  display: grid;
+  min-inline-size: 0;
+  margin-block-end: var(--space-3);
+  overflow-wrap: anywhere;
+}}
+[data-mar-scenario] [data-code-kind="run-data"] {{ white-space: pre-wrap; overflow-wrap: anywhere; }}
 </style>
 </head>
 <body>
