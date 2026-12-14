@@ -1,0 +1,113 @@
+{
+  "contract": "1.0",
+  "bindings": [
+    {
+      "kind": "handout",
+      "target": "#随身讲义"
+    },
+    {
+      "kind": "answers",
+      "target": "#参考答案"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/cmd/runtime/main.go#L22-L38"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L22-L62"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/model.go#L25-L58"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L85-L103"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L63-L94"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L48-L83"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L14-L35"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L104-L119"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/document/document.go#L9-L24"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L118-L141"
+    },
+    {
+      "kind": "wide-figure",
+      "target": "history.svg"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L9-L42"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L91-L102"
+    },
+    {
+      "kind": "wide-figure",
+      "target": "run.svg"
+    },
+    {
+      "kind": "source",
+      "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/errors.go#L9-L28"
+    },
+    {
+      "kind": "workbench",
+      "adapter": "mar.scenario",
+      "target": "actual.json"
+    },
+    {
+      "kind": "workbench",
+      "adapter": "mar.scenario",
+      "target": "changed.json"
+    },
+    {
+      "kind": "workbench",
+      "adapter": "mar.scenario",
+      "target": "direct.json"
+    },
+    {
+      "kind": "workbench",
+      "adapter": "mar.scenario",
+      "target": "other.json"
+    },
+    {
+      "kind": "workbench",
+      "adapter": "mar.scenario",
+      "target": "duplicate.json"
+    },
+    {
+      "kind": "workbench",
+      "adapter": "mar.scenario",
+      "target": "model-limit.json"
+    },
+    {
+      "kind": "workbench",
+      "adapter": "mar.scenario",
+      "target": "tool-limit.json"
+    },
+    {
+      "kind": "workbench",
+      "adapter": "mar.scenario",
+      "target": "cancel.json"
+    }
+  ]
+}

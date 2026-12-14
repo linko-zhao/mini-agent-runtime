@@ -1,0 +1,881 @@
+{
+  "sourceSha": "78be98ad43752c007767bf1e66d4d8bd3e09ab59",
+  "environment": {
+    "os": "linux",
+    "arch": "amd64",
+    "go": "go1.27.4"
+  },
+  "method": "将固定提交 git archive 解包到临时隔离目录；仅在副本的 integration 添加临时 Go 观测测试，复用 runtime_test.go 的 question、proposal、final 和 modelFunc。对 Generate 和 Read 用包装器记录实参及返回值，再记录 Run 的 Result、错误字符串及 errors.Is 判定；GOTOOLCHAIN=go1.27.4 go test -count=1 -v ./integration -run ^TestL01Observe$。actual/changed 使用 Scripted，changed 在 document.Read 成功后替换返回文本；direct、other、duplicate、model-limit、tool-limit、cancel 分别注入设计稿指定模型，cancel 在读取内部取消并返回 discarded 和错误。",
+  "boundary": "这些是一次同步 Go 测试中边界包装器与 Run 返回值的实际观测，不是 Driver 内部逐行事件、生产日志或模型推理；取消测试在读函数内同步取消，等价覆盖设计所需的取消点但并非原 X05 的并发触发方式。快照中的接纳时刻根据固定源码推导；仅覆盖八个指定输入。",
+  "observations": {
+    "actual": {
+      "events": [
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "c1",
+                "name": "read_document",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        },
+        {
+          "direction": "Driver -> Read",
+          "value": "security-policy"
+        },
+        {
+          "direction": "Read -> Driver",
+          "value": {
+            "content": "发布前必须由人工审核；工具建议不是执行授权。",
+            "error": ""
+          }
+        },
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              },
+              {
+                "role": "assistant",
+                "call": {
+                  "id": "c1",
+                  "name": "read_document",
+                  "arguments": {
+                    "document_id": "security-policy"
+                  }
+                }
+              },
+              {
+                "role": "tool",
+                "content": "发布前必须由人工审核；工具建议不是执行授权。",
+                "tool_call_id": "c1"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "final",
+            "message": {
+              "role": "assistant",
+              "content": "安全规范要求：发布前必须由人工审核；工具建议不是执行授权。"
+            }
+          }
+        }
+      ],
+      "result": {
+        "Final": "安全规范要求：发布前必须由人工审核；工具建议不是执行授权。",
+        "History": [
+          {
+            "role": "user",
+            "content": "Agent 安全规范要求什么？"
+          },
+          {
+            "role": "assistant",
+            "call": {
+              "id": "c1",
+              "name": "read_document",
+              "arguments": {
+                "document_id": "security-policy"
+              }
+            }
+          },
+          {
+            "role": "tool",
+            "content": "发布前必须由人工审核；工具建议不是执行授权。",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "assistant",
+            "content": "安全规范要求：发布前必须由人工审核；工具建议不是执行授权。"
+          }
+        ],
+        "ModelAttempts": 2,
+        "ToolAttempts": 1
+      },
+      "error": "",
+      "is_protocol": false,
+      "is_budget": false,
+      "is_cancelled": false,
+      "is_context_canceled": false
+    },
+    "cancel": {
+      "events": [
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "c1",
+                "name": "read_document",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        },
+        {
+          "direction": "Driver -> Read",
+          "value": "security-policy"
+        },
+        {
+          "direction": "Read -> Driver",
+          "value": {
+            "content": "discarded",
+            "error": "also discarded"
+          }
+        }
+      ],
+      "result": {
+        "Final": "",
+        "History": [
+          {
+            "role": "user",
+            "content": "Agent 安全规范要求什么？"
+          }
+        ],
+        "ModelAttempts": 1,
+        "ToolAttempts": 1
+      },
+      "error": "cancelled: context canceled",
+      "is_protocol": false,
+      "is_budget": false,
+      "is_cancelled": true,
+      "is_context_canceled": true
+    },
+    "changed": {
+      "events": [
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "c1",
+                "name": "read_document",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        },
+        {
+          "direction": "Driver -> Read",
+          "value": "security-policy"
+        },
+        {
+          "direction": "Read -> Driver",
+          "value": {
+            "content": "仅允许从受控环境发布。",
+            "error": ""
+          }
+        },
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              },
+              {
+                "role": "assistant",
+                "call": {
+                  "id": "c1",
+                  "name": "read_document",
+                  "arguments": {
+                    "document_id": "security-policy"
+                  }
+                }
+              },
+              {
+                "role": "tool",
+                "content": "仅允许从受控环境发布。",
+                "tool_call_id": "c1"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "final",
+            "message": {
+              "role": "assistant",
+              "content": "安全规范要求：仅允许从受控环境发布。"
+            }
+          }
+        }
+      ],
+      "result": {
+        "Final": "安全规范要求：仅允许从受控环境发布。",
+        "History": [
+          {
+            "role": "user",
+            "content": "Agent 安全规范要求什么？"
+          },
+          {
+            "role": "assistant",
+            "call": {
+              "id": "c1",
+              "name": "read_document",
+              "arguments": {
+                "document_id": "security-policy"
+              }
+            }
+          },
+          {
+            "role": "tool",
+            "content": "仅允许从受控环境发布。",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "assistant",
+            "content": "安全规范要求：仅允许从受控环境发布。"
+          }
+        ],
+        "ModelAttempts": 2,
+        "ToolAttempts": 1
+      },
+      "error": "",
+      "is_protocol": false,
+      "is_budget": false,
+      "is_cancelled": false,
+      "is_context_canceled": false
+    },
+    "direct": {
+      "events": [
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "final",
+            "message": {
+              "role": "assistant",
+              "content": "direct answer"
+            }
+          }
+        }
+      ],
+      "result": {
+        "Final": "direct answer",
+        "History": [
+          {
+            "role": "user",
+            "content": "Agent 安全规范要求什么？"
+          },
+          {
+            "role": "assistant",
+            "content": "direct answer"
+          }
+        ],
+        "ModelAttempts": 1,
+        "ToolAttempts": 0
+      },
+      "error": "",
+      "is_protocol": false,
+      "is_budget": false,
+      "is_cancelled": false,
+      "is_context_canceled": false
+    },
+    "duplicate": {
+      "events": [
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "c1",
+                "name": "read_document",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        },
+        {
+          "direction": "Driver -> Read",
+          "value": "security-policy"
+        },
+        {
+          "direction": "Read -> Driver",
+          "value": {
+            "content": "发布前必须由人工审核；工具建议不是执行授权。",
+            "error": ""
+          }
+        },
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              },
+              {
+                "role": "assistant",
+                "call": {
+                  "id": "c1",
+                  "name": "read_document",
+                  "arguments": {
+                    "document_id": "security-policy"
+                  }
+                }
+              },
+              {
+                "role": "tool",
+                "content": "发布前必须由人工审核；工具建议不是执行授权。",
+                "tool_call_id": "c1"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "c1",
+                "name": "read_document",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "Final": "",
+        "History": [
+          {
+            "role": "user",
+            "content": "Agent 安全规范要求什么？"
+          },
+          {
+            "role": "assistant",
+            "call": {
+              "id": "c1",
+              "name": "read_document",
+              "arguments": {
+                "document_id": "security-policy"
+              }
+            }
+          },
+          {
+            "role": "tool",
+            "content": "发布前必须由人工审核；工具建议不是执行授权。",
+            "tool_call_id": "c1"
+          }
+        ],
+        "ModelAttempts": 2,
+        "ToolAttempts": 1
+      },
+      "error": "protocol: duplicate call ID \"c1\"",
+      "is_protocol": true,
+      "is_budget": false,
+      "is_cancelled": false,
+      "is_context_canceled": false
+    },
+    "model-limit": {
+      "events": [
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "x",
+                "name": "read_document",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "Final": "",
+        "History": [
+          {
+            "role": "user",
+            "content": "Agent 安全规范要求什么？"
+          }
+        ],
+        "ModelAttempts": 1,
+        "ToolAttempts": 0
+      },
+      "error": "budget: tool call requires tool budget and a remaining model call",
+      "is_protocol": false,
+      "is_budget": true,
+      "is_cancelled": false,
+      "is_context_canceled": false
+    },
+    "other": {
+      "events": [
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "c1",
+                "name": "other",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "Final": "",
+        "History": [
+          {
+            "role": "user",
+            "content": "Agent 安全规范要求什么？"
+          }
+        ],
+        "ModelAttempts": 1,
+        "ToolAttempts": 0
+      },
+      "error": "protocol: invalid tool proposal",
+      "is_protocol": true,
+      "is_budget": false,
+      "is_cancelled": false,
+      "is_context_canceled": false
+    },
+    "tool-limit": {
+      "events": [
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "x",
+                "name": "read_document",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        },
+        {
+          "direction": "Driver -> Read",
+          "value": "security-policy"
+        },
+        {
+          "direction": "Read -> Driver",
+          "value": {
+            "content": "发布前必须由人工审核；工具建议不是执行授权。",
+            "error": ""
+          }
+        },
+        {
+          "direction": "Driver -> Model",
+          "value": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Agent 安全规范要求什么？"
+              },
+              {
+                "role": "assistant",
+                "call": {
+                  "id": "x",
+                  "name": "read_document",
+                  "arguments": {
+                    "document_id": "security-policy"
+                  }
+                }
+              },
+              {
+                "role": "tool",
+                "content": "发布前必须由人工审核；工具建议不是执行授权。",
+                "tool_call_id": "x"
+              }
+            ],
+            "tools": [
+              {
+                "name": "read_document",
+                "description": "Read the security policy document.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "const": "security-policy"
+                    }
+                  },
+                  "required": [
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "direction": "Model -> Driver",
+          "value": {
+            "finish": "tool_call",
+            "message": {
+              "role": "assistant",
+              "call": {
+                "id": "xxx",
+                "name": "read_document",
+                "arguments": {
+                  "document_id": "security-policy"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "Final": "",
+        "History": [
+          {
+            "role": "user",
+            "content": "Agent 安全规范要求什么？"
+          },
+          {
+            "role": "assistant",
+            "call": {
+              "id": "x",
+              "name": "read_document",
+              "arguments": {
+                "document_id": "security-policy"
+              }
+            }
+          },
+          {
+            "role": "tool",
+            "content": "发布前必须由人工审核；工具建议不是执行授权。",
+            "tool_call_id": "x"
+          }
+        ],
+        "ModelAttempts": 2,
+        "ToolAttempts": 1
+      },
+      "error": "budget: tool call requires tool budget and a remaining model call",
+      "is_protocol": false,
+      "is_budget": true,
+      "is_cancelled": false,
+      "is_context_canceled": false
+    }
+  }
+}

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1050" viewBox="0 0 1200 1050" role="img" aria-labelledby="title desc">
+  <title id="title">一次 Run：调用、返回与历史接纳</title>
+  <desc id="desc">基于 R0-X01A 正常路径的静态推演。宿主调用 Driver，Driver 两次调用模型并一次调用读取函数。工具返回时历史仍只有 U；检查通过后接纳 P 和 T，最终接纳 F 并向宿主返回结果。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#525252"/></marker>
+  </defs>
+  <rect width="1200" height="1050" fill="#ffffff"/>
+  <text x="38" y="48" fill="#383838" font-family="system-ui, sans-serif" font-size="26" font-weight="700">一次 Run：调用、返回与历史接纳</text>
+  <text x="38" y="78" fill="#525252" font-family="system-ui, sans-serif" font-size="17">R0-X01A 正常路径 · 静态推演，非运行日志</text>
+  <g font-family="system-ui, sans-serif" font-size="17" fill="#383838" text-anchor="middle" font-weight="700">
+    <rect x="55" y="104" width="200" height="54" rx="8" fill="#f4f4f4" stroke="#d4d4d4"/><text x="155" y="137">宿主 CLI</text>
+    <rect x="337" y="104" width="206" height="54" rx="8" fill="#edf1f4" stroke="#536979"/><text x="440" y="137">Driver.Run</text>
+    <rect x="630" y="104" width="220" height="54" rx="8" fill="#f4f4f4" stroke="#d4d4d4"/><text x="740" y="137">Scripted.Generate</text>
+    <rect x="930" y="104" width="220" height="54" rx="8" fill="#f4f4f4" stroke="#d4d4d4"/><text x="1040" y="137">document.Read</text>
+  </g>
+  <g stroke="#d4d4d4" stroke-width="1.5" stroke-dasharray="5 6"><line x1="155" y1="158" x2="155" y2="900"/><line x1="440" y1="158" x2="440" y2="900"/><line x1="740" y1="158" x2="740" y2="900"/><line x1="1040" y1="158" x2="1040" y2="900"/></g>
+  <g fill="#383838" font-family="system-ui, sans-serif" font-size="16">
+    <text x="174" y="191">注入依赖后 Run(ctx, 问题)</text>
+    <text x="460" y="252">① Generate：[U] + 工具定义</text>
+    <text x="470" y="324">tool_call：P(c1)，尚无正文</text>
+    <text x="460" y="457">② read(ctx, security-policy)</text>
+    <text x="470" y="529">文档正文返回；H 仍为 [U]</text>
+    <text x="460" y="659">③ Generate：[U,P,T] + 工具定义</text>
+    <text x="505" y="731">final：F</text>
+    <text x="173" y="854">Result：H=[U,P,T,F]，err=nil</text>
+  </g>
+  <g stroke="#525252" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <line x1="155" y1="205" x2="435" y2="205"/><line x1="440" y1="267" x2="735" y2="267"/>
+    <line x1="740" y1="339" x2="445" y2="339" stroke-dasharray="7 6"/>
+    <line x1="440" y1="472" x2="1035" y2="472"/><line x1="1040" y1="544" x2="445" y2="544" stroke-dasharray="7 6"/>
+    <line x1="440" y1="674" x2="735" y2="674"/><line x1="740" y1="746" x2="445" y2="746" stroke-dasharray="7 6"/>
+    <line x1="440" y1="869" x2="160" y2="869" stroke-dasharray="7 6"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="15" fill="#383838">
+    <path d="M405 242 H440 M405 389 H440 M405 596 H440 M405 796 H440" fill="none" stroke="#536979" stroke-width="1.5"/>
+    <rect x="195" y="218" width="210" height="48" rx="7" fill="#edf1f4" stroke="#536979"/><text x="210" y="248">初始化 H=[U]；M/T=0/0</text>
+    <rect x="195" y="358" width="210" height="62" rx="7" fill="#edf1f4" stroke="#536979"/><text x="210" y="384">检查响应、ID、参数、</text><text x="210" y="407">预算和取消，通过才派发</text>
+    <rect x="195" y="563" width="210" height="66" rx="7" fill="#edf1f4" stroke="#536979"/><text x="210" y="588">结果和下轮请求检查通过</text><text x="210" y="612">接纳：H 变为 [U,P,T]</text>
+    <rect x="195" y="768" width="210" height="56" rx="7" fill="#edf1f4" stroke="#536979"/><text x="210" y="791">校验并接纳 F</text><text x="210" y="813">Result.Final 取 F 的文本</text>
+    <text x="1050" y="266" fill="#536979">M/T=1/0</text><text x="1050" y="471" fill="#536979">1/1</text><text x="1050" y="673" fill="#536979">2/1</text>
+  </g>
+  <line x1="38" y1="919" x2="1162" y2="919" stroke="#e5e5e5"/>
+  <g font-family="system-ui, sans-serif" font-size="16" fill="#525252">
+    <line x1="42" y1="948" x2="102" y2="948" stroke="#525252" stroke-width="2" marker-end="url(#arrow)"/><text x="115" y="954">实线：调用</text>
+    <line x1="260" y1="948" x2="320" y2="948" stroke="#525252" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/><text x="333" y="954">虚线：返回</text>
+    <text x="520" y="954">H：已接纳历史　 M/T：累计模型 / 工具尝试</text>
+    <text x="42" y="991">U：用户问题　 P：工具调用提案　 T：工具结果消息　 F：最终答案消息</text>
+    <text x="42" y="1020">模型建议读取；实际派发由 Driver 决定。工具正文在读取返回后才可被接纳。</text>
+  </g>
+</svg>
