@@ -1,0 +1,202 @@
+{
+  "validRun": {
+    "version": "1.0.0",
+    "runId": "synthetic-run",
+    "lessonId": "SYNTH",
+    "controllerId": "synthetic-controller",
+    "authorization": {
+      "target": "preview",
+      "lessons": [
+        "SYNTH"
+      ],
+      "writeRoots": [
+        "content/SYNTH",
+        "previews/SYNTH"
+      ],
+      "scope": "合成样例，仅校验结构，无实际授权",
+      "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policy": "模拟预览，不得发布或调度",
+      "allowPublish": false,
+      "allowSchedule": false,
+      "evidence": {
+        "path": "authorization/synthetic.txt",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    "mainCommit": "cccccccccccccccccccccccccccccccccccccccc",
+    "stage": "S1",
+    "status": "Running",
+    "contentStatus": null,
+    "buildStatus": null,
+    "verificationStatus": null,
+    "publicationStatus": null,
+    "budgets": {
+      "content": {
+        "limit": 3,
+        "used": 0
+      },
+      "page": {
+        "limit": 3,
+        "used": 0
+      }
+    },
+    "candidateId": null,
+    "pageId": null,
+    "candidates": [],
+    "pages": [],
+    "tasks": [],
+    "decisions": [],
+    "checkpoint": {
+      "next": "合成样例，不执行",
+      "reason": "仅作结构测试",
+      "evidence": []
+    }
+  },
+  "validReview": {
+    "version": "1.0.0",
+    "runId": "synthetic-run",
+    "lessonId": "SYNTH",
+    "taskId": "synthetic-read",
+    "role": "teaching",
+    "agentId": null,
+    "candidateId": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "pageId": null,
+    "round": 0,
+    "result": "unverified",
+    "checks": [
+      {
+        "checkId": "example",
+        "status": "unverified",
+        "command": null,
+        "environment": null,
+        "evidence": [],
+        "reason": "合成样例，无实际运行证据"
+      }
+    ],
+    "findings": []
+  },
+  "invalidRun": {
+    "version": "1.0.0",
+    "runId": "synthetic-run",
+    "lessonId": "SYNTH",
+    "controllerId": "synthetic-controller",
+    "authorization": {
+      "target": "preview",
+      "lessons": [
+        "SYNTH"
+      ],
+      "writeRoots": [
+        "content/SYNTH",
+        "previews/SYNTH"
+      ],
+      "scope": "合成样例，仅校验结构，无实际授权",
+      "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policy": "模拟预览，不得发布或调度",
+      "allowPublish": false,
+      "allowSchedule": false,
+      "evidence": {
+        "path": "authorization/synthetic.txt",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    "mainCommit": "cccccccccccccccccccccccccccccccccccccccc",
+    "stage": "S1",
+    "status": "Running",
+    "contentStatus": null,
+    "buildStatus": null,
+    "verificationStatus": null,
+    "publicationStatus": "Published",
+    "budgets": {
+      "content": {
+        "limit": 3,
+        "used": 0
+      },
+      "page": {
+        "limit": 3,
+        "used": 0
+      }
+    },
+    "candidateId": null,
+    "pageId": null,
+    "candidates": [],
+    "pages": [],
+    "tasks": [],
+    "decisions": [],
+    "checkpoint": {
+      "next": "合成样例，不执行",
+      "reason": "仅作结构测试",
+      "evidence": []
+    }
+  },
+  "invalidReview": {
+    "version": "1.0.0",
+    "runId": "synthetic-run",
+    "lessonId": "SYNTH",
+    "taskId": "synthetic-read",
+    "role": "teaching",
+    "agentId": null,
+    "candidateId": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "pageId": null,
+    "round": 0,
+    "result": "unverified",
+    "checks": [
+      {
+        "checkId": "example",
+        "status": "pass",
+        "command": null,
+        "environment": null,
+        "evidence": [],
+        "reason": "合成样例，无实际运行证据"
+      }
+    ],
+    "findings": []
+  },
+  "validResult": {
+    "version": "1.0.0",
+    "runId": "synthetic-run",
+    "lessonId": "SYNTH",
+    "taskId": "synthetic-preflight",
+    "role": "preflight",
+    "agentId": null,
+    "candidateId": null,
+    "pageId": null,
+    "round": 0,
+    "result": "unverified",
+    "checks": [
+      {
+        "checkId": "example",
+        "status": "unverified",
+        "command": null,
+        "environment": null,
+        "evidence": [],
+        "reason": "合成样例，无实际运行证据"
+      }
+    ],
+    "artifacts": [],
+    "summary": "合成样例，不代表实际核证"
+  },
+  "invalidResult": {
+    "version": "1.0.0",
+    "runId": "synthetic-run",
+    "lessonId": "SYNTH",
+    "taskId": "synthetic-preflight",
+    "role": "preflight",
+    "agentId": null,
+    "candidateId": null,
+    "pageId": null,
+    "round": 0,
+    "result": "pass",
+    "checks": [
+      {
+        "checkId": "example",
+        "status": "unverified",
+        "command": null,
+        "environment": null,
+        "evidence": [],
+        "reason": "合成样例，无实际运行证据"
+      }
+    ],
+    "artifacts": [],
+    "summary": "合成样例，不代表实际核证"
+  }
+}

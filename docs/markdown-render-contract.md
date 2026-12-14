@@ -4,7 +4,7 @@
 
 ## 作者输入
 
-- 在获批的 `docs/course-v2/<name>-candidate/` 提供 UTF-8 `content.md`、正文引用的本地附件，以及 [课程生产流程](course-v2/pipeline.md) 要求的复核记录。合成夹具可放在独立临时目录。`REVIEW.md` 属于复核流程，不进入 HTML；无额外正文或 `lesson-source.json`。
+- 在获批的 `docs/course-v2/<name>-candidate/` 提供 UTF-8 `content.md`及正文引用的本地附件。合成夹具可放在独立临时目录。审查记录与运行状态按[单课生产契约](production/README.md)单独保存，不进入 HTML。无额外正文或 `lesson-source.json`。
 - 有特殊呈现时，在同目录提供 UTF-8 `render.json`。正文在不读取此文件、不开启脚本时仍须能独立阅读。所有展示型附件都在正文中以 Markdown 图片或链接显式引用。
 - 采用 CommonMark 和 GFM 表格。只有一个 H1；顶层 H2–H4 不跳级。标题只用文本、强调或短行内代码。标题显示文字中保留 Unicode 字母、数字、`_`、`-` 和 ASCII 空格，去首尾空格、转小写，再逐个把空格替为 `-`。同一底名依次追加 `-1`、`-2`；空 ID 或最终 ID 冲突时报错。例如 `## 重复_标题` 出现两次得到 `重复_标题` 和 `重复_标题-1`；`## **并行**  队列` 得 `并行--队列`。页内链接可以用原文或 URL 编码 ID，绑定选择器用原文 ID。
 - 段落、列表、引用及行内标签保留原生语义；H1 是页面标题，普通 H2 进目录，H3/H4 可深链。表格用 LDS Table 和带名称的局部滚动区域。独立图片成为 Figure；句子中的嵌图仍是行内图片。给出替代文字，正文补充必要图注、图例、来源和宽图的等价说明。无 Markdown 内嵌 HTML、自定义标签、主题类、YAML 元数据解释或其他 GFM 扩展。
@@ -36,7 +36,7 @@
 | `prediction` | `question`、至少两个不同的非空 `choices`、从 0 起算的正确选项索引 `answer`、与选项一一对应的非空 `feedback`。反馈说明适用规则；错误选项指出从哪一步偏离。 |
 | `steps` | 至少两个有序快照；每项为 `status`、`explanation`、`snapshot`，后两项为非空文本 |
 
-`status` 为 `initial`、`running`、`paused`、`wait`、`success`、`error`、`empty`、`changed` 或 `unknown`。快照内容及顺序来自附件；不得自动生成工程事实。浏览器回放明确标注模拟，先提交预测再开放步进和播放；复位保留给定输入并清空预测，减少动效时禁用自动播放。不启用脚本时可以手动打开完整的静态快照。Scenario 与 Go/设计凭证的对应关系仍由 [教学规范](../TEACHING-GUIDE.md#实验契约) 和阅读复核负责。
+`status` 为 `initial`、`running`、`paused`、`wait`、`success`、`error`、`empty`、`changed` 或 `unknown`。快照内容及顺序来自附件；不得自动生成工程事实。浏览器回放明确标注模拟，先提交预测再开放步进和播放；复位保留给定输入并清空预测，减少动效时禁用自动播放。不启用脚本时可以手动打开完整的静态快照。Scenario 与 Go/设计凭证的对应关系仍由 [教学规范](../TEACHING-GUIDE.md#实验契约) 和[专业复核](course-v2/pipeline.md#3-mar-阅读复核与质量门禁)负责。
 
 ## 资源与隔离
 
@@ -67,7 +67,7 @@ python3 scripts/check-course-structure.py
 python3 docs/course-v2/course_map.py check
 ```
 
-`--render-markdown` 使用与构建器相同的 AST、锚点和绑定规则；复核记录等非渲染 Markdown 用 `--markdown` 检查链接。构建还调用现有页面资源及源码检查器。经验证的实际候选与预览按 [课程生产流程](course-v2/pipeline.md#3-mar-阅读复核与质量门禁) 记录版本、档案与结果，不以合成夹具替代阅读复核。
+`--render-markdown` 使用与构建器相同的 AST、锚点和绑定规则；复核记录等非渲染 Markdown 用 `--markdown` 检查链接。构建还调用现有页面资源及源码检查器。真实候选与预览的版本、输入和结果按[记录契约](production/records.md)留证，合成夹具不能替代真实验收。
 
 ## 兼容策略
 

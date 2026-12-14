@@ -9,7 +9,8 @@
 | [04 Roadmap](04-Refactoring-Roadmap.md) | 设计评审结论、逐阶段门禁、并行与授权 |
 | [ADR](../architecture/adr/README.md) | 决策规范、四份启动提案、未来决策点 |
 | [R0](../architecture/stages/R0.md) | 最小实际实施、测试、课程、工程任务 |
-| [DESIGN](../../DESIGN.md) | 唯一视觉交互规范 |
+| [单课生产契约](../production/README.md) · [领域规则](../production/domain.md) | 课程生产与恢复、MAR 证据和门禁索引 |
+| [DESIGN](../../DESIGN.md) · [渲染契约](../markdown-render-contract.md) | MAR 图解与交互、既有视觉基线及新预览的固定 LDS 规则 |
 | [AGENTS](../../AGENTS.md) | AI 操作边界 |
 | [01 Historical Audit](01-Current-Architecture-Audit.md) | 仅历史风险记录，不是新设计输入 |
 

@@ -7,7 +7,7 @@
 - 历史档案 archive/legacy-course-day34-2026-12-04，SHA e3feaadaa0d013dc5e2785ab384a87a526ff6c8e。
 - 首次清理快照 archive/pre-greenfield-reset-2026-12-04，SHA 63ae49f8d2ad2ea8ad74bfae35f6630ad496d972。
 - 两份归档分支不得被后续自动化更新、删除或覆盖；既有 main 课件的本地副本、原路径与外部隔离记录统一从 [课件归档索引](docs/course-archive/README.md) 进入。
-- 新一轮课程从空 manifest 和 L01 开始；旧 Published、Draft、Reviewed 只留在归档，不进入当前发布进度。
+- 新一轮课程从 L01 开始，发布只查现行 [manifest](docs/course-v2/manifest.json)。归档状态不进入新进度。
 - 原「Agent Runtime 56 天学习」自动化保持暂停；未经授权不得修改、删除、恢复或触发。
 
 ## 规范与事实优先级
@@ -32,10 +32,8 @@
 
 ## 课程与自动化
 
-课件选题、Markdown 写作、来源/附件检查与阅读复核统一从 [MAR 课程生产流程](docs/course-v2/pipeline.md) 进入；专业讲解、源码与实验凭证、理解验收及质量门禁遵循 [TEACHING-GUIDE.md](TEACHING-GUIDE.md)。当前流程不依赖 Learning Toolkit。新一轮尚无 Published 单元，旧课只从[归档索引](docs/course-archive/README.md)读取。发布授权与 Gate B 依路线图执行。
+在全新 Codex 会话中使用[一句话入口和主控提示词](docs/production/prompts.md#新会话一句话入口)。收到生产或恢复请求后，作为唯一主控依次读取[单课生产契约](docs/production/README.md)、[MAR 领域规则](docs/production/domain.md)、提示词、[记录契约](docs/production/records.md)及其模式和[渲染契约](docs/markdown-render-contract.md)。先查实际授权、最新 main 和持久化记录，按最早失效点恢复或只选一课。不得依赖旧会话或外部工具包。
 
-编写 Markdown 渲染输入、维护构建器或生成 LDS 隔离预览时，使用 [Markdown 渲染契约](docs/markdown-render-contract.md)；构建不替代专业复核或发布授权。
+生产生命周期、判定与回退只按单课生产契约。每项实质任务、每次整改和每席复审均派全新空白上下文的独立子 Agent。脚本由相应子 Agent 实跑，主控不得代审。按[教学规范](TEACHING-GUIDE.md)核对专业门禁，预授权内自动推进，无需逐课人工确认。资源、权限或证据不足时按契约保留断点和阻断原因。
 
-开工前按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) 核对前置、独立授权和可写路径；遇到验证失败、基线变化或冲突按该文暂停。只有重新评估 Toolkit Profile、共享 UI 或版本升级时，才需查阅历史兼容候选及 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)；正式清单写入始终需要独立发布授权。
-
-自动化未获明确恢复授权前不写 Runtime、不操作个人工作区、不触发旧调度。获准后也只处理已验收且明确发布授权的单元，追上证据即暂停，不擅自实现、创 Issue 或发布；日增量通过不自动获得阶段或发布授权。
+按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md)分别核对制作、发布和调度授权。默认只交付隔离预览。课程生产不写 Runtime、个人工作区、归档或调度。无发布授权不写正式路径。生产 CLI 和全自动执行器待实现，现有构建器不能执行生产决策。共享工具链接入变更另按 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 执行。

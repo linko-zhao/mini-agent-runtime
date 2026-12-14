@@ -8,7 +8,7 @@
 - **Accepted / Gate A**：真实实现已在指定完整 SHA 通过工程验收，不等于后续阶段或生产环境全部通过。
 - **Published**：正式课件单元已按指定版本、基线和证据发布；不代表读者已掌握、个人实践已完成或整个阶段通过 Gate B。
 - **Gate B(stage)**：阶段 Gate A 后，对该阶段全部计划单元和知识覆盖的综合教学验收；单个单元 Published 不等于此状态。
-- 内容生产状态（Draft / Reviewed / Content Ready）与交付状态（Built / Published）的定义和写入规则见 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链)。
+- 内容、构建、页面验证、发布及阻断状态只按[单课生产契约](docs/production/README.md)判定。运行记录与正式发布清单分开。
 - **Design baseline**：目标架构或候选契约文档已提交，不是详细 stage spec，不是实现证据。
 - **Detailed design approved**：该阶段/增量的范围、契约、测试和非目标已独立批准；当前 R1–R7 均无此状态。
 - **Planned**：只有目标路线或候选主题，未获准实施。日增量验收不自动提升整个阶段状态。
@@ -24,12 +24,13 @@
 | Go 骨架 #26 | 现有 R0 根 module、唯一 CLI/Driver、最小包和集成边界已复验；Go/CI 无改动，不是新阶段 Gate A | [固定 SHA 的骨架验证与 Gap 记录](https://github.com/linko-zhao/mini-agent-runtime/blob/7453ec381d8e41d8a3b6259d9a70f953da8a2c22/docs/architecture/reviews/2026-12-06-issue-26-framework-skeleton.md)，结果提交 `7453ec381d8e41d8a3b6259d9a70f953da8a2c22` |
 | 知识—工程映射 #28 | Design baseline；关联 K ID、固定源码/待决契约、Scenario 证据与发布状态，不新增实现或发布 | [Learning Plan §4.3](docs/refactoring/03-Learning-System-V2-Plan.md) · [证据索引](docs/course-v2/knowledge-map.json) · [只读检查器](docs/course-v2/course_map.py) |
 | 每日工程工作流 #29 | Design baseline；定义单增量交接、授权/证据检查、零写入理论交接与 R0/R1 示例，不授权 R1 实现 | [Engineering Pipeline](docs/architecture/engineering/pipeline.md) · [初版验证记录](docs/architecture/reviews/2026-12-07-issue-29-engineering-pipeline.md) · [整改复验 #29](https://github.com/linko-zhao/mini-agent-runtime/issues/29) |
-| MAR 教学领域契约 #30 | Design baseline；#35 已将其当前生产入口切换为 MAR 仓库内 Markdown 写作、来源/附件检查与阅读复核，保留独立发布契约 | [课程生产流程](docs/course-v2/pipeline.md) · [#35 验证](docs/architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md) · [历史 Toolkit 交接](docs/course-archive/main-2026-12-14/architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md) |
+| MAR 教学领域契约 #30 | Design baseline；#35 将当时的生产入口切换为 MAR 仓库内 Markdown 写作、来源/附件检查与阅读复核，保留独立发布契约 | [MAR 领域检查](docs/course-v2/pipeline.md) · [#35 验证](docs/architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md) · [历史 Toolkit 交接](docs/course-archive/main-2026-12-14/architecture/reviews/2026-12-11-issue-30-mar-teaching-contract.md) |
 | 课程质量门禁 #31 | 结构检查、固定源码逐行核对与 CI 已接入；历史 L01 复验仅作归档证据，新一轮发布从零起步 | [可重复质量门禁](TEACHING-GUIDE.md#可重复质量门禁) · [检查器](scripts/check-course-structure.py) · [验证记录](docs/architecture/reviews/2026-12-07-issue-31-course-quality-gate.md)，实现提交 `9d65b3095c40548614e024b5450ef466aec49885` |
 | 每日试点 #32 | 旧 L02 v1.0 候选及其 Go/场景、结构和浏览器记录已归档；未发布，不进入新一轮状态 | [归档 L02 候选与试点记录](docs/course-archive/main-2026-12-14/course-v2/l02-candidate/REVIEW.md)；R0 固定 SHA `78be98ad43752c007767bf1e66d4d8bd3e09ab59` 不变 |
-| 仓库内课件生产 #35 | 当前选题、Markdown 写作、来源/附件检查与阅读复核不再要求 Toolkit；#36 已迁移旧课目录，当前流程不变 | [课程生产流程](docs/course-v2/pipeline.md) · [#35 验证](docs/architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md) · [归档 Profile](docs/course-archive/main-2026-12-14/course-v2/toolkit-profile/README.md) |
+| 仓库内课件生产 #35 | 选题、写作与专业复核沿用本仓工具，无需 Toolkit。#36 已迁移旧课目录 | [MAR 领域检查](docs/course-v2/pipeline.md) · [#35 验证](docs/architecture/reviews/2026-12-14-issue-35-in-repo-course-production.md) · [归档 Profile](docs/course-archive/main-2026-12-14/course-v2/toolkit-profile/README.md) |
 | 课件归档与新一轮重置 #36 | 已有课件、样板、候选、资源及旧接入记录均已归档或固定引用；当前发布数为 0，首个新单元为 L01 | [归档索引](docs/course-archive/README.md) · [当前课程入口](docs/course-v2/index.html) · [#36 验证](docs/architecture/reviews/2026-12-14-issue-36-course-archive-reset.md) |
-| Markdown → LDS 预览 #37 | 仓库内转换与固定 LDS 构建供隔离预览；首课仍需经阅读复核的候选和独立页面验收，未发布 | [渲染契约](docs/markdown-render-contract.md) · [处理记录](docs/architecture/reviews/2026-12-14-issue-37-markdown-rendering.md) |
+| Markdown → LDS 预览 #37 | 固定 LDS Builder 仅供隔离预览。合成回归不证明真实首课通过 C01–C08 或单元 Gate B | [渲染契约](docs/markdown-render-contract.md) · [处理记录](docs/architecture/reviews/2026-12-14-issue-37-markdown-rendering.md) |
+| 单课生产规范 | Design baseline。生产编排 CLI、全自动执行器和正式发布链路待实现，未完成新会话真实生产验收 | [生产契约](docs/production/README.md) · [MAR 领域规则](docs/production/domain.md) |
 | 阶段标签 | 当前没有 `runtime-v2-*` 标签；固定 SHA 不因此失效，创建标签须独立授权 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
 
 ## 阶段、详细设计、实现与课程状态
@@ -55,6 +56,7 @@
 
 | 项目 | 当前事实 | 证据 |
 | --- | --- | --- |
+| 新一轮 L01 候选 #38 | Markdown 仅有旧流程 Reviewed 记录。未取得新流程 Content Ready、Built、Verified 或 Published。后续按当前基线重新核证，旧结论及当时的确认条件仅留档 | [候选](docs/course-v2/l01-candidate/content.md) · [原复核](docs/course-v2/l01-candidate/REVIEW.md) · [恢复规则](docs/production/domain.md#选课和恢复) |
 | 正式课程 | 新一轮已发布数为 0，首个单元为 L01；旧 L01 v1.0 的发布日期、版本和教学检查只在归档保留，不作为当前发布或 R0 全阶段 Gate B 证据 | [当前 manifest](docs/course-v2/manifest.json) · [旧 L01 Gate B 与首发记录](docs/course-archive/main-2026-12-14/course-v2/R0-Gate-B.md) |
 | 理解掌握 | 不由发布状态推断，以学习者实际表现记录 | [Learning Plan](docs/refactoring/03-Learning-System-V2-Plan.md) |
 | 个人实现 | 不属于 main 参考实现；在独立分支、fork 或 worktree 中进行 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |
@@ -69,5 +71,5 @@
 
 - 自动化没有恢复、写 Runtime、创 Issue、发布或调整调度的通用授权。实际批准前不得写 Runtime、操作个人工作区或触发旧调度；本状态不声称已重新查询外部调度器。
 - 归档 `archive/legacy-course-day34-2026-12-04`（`e3feaadaa0d013dc5e2785ab384a87a526ff6c8e`）与 `archive/pre-greenfield-reset-2026-12-04`（`63ae49f8d2ad2ea8ad74bfae35f6630ad496d972`）保持不变；既有 main 课件及外部隔离记录由 [课件归档索引](docs/course-archive/README.md) 单独保存。
-- 工程或课程实际状态变化时，在同一增量提交中更新本文件并链接新证据；同时保留历史验收记录，不把历史文档改写成当前状态。
+- 工程或课程仓内事实变化时，在同一获准增量提交中更新本文件并链接新证据。隔离生产的中间状态只记入当次运行；同时保留历史验收记录，不把历史文档改写成当前状态。
 - 日增量与发布授权、可写范围、失败暂停和冲突处理以 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md) 为准；协作者入口见 [AGENTS](AGENTS.md)。
