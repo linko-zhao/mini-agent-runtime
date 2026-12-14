@@ -30,6 +30,11 @@ jobs:
           go env GOOS GOARCH CC GOTOOLCHAIN
           gcc --version
           test "$(go list -m all)" = github.com/linko-zhao/mini-agent-runtime
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install course renderer dependencies
+        run: python3 -m pip install --require-hashes -r scripts/course_render/requirements.txt
       - name: Course quality structure
         run: |
           python3 -m unittest discover -s scripts -p 'test_*.py'
