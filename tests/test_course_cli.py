@@ -5,17 +5,18 @@ receipts and browser observations are synthetic. All writes stay in disposable
 repositories and sibling record directories. Set COURSE_TEST_TRACE=1 in both
 checkouts and diff stdout to compare every transition, excluding paths and IDs.
 """
-import base64
 import datetime
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -50,6 +51,18 @@ def now():
 
 def snapshot(root):
     return {p.relative_to(root): sha(p) for p in root.rglob('*') if p.is_file()}
+
+
+def synthetic_png(width):
+    """Small RGB stripes exercise PNG integrity and viewport validation."""
+    def chunk(kind, payload):
+        body = kind + payload
+        return struct.pack('>I', len(payload)) + body + struct.pack('>I', zlib.crc32(body))
+
+    header = struct.pack('>IIBBBBB', width, 240, 8, 2, 0, 0, 0)
+    rows = b''.join(b'\0' + bytes((y, 128, 255 - y)) * width for y in range(240))
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header)
+            + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
 
 
 def receipt(task_id, agent, packet):
@@ -112,6 +125,8 @@ class Run:
     def cli(self, verb='resume', *args, code=4):
         cmd = [sys.executable, '-B', 'scripts/course.py', verb,
                '--root', str(self.root), '--run', self.run.name, *map(str, args)]
+        if verb not in ('status', 'report') and '--controller' not in args:
+            cmd.extend(['--controller', '/fixture'])
         proc = subprocess.run(cmd, cwd=self.repo, env=self.env, capture_output=True,
                               text=True, timeout=30)
         self.case.assertEqual(self.protected(), self.original)
@@ -182,19 +197,24 @@ class Run:
         self.cli('resume', '--task', tid, '--receipt', proof, code=code)
         return dict(read(path)['header'], agentId=actor)
 
-    def browser(self, task, zoom):
+    def browser(self, task, zoom, fault):
         page = task / 'page/preview.html'
-        # 1x1 PNG is fixture data, never evidence about an actual lesson.
-        png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0l'
-                               'EQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        widths = [320, 390, 1280]
+        info = dict(htmlSha256=sha(page), nativeZoom=zoom, widths=widths)
+        shots = []
+        for width, name in zip(widths, ['screen.png', 'mobile.png', 'wide.png']):
+            png = synthetic_png(width)
+            if fault == 'png' and width == 390:
+                png = png[:42] + png[-12:]
+            shots.append(self.ref(write(task / 'evidence' / name, png)))
+        log = 'invalid log' if fault == 'log' else dict(info, exitCode=0)
         return self.ref(write(task / 'evidence/browser.json', dict(
-            htmlSha256=sha(page), browser='Chromium 120.0 fixture', url=page.as_uri(),
-            offline=True, nativeZoom=zoom, widths=[320, 390, 1280], keyboard=True,
-            reducedMotion=True, noJS=True, log=self.ref(write(task / 'evidence/log', 'fixture')),
-            screenshots=[self.ref(write(task / 'evidence/screen.png', png))])))
+            info, browser='Chromium 120.0 fixture', url=page.as_uri(), screenshots=shots,
+            offline=True, keyboard=True, reducedMotion=True, noJS=True,
+            log=self.ref(write(task / 'evidence/log.json', log)))))
 
     def report(self, header, *, artifacts=(), severity=None, origin='content',
-               status='pass', zoom=200, wrong=False):
+               status='pass', zoom=200, wrong=False, fault=None):
         role = header['role']
         task = self.run / 'tasks' / header['taskId']
         result = 'fail' if severity in ('P0', 'P1', 'P2') else 'pass'
@@ -212,7 +232,7 @@ class Run:
         if wrong:
             data['candidateId'] = '0' * 64
         if role in PAGE_PAIR and zoom is not None:
-            checks[0]['evidence'].append(self.browser(task, zoom))
+            checks[0]['evidence'].append(self.browser(task, zoom, fault))
         if role not in domain.REVIEWERS:
             return write(task / 'result.json', dict(data, artifacts=list(artifacts),
                                                    summary='synthetic report'))
@@ -274,14 +294,14 @@ class Run:
                 raw = json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
                 self.case.assertEqual(hashlib.sha256(raw.encode()).hexdigest(), identity)
 
-    def repair(self, cause='content'):
+    def repair(self, cause='content', source=None):
         head = self.register(cause + '-fix')
         task = self.run / 'tasks' / head['taskId']
         issues = read(task / 'packet.json')['issues']
         self.case.assertTrue(issues)
         fixes = [dict(findingId=i['findingId'], before='original', after='revised',
                       regression='fixture passed') for i in issues]
-        source = domain.SOURCE if cause == 'content' else 'tools/template'
+        source = source or (domain.SOURCE if cause == 'content' else 'tools/template')
         write(self.repo / source, 'revised fixture')
         self.commit()
         self.report(head, artifacts=[self.ref(write(task / 'artifacts/fixes.json', fixes))])
@@ -325,10 +345,21 @@ class CourseCLI(unittest.TestCase):
                     issue, = r.cli('status', code=0)['issues']
                     self.assertEqual((issue['severity'], issue['status']), ('P0', 'open'))
                     self.assertEqual(len(issue['origins']), 2 if first else 1)
-                    proof = write(r.root / 'containment.txt', 'fixture contained ' + issue['id'])
+                    bad = write(r.root / 'weak.txt', 'fixture contained ' + issue['id'])
+                    r.cli('resume', '--containment', bad, code=3)
+                    r.pending()
+                    r.used()
+                    log = write(r.run / 'containment/log.txt', 'fixture access suspended')
+                    proof = write(r.root / 'containment.json', dict(
+                        issues=[issue['id']], at=now(), action='suspend distribution of fixture',
+                        target=r.record['candidateId'], evidence=[r.ref(log)]))
                     r.cli('resume', '--containment', proof)
                 r.pending('content-fix')
                 r.used(content=1)
+                if first == 'P3':
+                    write(log, 'replaced containment evidence')
+                    r.cli('resume', code=3)
+                    self.assertEqual(r.record['status'], 'Blocked')
 
     def test_03_repair_requires_two_new_reviewers(self):
         r = self.r
@@ -431,20 +462,43 @@ class CourseCLI(unittest.TestCase):
                 self.assertEqual(r.record['pages'], pages)
                 self.assertEqual(r.ref(r.run / previous['path']), previous)
                 r.axes()
+                if mode == 'fail':
+                    write(r.repo / 'tools/builder', 'unapproved change')
+                    r.commit()
+                    r.cli('resume', '--task', head['taskId'], '--retry', 'changed inputs', code=3)
+                    self.assertEqual(r.task('build'), head['taskId'])
+                    r.used()
+                    write(r.repo / 'tools/builder', mode)
+                    r.commit()
+                    diagnosis = write(task / 'artifacts/diagnosis.json', dict(
+                        root='page', location='page:tools/builder', problem='repeat failed',
+                        reason='fixture builder failed', recommendation='repair builder'))
+                    r.report(head, severity='P1', artifacts=[
+                        r.ref(diagnosis), r.ref(task / 'evidence/build.json')])
+                    r.collect(head)
+                    r.pending('page-fix')
+                    r.repair('page', 'tools/builder')
+                    r.build()
+                    for role in PAGE_PAIR:
+                        r.submit(role)
+                    r.axes(built='Built', verified='Verified')
+                    r.used(page=1)
+                    self.assertEqual(r.ref(r.run / previous['path']), previous)
 
     def test_08_browser_evidence_and_native_zoom_required(self):
-        for zoom in (None, 100, 200):
-            with self.subTest(zoom=zoom):
+        for fault in ('missing', 'zoom', 'png', 'log', 'finding'):
+            with self.subTest(fault=fault):
                 r = Run(self)
                 r.ready()
                 r.build()
                 r.submit('functional')
-                if zoom == 200:
+                if fault == 'finding':
                     r.submit('visual', severity='P1', origin='page')
                     r.pending('page-fix')
                     r.used(page=1)
                 else:
-                    r.submit('visual', zoom=zoom, code=3)
+                    zoom = {'missing': None, 'zoom': 100}.get(fault, 200)
+                    r.submit('visual', zoom=zoom, fault=fault, code=3)
                     r.used()
                 r.axes(built='Built')
                 self.assertNotIn('delivery', [t['role'] for t in r.record['tasks']])

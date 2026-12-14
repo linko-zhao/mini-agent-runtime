@@ -2,6 +2,8 @@
 import datetime as dt
 import hashlib
 import json
+import importlib.metadata
+import zlib
 import math
 import os
 import platform
@@ -201,6 +203,66 @@ def receipt(root, run, task, data, packet):
     return aid
 
 
+def screenshot_width(data):
+    """Validate Chromium's 8-bit RGB/RGBA PNG stream, including CRCs and rows."""
+    require(data.startswith(b'\x89PNG\r\n\x1a\n'), 'invalid PNG signature')
+    pos = 8
+    compressed = bytearray()
+    while True:
+        size = int.from_bytes(data[pos:pos + 4], 'big')
+        end = pos + 8 + size
+        kind = data[pos + 4:pos + 8]
+        payload = data[pos + 8:end]
+        require(end + 4 <= len(data) and zlib.crc32(data[pos + 4:end]) ==
+                int.from_bytes(data[end:end + 4], 'big'), 'bad PNG chunk')
+        if pos == 8:
+            require(kind == b'IHDR' and size == 13 and payload[8:] in
+                    (b'\x08\x02\0\0\0', b'\x08\x06\0\0\0'), 'unsupported PNG header')
+            width = int.from_bytes(payload[:4], 'big')
+            height = int.from_bytes(payload[4:8], 'big')
+            stride = width * (3 if payload[9] == 2 else 4) + 1
+            require(width > 0 and height >= 200 and stride * height <= 256 * 1024**2,
+                    'invalid screenshot dimensions')
+        elif kind == b'IDAT':
+            compressed.extend(payload)
+        elif kind == b'IEND':
+            require(size == 0 and end + 4 == len(data), 'invalid PNG end')
+            break
+        pos = end + 4
+    stream = zlib.decompressobj()
+    try:
+        rows = stream.decompress(compressed, stride * height + 1)
+    except zlib.error as e:
+        raise ValueError('corrupt screenshot') from e
+    require(stream.eof and not stream.unused_data and len(rows) == stride * height
+            and max(rows[::stride]) <= 4, 'invalid PNG scanlines')
+    return width
+
+
+def browser_log(b, raw):
+    if b['log']['path'].endswith('.jsonl'):
+        rows = [parse(line) for line in raw.splitlines()]
+        obs = {row['step']: row['result'] for row in rows}
+        before, after = obs['native zoom before'], obs['native zoom after']
+        widths = {row['result']['width'] for row in rows if row['step'] == 'initial'}
+        require(obs['inputs']['sha256'] == b['htmlSha256'] and obs['inputs']['url'] == b['url']
+                and set(b['widths']) <= widths and obs['offline'] == b['browser']
+                and abs(before['width'] - 2 * after['width']) <= 2 and after['dpr'] == 2 * before['dpr']
+                and rows[-1]['step'] == 'offline requests and page errors'
+                and all(row['result'] == [] for row in rows if row['step'] == rows[-1]['step']),
+                'incomplete smoke observations')
+    elif raw.lstrip().startswith(b'{'):
+        observed = parse(raw)
+        require(all(observed[k] == b[k] for k in ('htmlSha256', 'widths', 'nativeZoom'))
+                and type(observed['exitCode']) is int and observed['exitCode'] == 0,
+                'browser log does not match this run')
+    else:
+        log = raw.decode()
+        require('C07 layout,' in log and 'PASS · ' + b['browser'] in log
+                and 'C07 actual Chromium 200% zoom PASS' in log
+                and re.findall(r'(?m)^exitCode=(.*)$', log) == ['0'], 'missing smoke success')
+
+
 def browser(root, task, refs):
     base = 'tasks/' + task['taskId']
     path = base + '/evidence/browser.json'
@@ -212,12 +274,14 @@ def browser(root, task, refs):
             and all(b[k] is True for k in ('offline', 'keyboard', 'reducedMotion', 'noJS'))
             and {320, 390} <= set(b['widths']) and max(b['widths']) >= 1024
             and b['nativeZoom'] == 200 and b['screenshots'], 'incomplete real browser coverage')
-    for item in b['screenshots']:
+    widths = set()
+    for item in validate('files', b['screenshots']):
         evidence(root, task, item)
-        png = verify(root, item)
-        require(png.startswith(b'\x89PNG\r\n\x1a\n') and b'IDAT' in png and b'IEND' in png,
-                'invalid screenshot')
-    evidence(root, task, b['log'])
+        widths.add(screenshot_width(verify(root, item)))
+    require({320, 390} <= widths and any(w >= 1024 and w in widths for w in b['widths']),
+            'missing mobile or wide screenshot')
+    evidence(root, task, validate('file', b['log']))
+    browser_log(b, verify(root, b['log']))
 
 
 def report(root, run, task, ids):
@@ -263,6 +327,13 @@ def report(root, run, task, ids):
 
 def environment():
     versions = dict(system=platform.platform(), python=sys.version, executable=sys.executable)
+    if getattr(domain, 'REPO', None) == 'mini-agent-runtime':
+        for package in ('pillow', 'markdown-it-py', 'mdurl'):
+            try:
+                versions[package] = importlib.metadata.version(package)
+            except importlib.metadata.PackageNotFoundError as e:
+                raise ValueError('missing build dependency: ' + package) from e
+        versions['LDS'] = parse(read(at(REPO, domain.VENDOR + '/vendor-lock.json')))['version']
     for tool in ('node', 'npm', 'git'):
         try:
             versions[tool] = subprocess.check_output([tool, '--version'], cwd=REPO, env=ENV,

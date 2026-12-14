@@ -14,7 +14,7 @@ import course_domain as domain
 from course_engine import (
     REPO, SPEC, EARLY, CONTENT, PAGE, FIX, REVIEWS, ROLES, HEADER, at, build, digest,
     encode, fingerprint, git, now, parse, persist, read, receipt, ref, report,
-    require, rev, safe, tree, validate, verify, within, workspace,
+    require, rev, safe, stamp, tree, validate, verify, within, workspace,
 )
 
 EXPECTED = (OSError, ValueError, KeyError, TypeError, IndexError)
@@ -103,7 +103,7 @@ class Session:
                 'S1 requires --authorization --controller --lesson and independent S1-S3 records')
         auth, selection, main = import_auth(self.root, safe(a.authorization), a.lesson, a.target or 'preview')
         lesson = selection['lessonId']
-        self.owner(lesson)
+        self.owner(lesson, a.controller, main)
         auth_dir = self.root / 'authorization'
         path = auth_dir / 'matrix.json'
         matrix = checks(lesson, auth['target'], load(path) if path.exists() else {})
@@ -123,11 +123,15 @@ class Session:
         self.freeze()
         self.dispatch(CONTENT, 'S4')
 
-    def owner(self, lesson):
+    def owner(self, lesson, controller, main, active=False):
         self.lock_path = self.lock_dir / (lesson + '.json')
         if self.lock_path.exists():
             owner = load(self.lock_path)
             require(owner['run'] == str(self.root), f"lesson busy: {owner['run']}")
+            require(owner['controller'] == controller and owner['mainCommit'] == main,
+                    'lesson lock holder or baseline mismatch')
+        else:
+            require(not active, 'missing active lesson lock, reconcile before writing')
 
     def import_role(self, role):
         r = self.run
@@ -202,6 +206,10 @@ class Session:
         candidate = identified(dict(lessonId=lesson, sourceCommit=commit,
                                     files=tree(domain.candidate_files(REPO, lesson), commit)), 'candidateId')
         require(candidate['candidateId'] != r['candidateId'], 'no new candidate')
+        for item in candidate['files']:
+            if Path(item['path']).name == 'lesson-source.json' and hasattr(domain, 'status_bytes'):
+                raw = read(at(REPO, item['path']))
+                require(domain.status_bytes(raw, 'Draft') == raw, 'freeze Source v1 from Draft')
         if candidate not in r['candidates']:
             r['candidates'].append(candidate)
         r.update(candidateId=candidate['candidateId'], contentStatus='Draft',
@@ -256,7 +264,10 @@ class Session:
                 packet['changed'] = [e['path'] for e in self.obj('candidate')['files']
                                      if e not in previous['files']]
         if role in PAGE:
-            packet['browser'] = 'Reference evidence/browser.json with htmlSha256, url, browser, offline, nativeZoom, widths, keyboard, reducedMotion, noJS, screenshots[], log'
+            packet['smoke'] = [ref(REPO, REPO / 'scripts' / name)
+                               for name in ('smoke-mar.mjs', 'smoke-markdown.mjs')
+                               if (REPO / 'scripts' / name).is_file()]
+            packet['browser'] = 'Reference evidence/browser.json with htmlSha256, url, browser, offline, nativeZoom, widths, keyboard, reducedMotion, noJS, screenshots[] (320, 390 and wide PNGs), log (smoke-mar JSONL or JSON with htmlSha256, widths, nativeZoom and exitCode)'
         if role == 'build':
             packet['failure'] = ('If cause is known, include artifacts/diagnosis.json with root '
                                  '(content or page), location, problem, recommendation and reason in failed result.')
@@ -317,8 +328,9 @@ class Session:
         s = parse(verify(self.root, r['checkpoint']['evidence'][0]))
         require(s['repo'] == str(REPO), 'different repository')
         if not self.query:
-            self.owner(r['lessonId'])
-            require(self.args.controller in (None, r['controllerId']), 'controller mismatch')
+            self.owner(r['lessonId'], r['controllerId'], r['mainCommit'], r['status'] != 'Completed')
+            require(self.args.controller == r['controllerId'],
+                    'controller mismatch: specify --controller with the current holder ID')
             require(not any((self.args.authorization, self.args.content_rounds, self.args.page_rounds,
                              self.args.target)), 'cannot redefine an existing run')
         self.run, self.state = r, s
@@ -339,17 +351,48 @@ class Session:
             for item in d['evidence']:
                 verify(self.root, item)
         for item in s.get('containments', []):
-            verify(self.root, item)
+            self.verify_evidence(parse(verify(self.root, item)))
+        # Check dependencies in stage order. Later evidence faults must not mask an
+        # earlier source change and cause fresh dispatches against obsolete inputs.
+        role = self.current()[0]['role'] if s['batch'] else None
+        editing = role in FIX and not s['trial']
+        self.audit_tasks(EARLY)
+        if not (editing and role == 'content-fix'):
+            self.check_stage = 'S3'
+            c = self.obj('candidate')
+            names = domain.candidate_files(REPO, lesson)
+            require(sorted(names) == [e['path'] for e in c['files']], 'candidate list changed')
+            for e in c['files']:
+                p = at(REPO, e['path'])
+                raw = read(p)
+                if p.name == 'lesson-source.json' and hasattr(domain, 'status_bytes'):
+                    old = git('cat-file', 'blob', c['sourceCommit'] + ':' + e['path'])
+                    if r['contentStatus'] == 'Content Ready' and domain.status_bytes(raw, 'Draft') == old:
+                        self.audit_source(c, e['path'], old, raw)
+                        continue
+                require(digest(raw) == e['sha256'], 'candidate changed: ' + e['path'])
+        self.audit_tasks(CONTENT + ('content-fix', 'build'))
+        if r['pageId'] and not editing:
+            self.check_stage = 'S6'
+            builder = next(self.task(i) for i in reversed(s['valid']) if self.task(i)['role'] == 'build')
+            require(build(self.root, r, builder) == self.obj('page'), 'stale page')
+        self.audit_tasks(PAGE + ('page-fix', 'delivery'))
+        self.check_stage = None
+
+    def audit_tasks(self, roles):
+        r, s = self.run, self.state
         for tid in s['valid']:
             t = self.task(tid)
+            if t['role'] not in roles:
+                continue
             self.check_stage = t['stage']
             self.prerequisite = tid in EARLY
             packet = s['packets'][tid]
             data = parse(verify(self.root, packet))
-            if t['role'] in ('teaching', 'technical', 'functional', 'visual'):
-                self.check_stage = 'S4' if t['role'] in CONTENT else 'S7'
             if tid in EARLY:
                 verify(self.root, data['header'])
+            for item in data.get('smoke', []):
+                verify(REPO, item)
             for i in data.get('inputs', []):
                 verify(self.root, i)
             if t['receipt']:
@@ -358,27 +401,37 @@ class Session:
             if t['execution'] == 'completed':
                 report(self.root, r, t, s['matrix'][t['role']])
         self.prerequisite = False
-        role = self.current()[0]['role'] if s['batch'] else None
-        editing = role in FIX and not s['trial']
-        if not (editing and role == 'content-fix'):
-            self.check_stage = 'S3'
-            c = self.obj('candidate')
-            names = domain.candidate_files(REPO, lesson)
-            require(sorted(names) == [e['path'] for e in c['files']], 'candidate list changed')
-            for e in c['files']:
-                p = at(REPO, e['path'])
-                if digest(read(p)) == e['sha256']:
-                    continue
-                if p.name == 'lesson-source.json' and hasattr(domain, 'status_bytes') and r['contentStatus'] == 'Content Ready':
-                    old = git('cat-file', 'blob', c['sourceCommit'] + ':' + e['path'])
-                    if domain.status_bytes(old, 'Content Ready') == read(p):
-                        continue
-                raise ValueError('candidate changed: ' + e['path'])
-        if r['pageId'] and not editing:
-            self.check_stage = 'S6'
-            builder = next(self.task(i) for i in reversed(s['valid']) if self.task(i)['role'] == 'build')
-            require(build(self.root, r, builder) == self.obj('page'), 'stale page')
-        self.check_stage = None
+
+    def audit_source(self, candidate, name, frozen, actual):
+        """Retain the exact Draft, Reviewed and Content Ready revisions and deltas."""
+        r, s = self.run, self.state
+        start = candidate['sourceCommit']
+        self.prerequisite = True
+        git('merge-base', '--is-ancestor', start, 'HEAD')
+        commits = git('rev-list', '--reverse', '--first-parent', start + '..HEAD', '--', name).decode().split()
+        expected = [frozen, domain.status_bytes(frozen, 'Reviewed'), domain.status_bytes(frozen)]
+        history = []
+        before = frozen
+        for commit in commits:
+            after = git('cat-file', 'blob', commit + ':' + name)
+            if after == before:
+                continue
+            require(len(history) < 2 and after == expected[len(history) + 1],
+                    'commit Source v1 in order: Draft, Reviewed, Content Ready')
+            history.append(dict(commit=commit, before=digest(before), after=digest(after),
+                                diff=git('diff', commit + '^', commit, '--', name).decode()))
+            before = after
+        require(before == actual, 'commit the Source v1 transition before resuming')
+        final = r['pageId'] or r['status'] == 'Completed' or self.args.execute or (
+            self.args.collect and self.task(self.args.task)['role'] == 'delivery')
+        require(not final or len(history) == 2, 'synchronize approved Content Ready metadata')
+        saved = s.get('source', {})
+        if saved.get('candidateId') == r['candidateId']:
+            require(saved['history'] == history[:len(saved['history'])], 'Source v1 transition reverted')
+        if history and history != saved.get('history') and not self.query:
+            s['source'] = dict(candidateId=r['candidateId'], path=name, history=history)
+            self.note('resume', 'verified Source v1 transition')
+        self.prerequisite = False
 
     def invalidate(self, stage, reason):
         r, s = self.run, self.state
@@ -405,19 +458,21 @@ class Session:
             require(not any(i['status'] == 'open' for i in s['issues']), 'resolve open issues before refreezing')
             self.freeze()
             stage = 'S4'
+        cutoff = stage
         if stage <= 'S5':
             stage = 'S5' if self.round('S5') else 'S4'
         for task in self.current():
             if task['execution'] in ('assigned', 'running'):
                 task.update(execution='cancelled')
-        s['valid'] = [i for i in s['valid'] if self.task(i)['stage'] < stage]
+        s['valid'] = [i for i in s['valid'] if self.task(i)['stage'] < cutoff]
         roles = {'S4': CONTENT, 'S5': CONTENT, 'S6': ('build',), 'S7': PAGE, 'S8': ('delivery',)}
         s.pop('invalid')
         self.dispatch(roles[stage], stage)
 
     def merge(self, reports):
         r, s = self.run, self.state
-        page = reports[0]['role'] in PAGE
+        delivery = reports[0]['role'] == 'delivery'
+        page = reports[0]['role'] in PAGE or delivery
         original = {i['id']: i for i in s['issues'] if i['status'] == 'open'
                     and (page or i['root'] == 'content')}
         decisions = {k: [] for k in original}
@@ -435,6 +490,8 @@ class Session:
                 cause = location.partition(':')[0]
                 if cause not in ('content', 'page'):
                     cause = 'unknown' if page else 'content'
+                elif cause == 'page' and (not page or not r['pageId']):
+                    cause = 'unknown'
                 key = (location, f['problem'], cause)
                 issue = next((i for i in s['issues'] if (i['location'], i['problem'], i['root']) == key
                               and i['status'] != 'fixed'), None)
@@ -461,8 +518,11 @@ class Session:
             r.update(stage='S5')
         self.note('advance', 'merge sealed reports')
         if pending:
+            if delivery:
+                r['verificationStatus'] = None
             if any(f['severity'] == 'P0' for f in pending):
                 s['paused'] = [i['id'] for i in pending]
+                s['pausedAt'] = now()
                 raise ValueError('P0: preserve evidence and contain risk before resume --containment FILE')
             require(all(f['root'] in ('page', 'content') for f in pending),
                     'root cause unresolved, independent read-only investigation required')
@@ -470,6 +530,8 @@ class Session:
             self.remediate(cause, [f for f in pending if f['root'] == cause])
             return
         require(all(d['result'] == 'pass' for d in reports), 'failed or incomplete review: new evidence required')
+        if delivery:
+            return
         if page:
             r.update(verificationStatus='Verified')
             self.note('advance', 'Verified')
@@ -483,14 +545,24 @@ class Session:
                 return
         self.dispatch(('delivery',), 'S8')
 
+    def verify_evidence(self, proof):
+        require(validate('files', proof['evidence']), 'original evidence required')
+        for item in proof['evidence']:
+            require(verify(self.root, item).strip(), 'empty proof')
+
     def contained(self):
         s = self.state
         pending = [i for i in s['issues'] if i['id'] in s.get('paused', [])]
         require(pending and all(i['root'] != 'unknown' for i in pending), 'unresolved root cause or no P0 pause')
-        evidence = read(self.args.containment).decode()
-        require(len(evidence.strip()) >= 8 and all(i['id'] in evidence for i in pending if i['severity'] == 'P0'),
-                'containment evidence must reference the paused P0 IDs')
-        s.setdefault('containments', []).append(self.archive(dict(issues=s['paused'], evidence=evidence)))
+        proof = load(self.args.containment)
+        required = {i['id'] for i in pending if i['severity'] == 'P0'}
+        require(isinstance(proof['issues'], list) and required <= set(proof['issues']) <= set(s['paused'])
+                and stamp(proof['at']) >= stamp(s['pausedAt']), 'wrong containment IDs or time')
+        for field in ('action', 'target'):
+            validate('text', proof[field])
+        require(proof['target'] in (self.run['candidateId'], self.run['pageId']), 'wrong containment target')
+        self.verify_evidence(proof)
+        s.setdefault('containments', []).append(self.archive(proof))
         cause = 'content' if any(i['root'] == 'content' for i in pending) else 'page'
         self.remediate(cause, [i for i in pending if i['root'] == cause])
         del s['paused']
@@ -585,6 +657,10 @@ class Session:
             self.remediate(cause, [issue])
             del s['attempt']
             return
+        if task['role'] == 'delivery':
+            self.merge(reports)
+            if self.current() != tasks:
+                return
         require(data['result'] == 'pass', task['role'] + ' failed: independent diagnosis required')
         if task['role'] in FIX:
             self.repaired(task, data)
@@ -600,15 +676,6 @@ class Session:
             self.note('advance', 'Built')
             self.dispatch(PAGE, 'S7')
         elif task['role'] == 'delivery':
-            if hasattr(domain, 'status_bytes'):
-                for item in self.obj('candidate')['files']:
-                    if Path(item['path']).name == 'lesson-source.json':
-                        name = item['path']
-                        old = git('cat-file', 'blob', self.obj('candidate')['sourceCommit'] + ':' + name)
-                        require(domain.status_bytes(old, 'Content Ready') == read(at(REPO, name)),
-                                'synchronize approved Content Ready metadata before delivery')
-                        tree([name], rev('HEAD'))
-            require(not any(f['severity'] != 'P3' for f in data['findings']), 'delivery finding requires review')
             require(all(i['status'] != 'open' for i in s['issues']), 'open findings')
             r.update(status='Completed')
             self.note('complete', 'preview delivery' if r['pageId'] else 'content delivery, S6/S7 not run')
@@ -623,12 +690,10 @@ class Session:
         require(tid in s['batch'], 'inactive task')
         base = at(self.root, 'tasks/' + tid)
         if a.retry:
-            require(not (task['role'] in CONTENT + PAGE + ('build',) and
-                         any(i['status'] == 'open' and any(origin[0] == tid for origin in i['origins'])
-                             for i in s['issues'])),
-                    'cannot drop unresolved findings')
-            require(not (task['execution'] == 'completed' and task['result'] == 'pass'
-                         and task['role'] in CONTENT + PAGE), 'cannot drop a sealed passing review')
+            require(task['execution'] != 'completed' or task['role'] not in REVIEWS,
+                    'cannot replace a sealed review')
+            require(not any(i['status'] == 'open' and any(origin[0] == tid for origin in i['origins'])
+                            for i in s['issues']), 'cannot drop unresolved findings')
             require(a.retry.strip() and (r['status'] == 'Blocked' or tid in s['rejected']), 'retry requires resolved failure')
             packet = parse(verify(self.root, s['packets'][tid]))
             if task['role'] == 'build':
@@ -670,7 +735,9 @@ class Session:
                 return
             require(tid not in s['rejected'], 'rejected submission, resolve fault and --retry REASON')
             try:
-                report(self.root, r, task, s['matrix'][task['role']])
+                data = report(self.root, r, task, s['matrix'][task['role']])
+                if any(f['disposition'] == 'open' for f in data.get('findings', [])):
+                    s.setdefault('negative', []).append(tid)
             except EXPECTED:
                 name = 'review.json' if task['role'] in REVIEWS else 'result.json'
                 if (base / name).is_file():
@@ -692,24 +759,36 @@ class Session:
             if a.task:
                 t = self.task(a.task)
                 require(a.task in self.state['batch'] or (a.collect and t['execution'] == 'completed'), 'inactive task')
+            r, s = self.run, self.state
+            held = s.get('held')
+            if held:
+                r.update(held)
             self.prerequisite = False
             self.check_stage = 'S1'
             try:
                 self.audit()
             except EXPECTED as error:
                 stage = self.check_stage or 'S1'
-                if stage == 'S3' and self.state.get('attempt'):
-                    raise ValueError('restore build attempt candidate before diagnosis') from error
-                if self.prerequisite:
-                    self.state['prerequisiteFault'] = stage
-                    reason = f'{stage}: invalid prerequisite evidence, restore verified originals or repeat S1-S3: {error}'
-                    self.invalidate(stage, reason)
-                    raise ValueError(reason) from error
+                # Never lose an unmerged negative seat, active fix or a P0 pause
+                # by refreezing modified inputs or invalidating another seat.
+                protected = (self.prerequisite or stage < 'S3' or s.get('attempt')
+                             or any(i['status'] == 'open' for i in s['issues'])
+                             or any(t['taskId'] in s.get('negative', []) or
+                                    t['role'] in REVIEWS and t['result'] == 'fail'
+                                    for t in self.current()))
+                if protected:
+                    s.setdefault('held', {k: r[k] for k in AXES + ['stage', 'pageId', 'status']})
                 self.invalidate(stage, str(error))
-                if self.query or stage < 'S3' or a.task:
+                if self.query or protected or a.task:
                     raise
+                s.pop('held', None)
                 self.recover()
                 return
+            if held:
+                s.pop('held')
+                s.pop('invalid', None)
+                if not self.query:
+                    self.note('resume', 'restored and verified original checkpoint inputs')
             if self.query:
                 return
             attempt = self.state.get('attempt')
@@ -783,7 +862,7 @@ def arguments():
     parser.add_argument('--lesson')
     parser.add_argument('--root', type=Path, default=REPO.parent / ('.' + REPO.name + '-production'))
     parser.add_argument('--run')
-    parser.add_argument('--controller')
+    parser.add_argument('--controller', help='current holder ID, required for every write')
     parser.add_argument('--authorization', type=Path)
     parser.add_argument('--target', choices=['content', 'preview', 'publish'])
     parser.add_argument('--content-rounds', type=int)
