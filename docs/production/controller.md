@@ -118,3 +118,7 @@ python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 运行 `python3 -B tests/test_course_followup.py` 验证。测试在临时 Git 仓库用真实 CLI 进程和模拟席位、浏览器证据运行。
 
 运行 `COURSE_TEST_TRACE=1 python3 -B tests/test_course_followup.py` 验证残留复核、阻断条件、补证回执和旧证据保全。
+
+## 末轮试修边界
+
+同一根因预算已满又发现新的 P2 时，控制器只派空写权的隔离试修。原产物保持不变，并重新派发独立双审。试修后同一问题仍开放或两席无法一致关闭时，恢复命令返回阻断并保留原因，禁止在同一条件下重复试修。使用 `COURSE_TEST_TRACE=1 python3 -B tests/test_trial_stop.py` 验证末轮试修、复验分歧与新问题隔离。

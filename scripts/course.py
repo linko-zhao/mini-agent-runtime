@@ -684,7 +684,23 @@ class Session:
             require(all(f['root'] in ('page', 'content') for f in pending),
                     'root cause unresolved, independent read-only investigation required')
             cause = 'content' if any(f['root'] == 'content' for f in pending) else 'page'
-            self.remediate(cause, [f for f in pending if f['root'] == cause])
+            issues = [f for f in pending if f['root'] == cause]
+            budget = r['budgets'][cause]
+            if budget['used'] >= budget['limit']:
+                # A writable fix can also record an attempt. Only the sealed dispatch
+                # distinguishes a final isolated trial, and only for issues it handled.
+                repeated = [i['id'] for i in issues if i['severity'] == 'P2' and any(
+                    parse(verify(self.root, s['packets'][tid]))['trial'] for tid in i.get('fixes', []))]
+                if repeated:
+                    details = [f"{d['role']} {f['findingId']}={f['disposition']} ({f['reason']})"
+                               for d in reports for f in d['findings'] if f['findingId'] in repeated]
+                    details.extend(f"{d['role']} {c['checkId']}={c['status']} ({c['reason']})"
+                                   for d in reports for c in d['checks']
+                                   if c['checkId'] in s['matrix'][d['role']] and c['status'] != 'pass')
+                    raise ValueError(f"{cause} budget exhausted ({budget['used']}/{budget['limit']}), "
+                                     f"unresolved after isolated trial: {', '.join(repeated)}. "
+                                     + '; '.join(details))
+            self.remediate(cause, issues)
             return
         require(all(d['result'] == 'pass' for d in reports), 'failed or incomplete review: new evidence required')
         if delivery:
