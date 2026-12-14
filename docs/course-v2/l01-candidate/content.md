@@ -4,13 +4,13 @@
 
 冒号后面的文字和内部文档一字不差。能凭这一点证明助理刚才查过文档吗？假如明天规范改了，你会改动哪个输入，观察哪一次调用，来证明答案跟着文档走？先写下你的判断。
 
-- R0 · 运行机制型 · K0 模型与执行权 → K1 消息与循环 → K3 固定只读工具入门
+- R0 · 运行机制型 · 学习顺序为 K0 模型与执行权 → K1 消息与循环 → K3 固定只读工具入门
 - 前置：无前置单元，能读 Go 接口调用和 JSON 即可。建议分两次读：先追一次回答，再独立推演反例。
-- baseSha: `49936e21c767e1a827abc4500a914b7e37751a7a`
+- baseSha: `159ba6fcda64f2e17c89404b90fff258d98acc86`
 - sourceSha: `78be98ad43752c007767bf1e66d4d8bd3e09ab59`
 - 证据：固定 R0 的 Go 行为已验收（`tested`）；图解、纸面推演和交互回放是教学模拟（`simulation`）。本稿为候选，未发布。
 
-读完后，合上源码，试着画出谁调用谁，写出文档正文第一次出现在模型输入里的位置，再解释为什么两次都没有答案的运行，可能只有一次真正读过文档。
+读完后，合上源码，画出谁调用谁，对照两份模型请求，圈出文档正文第一次出现的位置。再给两次都没有答案的运行写一份排障记录，说明怎样判断读函数有没有被调用。最后，试着为库存问答选择何时查询。
 
 ## 一句话需要什么证据
 
@@ -40,7 +40,7 @@
 
 [宿主装配：cmd/runtime/main.go · run，第 22–38 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/cmd/runtime/main.go#L22-L38)
 
-同一个 Driver 可以服务多次调用。一次 `Run` 的问题、历史和计数却不应该流进下一次。于是 Driver 保存的是依赖和限制；每次进入 `Run`，才新建局部的 `Result` 以及用于识别已接纳调用编号的 `seen`。输入和配置检查通过后，Driver 给这次运行设定超时，把用户问题作为第一条消息。这里的历史只是这次运行内的记录，不是跨会话记忆或可供重启的存档。
+同一个 Driver 可以服务多次调用。一次 `Run` 的问题、历史和计数却不应该流进下一次。于是 Driver 保存的是依赖和限制；每次进入 `Run`，才新建局部的 `Result`。若问题为空或不是有效的 UTF-8，Driver 返回 `ErrInvalidInput`，此时还没有历史。输入、依赖和限制检查通过后，Driver 给这次运行设定超时（默认 5 秒），把用户问题作为第一条消息，初始化空的 `seen`。这里的历史只是这次运行内的记录，不是跨会话记忆或可供重启的存档。
 
 [运行边界：internal/runtime/driver.go · Result、Driver、New 与 Run 初始化，第 22–62 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L22-L62)
 
@@ -53,13 +53,13 @@
 | `Messages` | 一条 `user` 消息，内容是“Agent 安全规范要求什么？” | 到目前为止发生了什么？ |
 | `Tools` | 一项定义：`read_document`、用途说明和只接受指定 `document_id` 的参数约束 | 这次允许模型提出什么形式的建议？ |
 
-工具说明不是对话消息，更不是可执行函数。Driver 检查请求大小，复制消息后再交给模型；消息中若含调用参数，还要复制参数字节。否则，即使复制了外层列表，收到请求的一方仍可能经由内部指针或字节切片改动 Driver 的记录。
+工具说明不是对话消息，更不是可执行函数。每轮开始时，Driver 先检查上下文和剩余模型次数，再检查输入长度及请求的 JSON 字节数。它逐条复制消息，遇到调用还要复制 `Call` 和参数字节。这会多用一些内存，却保护了历史。如果只复制外层列表，收到请求的一方仍可能经由内部指针或字节切片改动 Driver 的记录。
 
 [请求的形状：internal/model/model.go · Call、Message、Request、Response、Model，第 25–58 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/model.go#L25-L58)
 
 [复制与定义：internal/runtime/protocol.go · cloneMessage、newRequest，第 85–103 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L85-L103)
 
-Driver 在实际调用 `Generate` 前把 `ModelAttempts` 加一。模型同步返回后，Driver 先检查上下文、调用错误和响应是否合法。**尝试过一次，不等于已经接纳了一条消息。** 下文用 `M/T` 表示两种累计尝试次数，前者是模型，后者是工具。现在是 `1/0`。
+Driver 再次确认上下文有效，在实际调用 `Generate` 前把 `ModelAttempts` 加一。模型同步返回后，Driver 依次检查上下文、调用错误和响应是否合法，随后复制响应中的消息。**尝试过一次，不等于已经接纳了一条消息。** 下文用 `M/T` 表示两种累计尝试次数，前者是模型，后者是工具。现在是 `1/0`。
 
 [发送与接收：internal/runtime/driver.go · Run 循环入口至复制响应，第 63–94 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L63-L94)
 
@@ -89,7 +89,9 @@ Driver 在实际调用 `Generate` 前把 `ModelAttempts` 加一。模型同步�
 
 工具说明已经限定了参数，为什么还要检查一次？因为说明是发给模型看的数据，返回值仍可能不合约。若把返回的任意名字直接当作可调用函数，宿主原本限定的能力就失去了意义。
 
-Driver 先检查消息确实来自 `assistant`，结束类型与消息内容相符。合法的 `final` 应有非空文字且不带调用；合法的 `tool_call` 应有调用、非空 ID、指定工具名，且不能夹带答案。接着，Driver 排除本次运行中已接纳过的 ID，再解析参数。这里不是从任意 JSON 里找一个看起来合适的值：对象必须恰好有一个 `document_id`，值只能是 `security-policy`，不能混入额外字段或第二份数据。
+Driver 检查响应字段的长度、调用字段的 UTF-8 编码和序列化后的响应大小。随后核对消息的角色为 `assistant`，且 `ToolCallID` 为空。合法的 `final` 应有非空的 UTF-8 文字且不带调用。合法的 `tool_call` 应有调用、非空 ID、指定工具名，且不能夹带答案。
+
+对于提案，Driver 用本次运行的 `seen` 排除已接纳过的 ID，再解析参数。解码后的对象必须恰好有一个 `document_id`，值只能是 `security-policy`，不能混入重复键、额外字段或第二份数据。
 
 [响应规则：internal/runtime/protocol.go · validateResponse，第 48–83 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/protocol.go#L48-L83)
 
@@ -113,7 +115,7 @@ Driver 先检查消息确实来自 `assistant`，结束类型与消息内容相�
 
 此时 Driver 手里有提案和刚收到的字符串，`M/T = 1/1`。但 Driver 尚未决定接纳它们，所以 `H` 仍是 `[U]`。把这个瞬间和下一步分开，才能解释后面的取消实验。
 
-Driver 返回到自己的调用栈后，先看上下文是否失效、工具是否报错，再检查正文大小与 UTF-8 编码。通过后，它自己构造一条 `tool` 消息 **T**：`Content` 放原文，`ToolCallID` 填提案的 `Call.ID`，也就是 `c1`。文档函数从未接收 `c1`；把答案与申请关联起来是 Driver 的工作。
+读函数交还控制权后，Driver 先看上下文是否失效、工具是否报错，再检查正文大小与 UTF-8 编码。通过后，它自己构造一条 `tool` 消息 **T**：`Content` 放原文，`ToolCallID` 填提案的 `Call.ID`，也就是 `c1`。文档函数从未接收 `c1`；把读取结果与申请关联起来是 Driver 的工作。
 
 Driver 暂时拼出 `[U, P, T]`，连同工具定义一起检查下一份请求是否放得下，并再次检查上下文。都通过，才把这一组写入 `Result.History`，将 `c1` 记入 `seen`。这样，下轮不会拿到一条只有申请、没有对应结果的历史。这里说的“一起接纳”指本次函数内的赋值边界，不是数据库事务。
 
@@ -125,7 +127,7 @@ Driver 暂时拼出 `[U, P, T]`，连同工具定义一起检查下一份请求�
 
 ![第一次请求只有用户消息 U，第二次请求依次是 U、带 Call.ID c1 的提案 P、带 ToolCallID c1 的结果 T。两次请求的 Tools 都是独立字段。最终历史才追加助手答案 F，Final 只保存 F 的文字。](history.svg)
 
-图 1 · 对照 R0-X01A 的两份输入和一份输出。沿 `c1` 读横向关系，沿消息顺序读时间关系。不要把最终历史倒填进第二次请求，那会让模型在回答前就已经看见自己的答案。
+图 1 · 对照 R0-X01A 的两份输入和一份输出。从左到右看两次请求和最终历史。在中间一列，沿消息顺序往下找两处 `c1`，把提案与读取结果配成一组。不要把最终历史倒填进第二次请求，那会让模型在回答前就已经看见自己的答案。
 
 Driver 回到循环顶部，再次从已接纳历史构造请求，仍在原来那一行调用 `Generate`。第二次调用使计数变为 `2/1`。脚本看见三条消息，检查第二条是带调用的 assistant 消息、第三条是 tool 消息且 ID 对得上，才在工具正文之前加上固定前缀“安全规范要求：”。这就是开头那句话两部分的来源。
 
@@ -135,15 +137,15 @@ Driver 回到循环顶部，再次从已接纳历史构造请求，仍在原来�
 
 [结束位置：internal/runtime/driver.go · final 分支，第 91–102 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L91-L102)
 
-![宿主启动 Driver.Run。Driver 第一次调用脚本取得提案，检查后调用 document.Read；原文返回且检查通过后，Driver 成组接纳提案与结果，第二次调用脚本取得 final，最终向宿主返回 Result。模型不直接调用工具。](run.svg)
+![宿主启动 Driver.Run。Driver 第一次调用脚本取得提案，检查后调用 document.Read；原文返回且检查通过后，Driver 成组接纳提案与结果，第二次调用脚本取得 final，最终向宿主返回 Result。读取刚返回时历史仍为 U，接纳后为 U、P、T，最后追加 F。模型和工具的累计尝试次数依次为 0/0、1/0、1/1、2/1。](run.svg)
 
-图 2 · R0-X01A 的一次同步运行，时间由上向下。顺着每次返回找到重新取得控制权的那一方。两次模型调用之间，没有模型在后台等待工具；第一次调用早已返回，是 Driver 发起了第二次调用。
+图 2 · R0-X01A 的一次同步运行，时间由上向下，实线表示调用，虚线表示返回。顺着每次返回找到重新取得控制权的那一方。两次模型调用之间，没有模型在后台等待工具；第一次调用早已返回，是 Driver 发起了第二次调用。
 
 ## 为什么相同的历史可能意味着不同的事
 
 把 Driver 想成同时回答两个问题的人。**我已经尝试了什么？** 看 `ModelAttempts` 和 `ToolAttempts`。**我能把什么交给下一轮？** 看接纳后的 `History`。如果只记后一项，工具执行后、结果接纳前发生的中断就会被误读成“从未调用”。
 
-再看停止位置。合法 `final` 会结束循环，哪怕此前没有工具消息。协议不合约时，Driver 拒绝该响应；次数不够时，它拒绝新的派发。若调用过程中发生取消，依赖返回后 Driver 先检查上下文，不能因为手里碰巧有文本就提交结果。错误路径返回当前 `Result` 和错误，失败时 `Final` 为空。调用方可以检查错误类型，但 CLI 只报告错误，不会自动续跑。
+再看停止位置。合法 `final` 会结束循环，哪怕此前没有工具消息。响应违反协议时，Driver 报告 `ErrProtocol`。次数不够或数据超出字节上限时，它报告 `ErrBudget`。若调用过程中发生取消，依赖返回后 Driver 先检查上下文，不能因为手里碰巧有文本就提交结果。发现取消时返回 `ErrCancelled`，超过截止时间时返回 `ErrDeadline`。若上下文仍有效，模型或工具自身的错误分别归入 `ErrModelFailure` 和 `ErrToolFailure`，保留原始原因。错误路径返回当前 `Result` 和错误，失败时 `Final` 为空。调用方可以检查错误类型，但 CLI 只报告错误，不会自动续跑。
 
 [错误分类：internal/runtime/errors.go · contextError 与错误值，第 9–28 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/errors.go#L9-L28)
 
@@ -167,7 +169,7 @@ R0-X01A。先按脚本规则推一遍，读取返回“发布前必须由人工�
 
 ### B 第一份响应
 
-R0-X01B。换一个测试模型，第一次返回 `Finish=final`、`Role=assistant`、`Content=direct answer`，不带调用。工具定义还在。写出下一步和最终历史。这个结果能为文档查证提供什么证据？
+R0-X01B。换一个测试模型，第一次返回 `Finish=final`、`Role=assistant`、`Content=direct answer`，不带调用。工具定义还在。在图 2 上补画这条分支的出口，写出下一步和最终历史。这个结果能为文档查证提供什么证据？
 
 [输入 B · 一段文字](direct.json)
 
@@ -189,9 +191,11 @@ R0-X03。这里不用原脚本。模型每轮都建议读取，调用 ID 是与�
 
 ### E 返回的那一刻
 
-R0-X05。模型给出 `c1`。测试读函数进入后通知另一方取消上下文，等到取消信号才同时返回文字 `discarded` 和错误。预测 Driver 会报告哪类错误，历史里有什么。只看历史，能把这次运行和 C1 区分开吗？
+R0-X05。模型给出 `c1`。原测试的读函数替身通过 `entered` 通知另一协程执行取消，自己等待 `ctx.Done()`。本题回放依据的 Go 观测则由读函数替身直接同步调用 `cancel()`。
 
-[输入 E · 读函数内收到信号](cancel.json)
+两种情况下，替身都在上下文已经取消时返回文字 `discarded` 和错误 `also discarded`。预测 Driver 会先处理哪个信号，报告哪类错误，历史里有什么。只看历史，能把这次运行和 C1 区分开吗？
+
+[输入 E · 读函数内同步取消](cancel.json)
 
 ## 理解验收
 
@@ -216,13 +220,15 @@ R0-X05。模型给出 `c1`。测试读函数进入后通知另一方取消上下
 
 读取返回的是“发布前必须由人工审核；工具建议不是执行授权。”此刻已经尝试一次模型、一次工具，已接纳历史仍只有 `[U]`。Driver 检查返回内容，生成带 `ToolCallID=c1` 的 `T`，确认下轮请求放得下且未取消，才接纳 `[U,P,T]`。这三条消息加工具定义构成第二次输入。脚本核对关联关系，加上“安全规范要求：”作为回答。Driver 接纳 `F` 后返回四条历史，`Final` 只有答案文字。合计两次模型、一次工具。
 
+怎样知道这次读取影响了答案？保留问题和脚本，只在读取成功后替换返回文字。首轮请求保持不变，第二轮请求中只有 `T.Content` 改变，答案前缀后的文字也跟着变。这个对照把读取、进入模型输入和影响输出三件事连了起来。
+
 排障时分开问：动作开始了吗？结果被接纳了吗？为什么停止？看尝试次数、历史和错误，不能只看其中一项。模型直接给出合法答案也能结束；工具名不对、没有下一轮额度都可能在读取前停止；读取中取消则可能已尝试却没有结果消息。这些记录只属于本次运行，不能用于重启续跑。
 
 选择方案时，材料已给可直接整理；读取必做就由程序先查再答；读取可选才让模型提出建议并由程序检查。固定脚本验证的是这套协作关系，不证明真实模型总会选对工具，更不证明每个成功答案都经过查证。
 
 ## 来源与附件
 
-[固定 Gate A 记录与行为表](https://github.com/linko-zhao/mini-agent-runtime/blob/49936e21c767e1a827abc4500a914b7e37751a7a/docs/architecture/stages/R0-Acceptance.md#L7-L54)区分了两个提交：本课 `sourceSha` 在 Ubuntu 24.04 通过 CI；验收记录中的本地 Linux amd64、Go 1.27.4、离线 CLI 运行来自仅差文档的 `c2eb890e549a39911880942c13b2cfb328b670f2`。正文各段链接指向固定 `sourceSha` 的相应行，没有从浮动分支摘取实现。
+[开工时的 Gate A 验收记录](https://github.com/linko-zhao/mini-agent-runtime/blob/159ba6fcda64f2e17c89404b90fff258d98acc86/docs/architecture/stages/R0-Acceptance.md#L3-L54)与[历史记录](https://github.com/linko-zhao/mini-agent-runtime/blob/49936e21c767e1a827abc4500a914b7e37751a7a/docs/architecture/stages/R0-Acceptance.md#L7-L54)内容一致。本课 `sourceSha` 在 Ubuntu 24.04 通过 CI；验收记录中的本地 Linux amd64、Go 1.27.4、离线 CLI 运行来自仅差文档的 `c2eb890e549a39911880942c13b2cfb328b670f2`。正文各段链接指向固定 `sourceSha` 的相应行，没有从浮动分支摘取实现。
 
 [本课 Go 观测数据与采集说明](golden.json)
 
@@ -234,14 +240,17 @@ R0-X05。模型给出 `c1`。测试读函数进入后通知另一方取消上下
 | 同一 Driver 可以不读就结束 | [R0-X01B · TestR0X01B_DirectFinal](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L101-L118) | 替换了模型，不是换一种问法 |
 | 不合约的提案不会触发新的读取 | [R0-X02 · InvalidProposal 与 DuplicateID](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L120-L185) | 固定工具边界，不是通用授权系统 |
 | 两项次数限制都影响派发 | [R0-X03 · CallBudgets](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L187-L218) | [R0-X04 字节边界](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L220-L265)另有测试，不等同于次数 |
-| 取消时尝试数与实际进入次数一致 | [R0-X05 · Cancellation](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L276-L329) | 这里用同步信号控制取消点，不是测量网络延迟 |
+| 取消时尝试数与实际进入次数一致 | [R0-X05 · Cancellation](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L276-L329) | 原测试由另一协程取消，观测附件在读函数内同步取消。只对照返回后的检查顺序与结果 |
+| 模型修改请求副本后，历史仍保留原问题和调用参数 | [R0-X06 · MessageAndRunOwnership](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/runtime_test.go#L402-L442) | 覆盖测试中的并发与后续运行，其他依赖的线程安全还需单独验证 |
 | 生产代码的模型调用点与 CLI 输出 | [架构检查](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/architecture_test.go#L19-L64)、[R0-X07 · CLI](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/integration/cli_test.go#L16-L47) | 一个调用点可以执行多次；CLI 不输出每步历史 |
+
+本次在 Linux amd64、Go 1.27.4 上用 `sourceSha` 的隔离副本复跑了集成测试。另在副本中用包装器记录模型请求和响应、读函数参数和返回值，再核对 Run 结果及错误。八组输入共 34 个调用与返回事件，观测结果与附件的 `observations` 一致。
 
 两张图和八个输入的附件就在对应段落。图中和回放中的停顿点按固定源码的执行顺序拆分，用于辨别在途数据和已接纳历史，并不表示 Go 导出了每个局部变量或逐行事件。这里没有远程模型、网络检索、持久化或写操作。
 
 ### 在隔离副本中复现
 
-可选。需要本地 Git 已有固定提交，Go 1.27.4 已安装。下面从仓库根把固定源码导出到新的临时目录，只在该副本中运行测试。第一条测试命令看各子场景是否符合断言；最后一条命令看用户真正得到什么。`-v` 不会自动打印所有消息。
+可选。需要本地 Git 已有固定提交，Go 1.27.4 已安装。下面从仓库根把固定源码导出到新的临时目录，只在该副本中运行测试。先预测 A2 的返回值，再看 `changed` 子测试如何在真实读取成功后替换文字并核对请求与答案。预计所有选中的测试通过，退出码为 0。最后一条命令没有包装器，预期退出 0，输出 A1 的答案。`-v` 不会自动打印所有消息。
 
 ```sh command
 (
@@ -251,8 +260,8 @@ R0-X05。模型给出 `c1`。测试读函数进入后通知另一方取消上下
   git archive -o "$work/source.tar" "$src" go.mod cmd internal integration
   tar -xf "$work/source.tar" -C "$work"
   cd "$work"
-  export GOTOOLCHAIN=go1.27.4
-  go test -count=1 -v ./integration -run '^TestR0(X01A_ReadDocument|X01B_DirectFinal|X02_InvalidProposal|X02_DuplicateID|X03_CallBudgets|X05_Cancellation|X07_CLI)$'
+  export GOTOOLCHAIN=local GOPROXY=off GOWORK=off
+  go test -count=1 -v ./integration -run '^TestR0(X01A_ReadDocument|X01B_DirectFinal|X02_InvalidProposal|X02_DuplicateID|X03_CallBudgets|X04_ByteBudgets|X05_Cancellation|X06_MessageAndRunOwnership|X07_CLI)$'
   go run ./cmd/runtime 'Agent 安全规范要求什么？'
 )
 ```
@@ -275,7 +284,7 @@ R0-X05。模型给出 `c1`。测试读函数进入后通知另一方取消上下
 
 **D2。** 首次 `x` 派发成功，历史变为 `[U,P(x),T(x)]`。第二次模型看到三条消息，给出 `xxx`。编号未重复，模型也还有次数，但工具额度已用完。Driver 返回 `ErrBudget`，`2/1`，保留第一组，不写入第二个提案。
 
-**E。** 工具已经开始，所以是 `1/1`。它返回时上下文已取消，Driver 优先报告 `ErrCancelled`，也能用 `errors.Is` 匹配 `context.Canceled`，不会接纳 `discarded`。`H=[U]` 与 C1 相同，但 C1 的工具次数是零。C、D、E 各失败分支的 `Final` 都为空。
+**E。** 读函数替身已经进入，所以是 `1/1`。这不能证明调用过真实的 `document.Read`。替身返回时上下文已取消，Driver 优先报告 `ErrCancelled`，也能用 `errors.Is` 匹配 `context.Canceled`，不会接纳 `discarded`。`H=[U]` 与 C1 相同，但 C1 的工具次数是零。C、D、E 各失败分支的 `Final` 都为空。
 
 ### 理解验收答案
 
