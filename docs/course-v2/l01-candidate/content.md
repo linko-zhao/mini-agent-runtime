@@ -103,11 +103,11 @@ Driver 检查响应字段的长度、调用字段的 UTF-8 编码和序列化后
 
 > 发布前必须由人工审核；工具建议不是执行授权。
 
+在文档里，这句话规定了发布前的审核要求。在程序里，`document.Read` 读取成功时只把这段文字作为字符串返回给 Driver。读到“必须由人工审核”不会创建审批流程，读到“发布”也不会触发写操作。R0 只有这一项固定读取能力。
+
 [派发位置：internal/runtime/driver.go · 已见 ID、参数、剩余额度与 read，第 104–119 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L104-L119)
 
 [正文来源：internal/document/document.go · 常量与 Read，第 9–24 行](https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/document/document.go#L9-L24)
-
-注意这句话的双重身份。在文档里，它是一条业务要求；在程序里，它只是字符串。读到“必须由人工审核”不会创建审批流程，读到“发布”也不会触发写操作。R0 只有这一项固定读取能力。
 
 ## 第二次往返：什么时候才算读到了
 
