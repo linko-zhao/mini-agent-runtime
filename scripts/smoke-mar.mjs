@@ -20,7 +20,8 @@ export async function scrollProbe() {
   const blocks = all('main > :is(.lds-reading,.lds-wide,.lds-workbench)');
   const headings = all('main h2').filter(el => !el.closest('details'));
   const threshold = headings.length ? parseFloat(getComputedStyle(headings[0]).scrollMarginTop) : 0;
-  const media = all('main figure img').filter(el => el.getClientRects().length);
+  // Chromium can report layout boxes inside closed disclosures. Match _Preview.visible.
+  const media = all('main figure img').filter(el => !el.closest('details'));
   const benches = all('main [data-mar-scenario]');
   const box = el => {
     const {left,top,right,bottom} = el.getBoundingClientRect();
@@ -99,6 +100,41 @@ export async function scrollProbe() {
   return result;
 }
 
+// Check each inline image while its ancestors are open, before launching the viewer.
+export async function inspectFigure(figure) {
+  // Keep locators stable when opening a fold changes its [open] attribute.
+  const closed = [];
+  for (const fold of await figure.locator('xpath=ancestor::details').all()) {
+    if (await fold.evaluate(el => el.open)) continue;
+    await fold.locator(':scope > summary').press('Enter');
+    closed.push(fold);
+  }
+  assert(await figure.isVisible());
+  await figure.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+  const wide = await figure.locator('img').evaluate(img => {
+    const root = document.documentElement;
+    const rect = img.getBoundingClientRect();
+    if (!img.checkVisibility() || rect.width <= 0 || rect.height <= 0 ||
+        root.scrollWidth > root.clientWidth + 1) throw Error('invisible figure or page overflow');
+    if (img.closest('.lds-figure-scroll')) return true;
+    const reading = img.closest('.lds-reading')?.getBoundingClientRect();
+    if (!reading || !img.parentElement.matches('.lds-figure-media') || img.closest('.lds-wide') ||
+        rect.left < reading.left-1 || rect.right > reading.right+1) throw Error('figure exceeds Reading');
+    if (Math.abs(rect.height-rect.width*img.naturalHeight/img.naturalWidth) > 1) throw Error('figure aspect');
+    return false;
+  });
+  if (wide) {
+    const region = figure.locator('.lds-figure-scroll');
+    if (await region.evaluate(el => el.scrollWidth > el.clientWidth)) {
+      await region.press('ArrowRight');
+      await figure.page().waitForFunction(el => el === document.activeElement && el.scrollLeft > 0,
+        await region.elementHandle());
+      await region.press('Home');
+    }
+  }
+  return closed;
+}
+
 if (process.argv[1] && pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url) await main();
 
 async function main() {
@@ -157,11 +193,9 @@ async function main() {
 
   async function viewers(page,label) {
     for (const [index,figure] of (await page.locator('main figure').all()).entries()) {
-      const closed = await figure.locator('xpath=ancestor::details[not(@open)]').all();
-      for (const fold of closed) await fold.locator(':scope > summary').press('Enter');
-      assert(await figure.isVisible());
+      const closed = await inspectFigure(figure);
       const trigger = figure.locator('.lds-figure-open');
-      await figure.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+      if (await figure.locator('.lds-figure-scroll').count()) await shot(page,label+'-figure-'+index);
       const name = label+'-image-'+index;
       await shot(page,name);
       await trigger.focus();
@@ -204,7 +238,8 @@ async function main() {
           await trigger.press('Space');
           await dialog.getByRole('button',{name:'关闭'}).press('Enter');
         }
-        await dialog.waitFor({state:'detached'});
+        // :modal stops matching before the queued close handler restores scroll.
+        await page.locator('dialog.lds-viewer').waitFor({state:'detached'});
         const result = await trigger.evaluate((el,y) => ({width:innerWidth,height:innerHeight,
           focused:document.activeElement === el,delta:Math.abs(scrollY-y)}),before);
         record('viewer',{index,close,...result});
@@ -343,15 +378,6 @@ async function main() {
     for (const [section, fraction] of [['middle',0.5],['end',1]]) {
       await page.evaluate(f => scrollTo({top:document.documentElement.scrollHeight*f, behavior:'instant'}), fraction);
       await shot(page, width+'-'+section);
-    }
-    for (const [idx, figure] of (await page.locator('.lds-figure-scroll').all()).entries()) {
-      await figure.scrollIntoViewIfNeeded();
-      if (await figure.evaluate(el => el.scrollWidth > el.clientWidth)) {
-        await figure.press('ArrowRight');
-        await page.waitForFunction(() => document.activeElement.scrollLeft > 0);
-        await figure.press('Home');
-      }
-      await shot(page, width+'-figure-'+idx);
     }
   }
 
