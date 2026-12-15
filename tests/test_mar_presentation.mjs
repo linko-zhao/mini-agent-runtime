@@ -161,6 +161,65 @@ async function interactive(bench, data, id, width, reduced) {
   check(submitted.every(m => m !== initial && !awaiting.includes(m)), 'guidance changes when unlocked', {id, submitted});
 }
 
+// Exercise a real compact TOC with native fragment traversal. A normal goBack()
+// round trip through Playwright can miss the frame queued by the Enter key.
+async function compactHistory(browser, width) {
+  const page = await browser.newPage({offline:true, viewport:{width,height:width === 390 ? 844 : 900}});
+  page.setDefaultTimeout(5000);
+  const toc = page.locator('.lds-toc');
+  const links = toc.locator('a');
+  async function landed(phase, target) {
+    const state = await toc.evaluate(async el => {
+      // Drain fragment scrolling, reflow and the resulting scroll highlight.
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      return {hash:decodeURIComponent(location.hash), open:el.open,
+        current:[...el.querySelectorAll('[aria-current]')].map(a => [a.ariaCurrent,a.getAttribute('href')])};
+    });
+    const landing = await page.evaluate(scrollProbe,{phase,target});
+    // Native forward may restore a saved position without transferring focus.
+    check(!landing.error && (phase === 'forward' || landing.focused) && !state.open && state.hash === target &&
+      state.current.length === 1 && state.current[0][0] === 'location' && state.current[0][1] === target,
+      width+' compact TOC '+phase, {...state,...landing});
+    return {...state,...landing};
+  }
+  try {
+    // Start with fresh history entries each time. Only count coverage when the
+    // browser actually traversed before the pending frame and hashchange.
+    for (let attempt = 1; attempt <= 40; attempt++) {
+      await page.goto('about:blank');
+      await page.goto(url);
+      await page.evaluate(() => Promise.all([document.fonts.ready,...[...document.images].map(i => i.decode())]));
+      const targets = await links.evaluateAll(nodes => nodes.map(a => a.getAttribute('href')));
+      assert(targets.length >= 2);
+      await toc.locator('summary').press('Enter');
+      await links.last().press('Enter');
+      await landed('last',targets.at(-1));
+      await toc.locator('summary').press('Enter');
+      await links.first().focus();
+      await page.evaluate(() => {
+        const order = window.navigationOrder = [];
+        addEventListener('popstate', () => {
+          addEventListener('popstate', () => order.push('back'), {once:true});
+          requestAnimationFrame(() => order.push('frame'));
+          history.back();
+        }, {once:true});
+        addEventListener('hashchange', () => order.push('hashchange'), {once:true});
+      });
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => window.navigationOrder.length === 3);
+      const back = await landed('back',targets.at(-1));
+      const order = await page.evaluate(() => window.navigationOrder);
+      await page.goForward();
+      const forward = await landed('forward',targets[0]);
+      if (order.join() === 'back,frame,hashchange') {
+        console.log({width,attempt,order,back,forward});
+        return;
+      }
+    }
+    check(false,width+' compact TOC missed same-frame back',{width});
+  } finally { await page.close(); }
+}
+
 async function history(page, width) {
   const ids = await page.locator('main details[data-kind]').evaluateAll(folds => folds.map(fold =>
     (fold.querySelector('h3[id], h4[id]') || fold.querySelector('h2[id]'))?.id).filter(Boolean));
@@ -281,6 +340,7 @@ async function negativeControls(browser) {
 const browser = await chromium.launch({channel:'chromium', executablePath:process.env.MAR_BROWSER_EXECUTABLE});
 try {
   console.log('Chromium', browser.version());
+  for (const width of [390, 320]) await compactHistory(browser, width);
   await negativeControls(browser);
   for (const width of [320, 390, 1440]) await run(browser, width);
   await run(browser, 320, false);
