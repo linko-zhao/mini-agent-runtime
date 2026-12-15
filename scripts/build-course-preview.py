@@ -77,6 +77,7 @@ def page(lesson, archive):
     from html import escape
 
     toc, body = lesson.render()
+    title = escape(lesson.headings[0].title)
     try:
         with ZipFile(archive) as assets:
             css = "\n".join(assets.read(name).decode("utf-8") for name in STYLES)
@@ -94,9 +95,28 @@ def page(lesson, archive):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>{escape(lesson.headings[0].title)}</title>
+<title>{title}</title>
 <style>{css}
-:root {{ --lds-header-height: 0px; }}
+.mar-course-name {{
+  padding-inline-end: var(--space-4);
+  border-inline-end: var(--border-width) solid var(--border-strong);
+  color: var(--text-heading);
+  font-weight: var(--font-weight-page);
+  line-height: var(--font-leading-ui);
+}}
+.mar-lesson-title {{
+  flex: 1 1 0;
+  min-inline-size: 0;
+  font-size: var(--font-size-support);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--font-leading-ui);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}}
 .lds-page-content img:not(.lds-figure img) {{ max-inline-size: 100%; height: auto; }}
 .lds-workbench [hidden] {{ display: none !important; }}
 [data-workbench-predictions] fieldset {{
@@ -112,6 +132,12 @@ def page(lesson, archive):
 </head>
 <body>
 <a class="lds-skip-link" href="#{lesson.main_id}">跳到正文</a>
+<header class="lds-page-header">
+  <div class="lds-header-inner">
+    <strong class="mar-course-name" title="Mini Agent Runtime">MAR</strong>
+    <span class="mar-lesson-title">{title}</span>
+  </div>
+</header>
 <div class="lds-page-shell">
 <details class="lds-toc"><summary>目录</summary><nav aria-label="目录"><ul>{toc}</ul></nav></details>
 <main class="lds-page-content" id="{lesson.main_id}" tabindex="-1">

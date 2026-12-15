@@ -136,6 +136,26 @@ class CourseRenderCliTest(unittest.TestCase):
         toc = [n.attrs.get("href") for n in doc.find("a") if n.attrs.get("href", "").startswith("#")]
         self.assertLess(toc.index("#重复_标题"), toc.index("#重复_标题-1"))
 
+    def test_header_uses_plain_escaped_lesson_title_and_preserves_body_heading(self):
+        self.edit_source("# 中性示例", "# **其他课程** `<input>` & 测试")
+        doc = self.built()
+        body, = doc.find("body")
+        skip, header, shell = body.children[:3]
+        self.assertTrue(skip.has_class("lds-skip-link"))
+        self.assertEqual(doc.find("header", cls="lds-page-header"), [header])
+        self.assertTrue(shell.has_class("lds-page-shell"))
+        inner, = header.children
+        self.assertTrue(inner.has_class("lds-header-inner"))
+        course, title = inner.children
+        self.assertEqual(course.text, "MAR")
+        self.assertEqual(title.text, "其他课程 <input> & 测试")
+        self.assertEqual(title.text, doc.find("title")[0].text)
+        self.assertFalse(title.children)
+        h1, = doc.find("h1")
+        self.assertTrue(h1.inside(doc.find("main")[0]))
+        self.assertEqual([node.tag for node in h1.children], ["strong", "code"])
+        self.assertNotIn("--lds-header-height: 0px", doc.find("style")[0].text)
+
     def test_native_lds_shell_and_figure_assets_once_in_order(self):
         doc = self.built()
         toc, = doc.find("details", cls="lds-toc")

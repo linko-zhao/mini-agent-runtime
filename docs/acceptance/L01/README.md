@@ -1,5 +1,13 @@
+# L01 隔离预览索引
+
+[通用 LDS 常驻标题栏接续预览](header/README.md)的验收结果以 `header/run.json` 为准。下方的 `run.json` 和 `v020/run.json` 分属两次历史运行。
+
+#39 的 LDS v0.2.0 原件见[固定版验收索引](https://github.com/linko-zhao/mini-agent-runtime/blob/56570d45fceda180505244b9879dc6a68248202e/docs/acceptance/L01/v020/README.md)。两版历史预览共用同一文件名，复验时请按各自提交取回页面。[恢复并校验 #39 原页](header/README.md#复验原预览)。
+
+---
+
 > **历史记录 · LDS v0.1.0**
-> 以下原文和相对链接记录运行 `mar-20261214`。#39 的 LDS v0.2.0 隔离预览以 [v020 运行记录](v020/README.md)为准，旧版结论仅适用于旧页面。
+> 以下内容记录运行 `mar-20261214`。旧版结论仅适用于旧页面。
 >
 > 查验旧版请从固定提交 `65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1` 取回 [L01.html](https://github.com/linko-zhao/mini-agent-runtime/blob/65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1/docs/acceptance/L01/L01.html)、[README.md](https://github.com/linko-zhao/mini-agent-runtime/blob/65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1/docs/acceptance/L01/README.md) 和 [SHA256SUMS](https://github.com/linko-zhao/mini-agent-runtime/blob/65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1/docs/acceptance/L01/SHA256SUMS)。旧清单校验的是未加本提示的 README。其余旧证据保留在原路径。在仓库根目录执行以下命令，可在临时目录还原并校验整套旧记录。
 
@@ -12,11 +20,11 @@ git archive "$base" docs/acceptance/L01 | tar -xC "$tmp"
 
 ---
 
-# L01 · 模型如何通过工具回答文档问题
+## 历史预览 · LDS v0.1.0 · 模型如何通过工具回答文档问题
 
 本次交付限独立离线预览。内容 Content Ready，构建 Built，页面 Verified，运行 Completed。未发布，未启动调度。
 
-[下载离线 HTML](L01.html) · [运行记录](run.json) · [双仓对照](dual.md) · [最终交付独审](audit/final-delivery.md) · [独审实测](audit/delivery-browser.zip) · [文件校验](SHA256SUMS) · [实施基线](baseline.md) · [主控手册](../../production/controller.md)
+[下载原版离线 HTML](https://github.com/linko-zhao/mini-agent-runtime/blob/65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1/docs/acceptance/L01/L01.html) · [运行记录](run.json) · [双仓对照](dual.md) · [最终交付独审](audit/final-delivery.md) · [独审实测](audit/delivery-browser.zip) · [文件校验](SHA256SUMS) · [实施基线](baseline.md) · [主控手册](../../production/controller.md)
 
 关联 #37、#38。[执行契约设计](execution-design.md)记录开工时计划，实际操作见[领域命令](../../production/mar-cli.md)。本次从现有候选重新核证，未沿用旧版 Reviewed。
 
