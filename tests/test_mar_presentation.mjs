@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Targeted regressions on a built preview with scenarios and two folded sections.
 // Use the same MAR_PLAYWRIGHT_MODULE and MAR_BROWSER_EXECUTABLE as smoke-mar.mjs.
+import {scrollProbe} from '../scripts/smoke-mar.mjs';
 import assert from 'node:assert/strict';
 import {realpathSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -225,9 +226,37 @@ async function run(browser, width, javaScriptEnabled = true) {
   } finally { await page.close(); }
 }
 
+// Mutate only disposable page instances. Keep these negative controls out of
+// reviewer evidence and require the specific diagnostic from the real S7 probe.
+async function negativeControls(browser) {
+  for (const reason of ['TOC left drift','figure exceeds Reading 0']) {
+    const page = await browser.newPage({offline:true, viewport:{width:1536,height:864}});
+    try {
+      await page.goto(url);
+      await page.evaluate(async issue => {
+        await document.fonts.ready;
+        await Promise.all([...document.images].map(img => img.decode()));
+        if (issue === 'TOC left drift') {
+          window.addEventListener('scroll', () => {
+            document.querySelector('.lds-toc').style.transform = 'translateX(-4px)';
+          }, {once:true});
+        } else {
+          const image = document.querySelector('main .lds-reading .lds-figure-media img');
+          image.style.maxInlineSize = 'none';
+          image.style.inlineSize = '150%';
+        }
+      },reason);
+      const result = await page.evaluate(scrollProbe);
+      assert.equal(result.error,reason);
+      console.log('rejected',reason,result.frames.at(-1));
+    } finally { await page.close(); }
+  }
+}
+
 const browser = await chromium.launch({channel:'chromium', executablePath:process.env.MAR_BROWSER_EXECUTABLE});
 try {
   console.log('Chromium', browser.version());
+  await negativeControls(browser);
   for (const width of [320, 390, 1440]) await run(browser, width);
   await run(browser, 320, false);
 } finally { await browser.close(); }
