@@ -1,4 +1,4 @@
-// LDS owns directory tracking; these links only reveal native disclosures.
+// LDS owns directory tracking; MAR reveals disclosures and preserves native history offsets.
 (() => {
   function fragmentId(hash) {
     try {
@@ -19,9 +19,37 @@
     return target;
   }
 
+  // A compact TOC click queues an LDS realignment. Back can restore the
+  // previous entry before that frame runs, with hashchange still pending.
+  let pendingLink;
+  window.addEventListener('popstate', () => {
+    const link = pendingLink;
+    if (!link || link.hash === location.hash) return;
+    const stale = document.getElementById(fragmentId(link.hash));
+    const hash = location.hash;
+    // Scroll events precede animation frames. Keep the browser's actual
+    // restored offset, including any manual scrolling in the previous entry.
+    let restored;
+    const remember = () => { restored = scrollY; };
+    window.addEventListener('scroll', remember);
+    requestAnimationFrame(() => {
+      window.removeEventListener('scroll', remember);
+      if (!stale || hash !== location.hash || restored === undefined || restored === scrollY) return;
+      const margin = parseFloat(getComputedStyle(stale).scrollMarginBlockStart);
+      if (Math.abs(stale.getBoundingClientRect().top - margin) <= 1) {
+        window.scrollTo({ top: restored, behavior: 'instant' });
+      }
+    });
+  });
+
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    const href = event.target.closest('a[href^="#"]')?.getAttribute('href');
+    const link = event.target.closest('a[href^="#"]');
+    if (link?.closest('.lds-toc:not([open])')) {
+      pendingLink = link;
+      requestAnimationFrame(() => { pendingLink = undefined; });
+    }
+    const href = link?.getAttribute('href');
     if (href) reveal(href);
   });
   function restoreFragment() {
