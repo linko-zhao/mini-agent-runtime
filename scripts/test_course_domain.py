@@ -95,3 +95,68 @@ class MarProduction(unittest.TestCase):
                 (source.parent / "alias").symlink_to("note.txt")
                 with self.assertRaisesRegex(ValueError, "symlink"):
                     mar.candidate_files(repo, "L01")
+
+
+class SmokeEvidence(unittest.TestCase):
+    html = ('<main><h2 id="one">One</h2><figure><img></figure>'
+            '<details><figure><img></figure></details>'
+            '<section aria-label="模拟回放：A" data-mar-scenario="{}"><a download="a.json"></a></section></main>').encode()
+
+    def observations(self, media=True):
+        rows = []
+
+        def record(step, **result):
+            rows.append(dict(step=step, result=result))
+
+        zoom = (320, 402)
+        for w, h in (*mar._VIEWPORTS, (1440, 900), zoom):
+            size = dict(width=w, height=h)
+            record("native zoom after" if (w, h) == zoom else "initial", **size)
+            record("cards", count=1, invalid=-1, **size)
+            if media:
+                for index in range(2):
+                    for close in ("button", "Escape"):
+                        record("viewer", index=index, close=close, focused=True, delta=1, **size)
+            if w == 1440:
+                continue
+            frames = []
+            for name in ("down", "up", "fast-down", "fast-up"):
+                for y in ((0, 100) if name.endswith("down") else (100, 0)):
+                    boxes = [[20, 10-y, 210, 40-y]] if media else []
+                    frames.append({"pass": name, "y": y, "left": 15, "centers": [w/2],
+                                   "images": boxes, "benches": boxes, "current": "#one", "expected": "#one"})
+            record("scroll", sticky=w >= 1200, minLeft=15, maxLeft=15, maxOffset=0,
+                   frames=frames, error=None, **size)
+        if media:
+            wide = dict(width=640, rows=1, overflow=0)
+            narrow = dict(width=288, rows=2, overflow=0)
+            record("reflow", scenarioId="A", file="a.json", widths=[1440, 320, 1024, 1440],
+                   sizes=[wide, narrow, wide, wide], preserved=True)
+        return rows
+
+    def test_complete_and_plain_pages(self):
+        mar.validate_smoke(self.observations(), self.html)
+        mar.validate_smoke(self.observations(False), b'<main><h2 id="one">One</h2></main>')
+
+    def test_missing_or_failed_observations(self):
+        for step in ("viewer", "cards", "scroll", "reflow"):
+            with self.subTest(missing=step), self.assertRaises(ValueError):
+                rows = self.observations()
+                rows.remove(next(r for r in reversed(rows) if r["step"] == step))
+                mar.validate_smoke(rows, self.html)
+        for step, changes in [
+            ("viewer", dict(focused=False)), ("viewer", dict(delta=2)), ("viewer", dict(index=1)),
+            ("reflow", dict(preserved=False)), ("reflow", dict(scenarioId="B")),
+            ("reflow", dict(file="other.json")), ("cards", dict(invalid=0)), ("cards", dict(count=0)),
+            ("scroll", dict(error="drift")), ("scroll", dict(sticky=False)),
+            ("frame", dict(current="#wrong")), ("frame", dict(centers=[962])),
+            ("frame", dict(images=[])), ("frame", dict(left=18)), ("frame", dict(y=90)),
+        ]:
+            with self.subTest(step=step, changes=changes), self.assertRaises(ValueError):
+                rows = self.observations()
+                probe = "scroll" if step == "frame" else step
+                result = next(r["result"] for r in rows if r["step"] == probe)
+                if step == "frame":
+                    result = result["frames"][0]
+                result.update(changes)
+                mar.validate_smoke(rows, self.html)

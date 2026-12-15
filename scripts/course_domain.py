@@ -5,6 +5,8 @@ import os
 import re
 import subprocess
 import sys
+from collections import Counter, defaultdict
+from html.parser import HTMLParser
 from importlib.util import module_from_spec, spec_from_file_location
 
 from course_render.resources import load_json
@@ -234,3 +236,123 @@ def protected_paths(repo):
         elif path.name.endswith("-candidate"):
             roots.extend(f"{COURSE}/{path.name}/{record}" for record in sorted(RECORDS))
     return sorted(roots)
+
+
+_VIEWPORTS = ((1920, 1080), (1536, 864), (1366, 768), (1280, 720),
+              (1024, 768), (390, 844), (320, 900))
+
+
+class _Preview(HTMLParser):
+    """Derive expected coverage from the sealed page independently of smoke-mar."""
+    def __init__(self):
+        super().__init__()
+        self.folds = self.figures = self.visible = 0
+        self.targets = []
+        self.scenarios = []
+        self.scenario = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "details":
+            self.folds += 1
+        elif tag == "figure":
+            self.figures += 1
+            self.visible += not self.folds
+        elif tag == "h2" and not self.folds:
+            self.targets.append("#" + attrs["id"])
+        elif "data-mar-scenario" in attrs:
+            self.scenario = attrs["aria-label"].removeprefix("模拟回放：")
+        elif self.scenario and tag == "a" and "download" in attrs:
+            self.scenarios.append((self.scenario, attrs["download"]))
+            self.scenario = None
+
+    def handle_endtag(self, tag):
+        if tag == "details":
+            self.folds -= 1
+
+
+def _check(ok, step):
+    if not ok:
+        raise ValueError(f"invalid smoke-mar {step} evidence")
+
+
+def _numbers(values):
+    return isinstance(values, list) and all(type(x) in (int, float) for x in values)
+
+
+def _scroll(result, page):
+    w, h = result["width"], result["height"]
+    sticky = w >= 1200 and h > 640
+    _check(result["sticky"] is sticky and result["error"] is None, "scroll")
+    passes = defaultdict(list)
+    lefts, offset = [], 0
+    for frame in result["frames"]:
+        _check(_numbers([frame["left"], frame["y"]]), "scroll coordinates")
+        passes[frame["pass"]].append(frame["y"])
+        lefts.append(frame["left"])
+        centers = frame["centers"]
+        _check(centers and _numbers(centers), "scroll centers")
+        offset = max(offset, max(abs(x - w / 2) for x in centers))
+        target = frame["expected"]
+        _check(frame["current"] == target and
+               (target in page.targets if page.targets else target is None), "scroll heading")
+        for key, size in (("images", page.visible), ("benches", len(page.scenarios))):
+            boxes = frame[key]
+            _check(isinstance(boxes, list) and len(boxes) == size, key)
+            for box in boxes:
+                _check(_numbers(box) and len(box) == 4 and box[0] < box[2] and box[1] < box[3], key)
+    _check(list(passes) == ["down", "up", "fast-down", "fast-up"], "scroll passes")
+    end = passes["down"][-1]
+    for name, path in passes.items():
+        if name.endswith("up"):
+            path.reverse()
+        _check(end > 0 and path[0] == 0 and path[-1] == end and
+               all(0 < b - a <= h + 1 for a, b in zip(path, path[1:])), name)
+    _check(_numbers([result["minLeft"], result["maxLeft"], result["maxOffset"]])
+           and min(lefts) == result["minLeft"] and max(lefts) == result["maxLeft"]
+           and (not sticky or max(lefts) - min(lefts) <= 1)
+           and offset == result["maxOffset"] <= 1, "scroll geometry")
+
+
+def validate_smoke(rows, html):
+    page = _Preview()
+    page.feed(html.decode("utf-8"))
+    page.close()
+    steps = defaultdict(list)
+    for row in rows:
+        steps[row["step"]].append(row["result"])
+    _check("failed" not in steps and len(steps["native zoom after"]) == 1, "run")
+
+    def viewport(result):
+        size = result["width"], result["height"]
+        _check(all(type(x) is int and x > 0 for x in size), "viewport")
+        return size
+
+    sizes = [*_VIEWPORTS, viewport(steps["native zoom after"][0])]
+    initial = {viewport(r) for r in steps["initial"]}
+    _check(set(_VIEWPORTS) <= initial, "initial")
+    _check(Counter(map(viewport, steps["scroll"])) == Counter(sizes), "scroll")
+    # The additional 1440px reflow run also exercises cards and viewers.
+    if (1440, 900) in initial:
+        sizes.append((1440, 900))
+    _check(Counter(map(viewport, steps["cards"])) == Counter(sizes), "cards")
+    for result in steps["scroll"]:
+        _scroll(result, page)
+    for card in steps["cards"]:
+        _check(type(card["count"]) is int and card["count"] == len(page.targets)
+               and card["invalid"] == -1, "cards")
+    viewers = Counter()
+    for item in steps["viewer"]:
+        _check(item["focused"] is True and _numbers([item["delta"]]) and 0 <= item["delta"] <= 1
+               and type(item["index"]) is int, "viewer")
+        viewers[viewport(item), item["index"], item["close"]] += 1
+    _check(viewers == Counter((size, index, close) for size in sizes
+                              for index in range(page.figures) for close in ("Escape", "button")), "viewer")
+    _check(Counter((r["scenarioId"], r["file"]) for r in steps["reflow"]) == Counter(page.scenarios),
+           "reflow attachments")
+    for result in steps["reflow"]:
+        sizes = result["sizes"]
+        _check(result["preserved"] is True and result["widths"] == [1440, 320, 1024, 1440]
+               and len(sizes) == 4 and all(s["overflow"] <= 1 for s in sizes)
+               and sizes[0]["width"] > sizes[1]["width"] and sizes[0]["rows"] < sizes[1]["rows"],
+               "reflow")

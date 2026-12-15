@@ -239,7 +239,8 @@ def screenshot_width(data):
     return width
 
 
-def browser_log(b, raw):
+def browser_log(b, raw, html):
+    validate_smoke = getattr(domain, 'validate_smoke', None)
     if b['log']['path'].endswith('.jsonl'):
         rows = [parse(line) for line in raw.splitlines()]
         obs = {row['step']: row['result'] for row in rows}
@@ -251,7 +252,10 @@ def browser_log(b, raw):
                 and rows[-1]['step'] == 'offline requests and page errors'
                 and all(row['result'] == [] for row in rows if row['step'] == rows[-1]['step']),
                 'incomplete smoke observations')
+        if validate_smoke:
+            validate_smoke(rows, html)
     else:
+        require(not validate_smoke, 'smoke-mar JSONL required')
         observed = parse(raw)
         require(all(observed[k] == b[k] for k in ('htmlSha256', 'widths', 'nativeZoom'))
                 and type(observed['exitCode']) is int and observed['exitCode'] == 0,
@@ -264,7 +268,8 @@ def browser(root, task, refs):
     require(path in refs, 'missing browser.json')
     b = parse(verify(root, refs[path]))
     html = at(root, base + '/page/preview.html')
-    require(b['htmlSha256'] == digest(read(html)) and b['url'] == html.as_uri() and
+    preview = read(html)
+    require(b['htmlSha256'] == digest(preview) and b['url'] == html.as_uri() and
             re.search(r'chrom(?:e|ium).*\d', b['browser'], re.I)
             and all(b[k] is True for k in ('offline', 'keyboard', 'reducedMotion', 'noJS'))
             and {320, 390} <= set(b['widths']) and max(b['widths']) >= 1024
@@ -276,7 +281,7 @@ def browser(root, task, refs):
     require({320, 390} <= widths and any(w >= 1024 and w in widths for w in b['widths']),
             'missing mobile or wide screenshot')
     evidence(root, task, validate('file', b['log']))
-    browser_log(b, verify(root, b['log']))
+    browser_log(b, verify(root, b['log']), preview)
 
 
 def report(root, run, task, ids):

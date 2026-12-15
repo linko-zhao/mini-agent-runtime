@@ -339,7 +339,9 @@ class Session:
                                      if e not in previous['files']]
         if role in PAGE:
             packet.update(self.browser_settings())
-            packet['browser'] = 'Reference evidence/browser.json with htmlSha256, url, browser, offline, nativeZoom, widths, keyboard, reducedMotion, noJS, screenshots[] (320, 390 and wide PNGs), log (smoke-mar JSONL or JSON with htmlSha256, widths, nativeZoom and exitCode)'
+            log = ('smoke-mar JSONL' if hasattr(domain, 'validate_smoke') else
+                   'smoke-mar JSONL or JSON with htmlSha256, widths, nativeZoom and exitCode')
+            packet['browser'] = f'Reference evidence/browser.json with htmlSha256, url, browser, offline, nativeZoom, widths, keyboard, reducedMotion, noJS, screenshots[] (320, 390 and wide PNGs), log ({log})'
         if role == 'build':
             if 'attempt' in s:
                 packet['previousFailure'] = s['attempt'].get('failed', [])
