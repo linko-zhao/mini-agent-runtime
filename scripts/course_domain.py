@@ -286,6 +286,8 @@ class _Preview(HTMLParser):
             self.labels[self.capture[1]][-1] += data
 
     def handle_endtag(self, tag):
+        if tag == "title":
+            self.title = re.sub(r"[ \t\n\r\f]+", " ", self.labels["title"][0]).strip()
         if tag == "header":
             self.header_parts.append("end")
         if self.capture and self.capture[0] == tag:
@@ -392,7 +394,6 @@ def validate_smoke(rows, html):
     _check(page.header_parts == ["header", "inner", "lesson", "end"]
            and len(labels["title"]) == 1 and labels["title"][0].strip()
            and labels["title"] == labels["h1"] == labels["lesson"], "native header")
-    page.title = re.sub(r"[ \t\n\r\f]+", " ", labels["title"][0]).strip()
     steps = defaultdict(list)
     for row in rows:
         steps[row["step"]].append(row["result"])
