@@ -12,3 +12,5 @@
 {"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/eng_final"}, "assignment": "全量工程及缩放复审", "recordedAt": "2026-12-15T07:36:01.016934+00:00"}
 {"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/engineering_evidence"}, "assignment": "工程证据整理", "recordedAt": "2026-12-15T07:36:39.426093+00:00"}
 {"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/package"}, "assignment": "交付档案封装", "recordedAt": "2026-12-15T07:44:50.349709+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/indexfix"}, "assignment": "交付文档变量断行修正", "recordedAt": "2026-12-15T07:48:00.588866+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/indexreview"}, "assignment": "归档文档复核", "recordedAt": "2026-12-15T07:48:10.804941+00:00"}

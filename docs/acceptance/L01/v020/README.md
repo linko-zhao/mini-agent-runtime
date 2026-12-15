@@ -90,14 +90,7 @@ cmp run.json "$dest/mar39/run.json"
 for page in "$dest"/mar39/tasks/*/page/preview.html; do cmp ../L01.html "$page" || exit 1; done
 ```
 
-复现构建时在完整 Git 仓库的独立检出中切到上表构建提交，保留固定 R0 对象。原环境为 Linux、Python 3.12.14、Node 24.22.3、Playwright 1.62.1。按仓内 `docs/production/mar-cli.md` 准备浏览器及 MAR_PLAYWRIGHT_MODULE、MAR_B| 320×406 (200%) | 978 | 978 | 行内 | 16 | 0 |
-| 1920×1080  | 570 | 570 | 左侧 | 368 | 0 |
-| 1536×864  | 608 | 608 | 左侧 | 176 | 0 |
-| 1366×768  | 628 | 628 | 左侧 | 91 | 0 |
-| 1024×768  | 632 | 632 | 行内 | 192 | 0 |
-| 320×900  | 692 | 692 | 行内 | 16 | 0 |
-| 390×844  | 680 | 680 | 行内 | 16 | 0 |
-| 1280×720  | 638 | 638 | 左侧 | 48 | 0 |ER_EXECUTABLE。先准备依赖，再离线验证。输出写入仓外空目录，不覆盖验收原件。
+复现构建时在完整 Git 仓库的独立检出中切到上表构建提交，保留固定 R0 对象。原环境为 Linux、Python 3.12.14、Node 24.22.3、Playwright 1.62.1。按仓内 `docs/production/mar-cli.md` 准备浏览器及 MAR_PLAYWRIGHT_MODULE、MAR_BROWSER_EXECUTABLE。先准备依赖，再离线验证。输出写入仓外空目录，不覆盖验收原件。
 
 ```sh
 d=$(mktemp -d)
