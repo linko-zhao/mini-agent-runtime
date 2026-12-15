@@ -1,13 +1,13 @@
-function fragmentId(hash) {
-  try {
-    return decodeURIComponent(hash.slice(1));
-  } catch {
-    return '';
-  }
-}
-
 // LDS owns directory tracking; these links only reveal native disclosures.
 (() => {
+  function fragmentId(hash) {
+    try {
+      return decodeURIComponent(hash.slice(1));
+    } catch {
+      return '';
+    }
+  }
+
   function reveal(hash) {
     const target = document.getElementById(fragmentId(hash));
     let group = target?.closest('details');

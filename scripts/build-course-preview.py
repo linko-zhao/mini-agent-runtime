@@ -80,13 +80,9 @@ def page(lesson, archive):
     try:
         with ZipFile(archive) as assets:
             css = "\n".join(assets.read(name).decode("utf-8") for name in STYLES)
-            shell = assets.read("runtime/page-shell.js").decode("utf-8")
-            # v0.1.0 compares encoded URL hashes with DOM IDs. Decode at its two lookup sites.
-            for expression in ("link.hash.slice(1)", "location.hash.slice(1)"):
-                if shell.count(expression) != 1:
-                    raise ValueError("LDS page-shell hash adapter needs review for this release")
-                shell = shell.replace(expression, f"fragmentId({expression.removesuffix('.slice(1)')})")
-            script = (SCRIPTS / "course_render/fragments.js").read_text(encoding="utf-8") + "\n" + shell
+            script = (SCRIPTS / "course_render/fragments.js").read_text(encoding="utf-8")
+            for name in ("runtime/page-shell.js", "runtime/figure.js"):
+                script += "\n" + assets.read(name).decode("utf-8")
             if lesson.has_workbench:
                 script += "\n" + assets.read("workbench/workbench.js").decode("utf-8")
                 script += "\n" + (SCRIPTS / "course_render/scenario.js").read_text(encoding="utf-8")
@@ -101,16 +97,17 @@ def page(lesson, archive):
 <title>{escape(lesson.headings[0].title)}</title>
 <style>{css}
 :root {{ --lds-header-height: 0px; }}
-.lds-page-content img {{ max-inline-size: 100%; height: auto; }}
-.lds-figure-scroll > img {{ max-inline-size: none; }}
+.lds-page-content img:not(.lds-figure img) {{ max-inline-size: 100%; height: auto; }}
 .lds-workbench [hidden] {{ display: none !important; }}
 [data-workbench-predictions] fieldset {{
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
   margin-block-end: var(--space-3);
   overflow-wrap: anywhere;
 }}
-[data-mar-scenario] [data-code-kind="run-data"] {{ white-space: pre-wrap; overflow-wrap: anywhere; }}
+[data-workbench-predictions] legend {{ max-inline-size: 100%; }}
+[data-mar-scenario] [data-code-kind="run-data"] {{ white-space: break-spaces; overflow-wrap: anywhere; }}
 </style>
 </head>
 <body>

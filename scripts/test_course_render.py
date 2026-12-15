@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,6 +136,41 @@ class CourseRenderCliTest(unittest.TestCase):
         toc = [n.attrs.get("href") for n in doc.find("a") if n.attrs.get("href", "").startswith("#")]
         self.assertLess(toc.index("#重复_标题"), toc.index("#重复_标题-1"))
 
+    def test_native_lds_shell_and_figure_assets_once_in_order(self):
+        doc = self.built()
+        toc, = doc.find("details", cls="lds-toc")
+        self.assertEqual(toc.children[0].tag, "summary")
+        script, = doc.find("script")
+        style, = doc.find("style")
+        self.assertGreater(doc.nodes.index(script), doc.nodes.index(doc.find("main")[0]))
+        vendor = BUILDER.parent / "course_render/vendor"
+        with ZipFile(vendor / "learning-design-system-0.2.0.zip") as assets:
+            for node, names in ((style, ("styles/layout.css", "styles/controls.css", "diagrams/figure.css")),
+                                (script, ("runtime/page-shell.js", "runtime/figure.js"))):
+                previous = -1
+                for name in names:
+                    contents = assets.read(name).decode("utf-8")
+                    self.assertEqual(node.text.count(contents), 1, name)
+                    self.assertGreater(node.text.index(contents), previous)
+                    previous = node.text.index(contents)
+
+    def test_ordinary_images_in_body_and_disclosure_share_one_reading_per_image(self):
+        self.add_workspace()
+        self.change_bindings(lambda bindings: bindings.remove(next(
+            item for item in bindings if item["kind"] == "wide-figure")))
+        self.edit_source("### 讲义细节", "### 讲义细节\n\n![讲义图](flow.svg)")
+        doc = self.built()
+        self.assertFalse(doc.find(cls="lds-figure-scroll"))
+        self.assertEqual(len(doc.find("figure")), 2)
+        for figure in doc.find("figure"):
+            self.assertEqual(sum(figure.inside(r) for r in doc.find(cls="lds-reading")), 1)
+            media, caption = figure.children
+            self.assertTrue(media.has_class("lds-figure-media"))
+            image, = media.children
+            self.assertEqual(image.tag, "img")
+            self.assertEqual(caption.tag, "figcaption")
+            self.assertEqual(caption.text, image.attrs.get("title", image.attrs["alt"]))
+
     def test_c02_c03_semantic_elements_and_closed_bindings(self):
         self.add_workspace()
         doc = self.built()
@@ -165,7 +201,11 @@ class CourseRenderCliTest(unittest.TestCase):
         for text in ("模拟", "fixture input", "fixture question", "fixture evidence", "first snapshot", "second snapshot"):
             self.assertIn(text, doc.root.content())
         self.assertTrue(doc.find("section", cls="lds-workbench-panel"))
+        scroll, = doc.find(cls="lds-figure-scroll", role="region", tabindex="0", aria_label="请求执行流程")
+        self.assertTrue(scroll.parent.parent.has_class("lds-wide"))
+        self.assertFalse(scroll.has_class("lds-figure-media"))
         alternative, = doc.find("details", cls="lds-figure-alternative")
+        self.assertIs(alternative.parent, scroll.parent)
         self.assertIn("示例请求先进入执行阶段，再产生确认。", alternative.content())
         self.assertTrue(any("data-mar-static" in n.attrs for n in doc.find("details")))
 
@@ -235,7 +275,10 @@ class CourseRenderCliTest(unittest.TestCase):
             "empty anchor": lambda: self.edit_source("## 讲义", "## !!!"),
             "skipped heading level": lambda: self.edit_source("### 子标题_一", "#### 子标题_一"),
             "duplicate target": lambda: self.change_bindings(lambda b: b.append(dict(b[0]))),
-            "ambiguous target": lambda: self.edit_source("](flow.svg)", "](flow.svg)\n\n![再次展示](flow.svg)"),
+            "ambiguous target": lambda: self.edit_source('](flow.svg "请求执行流程")', '](flow.svg "请求执行流程")\n\n![再次展示](flow.svg)'),
+            "missing wide reason": lambda: self.change_bindings(lambda b: b[2].pop("reason")),
+            "empty wide reason": lambda: self.change_bindings(lambda b: b[2].update(reason="  ")),
+            "missing wide name": lambda: self.edit_source(' "请求执行流程"', ""),
             "unknown binding field": lambda: self.change_bindings(lambda b: b[0].update(extra=True)),
             "unsafe svg": lambda: (self.candidate / "flow.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', encoding="utf-8"),
         }
@@ -256,7 +299,7 @@ class CourseRenderCliTest(unittest.TestCase):
     def test_c05_bad_vendor_digest_does_not_overwrite(self):
         scripts = self.root / "isolated-builder" / "scripts"
         shutil.copytree(ROOT / "scripts", scripts, ignore=shutil.ignore_patterns("__pycache__", "fixtures"))
-        archive = scripts / "course_render/vendor/learning-design-system-0.1.0.zip"
+        archive = scripts / "course_render/vendor/learning-design-system-0.2.0.zip"
         with archive.open("ab") as out:
             out.write(b"tampered")
         result = self.reject(scripts / "build-course-preview.py")

@@ -28,7 +28,7 @@
 ```sh
 set -eu
 vendor=scripts/course_render/vendor
-zip="$vendor/learning-design-system-0.1.0.zip"
+zip="$vendor/learning-design-system-0.2.0.zip"
 node "$vendor/verify-vendor.mjs" "$vendor/vendor-lock.json" "$zip"
 sha256sum "$vendor/vendor-lock.json" "$zip" scripts/course_render/requirements.txt
 "$py" -m unittest discover -s scripts -p 'test_*.py' -v

@@ -1,3 +1,17 @@
+> **历史记录 · LDS v0.1.0**
+> 以下原文和相对链接记录运行 `mar-20261214`。#39 的 LDS v0.2.0 隔离预览以 [v020 运行记录](v020/README.md)为准，旧版结论仅适用于旧页面。
+>
+> 查验旧版请从固定提交 `65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1` 取回 [L01.html](https://github.com/linko-zhao/mini-agent-runtime/blob/65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1/docs/acceptance/L01/L01.html)、[README.md](https://github.com/linko-zhao/mini-agent-runtime/blob/65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1/docs/acceptance/L01/README.md) 和 [SHA256SUMS](https://github.com/linko-zhao/mini-agent-runtime/blob/65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1/docs/acceptance/L01/SHA256SUMS)。旧清单校验的是未加本提示的 README。其余旧证据保留在原路径。在仓库根目录执行以下命令，可在临时目录还原并校验整套旧记录。
+
+```sh
+base=65c97cb0345a5c7ffcfa3bbe91b83470afacb9e1
+tmp=$(mktemp -d) || exit 1
+git archive "$base" docs/acceptance/L01 | tar -xC "$tmp"
+(cd "$tmp/docs/acceptance/L01" && sha256sum -c SHA256SUMS)
+```
+
+---
+
 # L01 · 模型如何通过工具回答文档问题
 
 本次交付限独立离线预览。内容 Content Ready，构建 Built，页面 Verified，运行 Completed。未发布，未启动调度。

@@ -160,7 +160,13 @@ class Lesson:
             target, kind = binding.get("target"), binding.get("kind")
             if not isinstance(target, str) or not isinstance(kind, str):
                 fail(position, "target and kind must be strings")
-            fields = {"target", "kind", "adapter"} if kind == "workbench" else {"target", "kind"}
+            fields = {"target", "kind"}
+            if kind == "workbench":
+                fields.add("adapter")
+            elif kind == "wide-figure":
+                fields.add("reason")
+                if not isinstance(binding.get("reason"), str) or not binding["reason"].strip():
+                    fail(target, "wide-figure requires a reason to preserve original size")
             if binding.keys() != fields:
                 fail(target, f"expected fields: {', '.join(sorted(fields))}")
             if kind in SECTION_KINDS:
@@ -181,6 +187,8 @@ class Lesson:
             image = ref.token.type == "image"
             if image != (kind == "wide-figure") or (kind != "source" and not ref.target.file):
                 fail(target, f"incompatible resource for {kind}")
+            if kind == "wide-figure" and not (ref.token.attrGet("title") or "").strip():
+                fail(target, "wide-figure requires a Markdown image title for the scroll region")
             if ref.index in bound:
                 fail(target, "multiple bindings on the same block")
             used.add(key)
@@ -208,7 +216,7 @@ class Lesson:
                     token.attrSet("src", embedded_href(target, image=True))
                     if ref.standalone:
                         image = self.md.renderer.renderInline([token], self.md.options, {})
-                        special[index - 1] = figure(image, alt, kind == "wide-figure")
+                        special[index - 1] = figure(image, alt, token.attrGet("title"), binding)
                 elif target.file:
                     token.attrSet("href", embedded_href(target))
                     token.attrSet("download", target.file.name)
@@ -224,7 +232,7 @@ class Lesson:
         for start, end in zip([0, *starts], [*starts, len(self.tokens)]):
             heading = sections.get(start)
             kind = self.sections.get(f"#{heading.anchor}") if heading else None
-            content = self.render_section(start, end, special)
+            content = self.render_section(start, end, special, in_reading=bool(kind))
             if kind:
                 label = escape(heading.title)
                 if kind == "handout":
@@ -238,13 +246,14 @@ class Lesson:
                 body.append(content)
         return "\n".join(toc), "\n".join(body)
 
-    def render_section(self, start, end, special):
+    def render_section(self, start, end, special, *, in_reading):
         body, reading = [], []
 
         def flush_reading():
             if reading:
                 html = self.md.renderer.render(reading, self.md.options, {})
-                body.append(f'<div class="lds-reading source-context">{html}</div>')
+                classes = "source-context" if in_reading else "lds-reading source-context"
+                body.append(f'<div class="{classes}">{html}</div>')
                 reading.clear()
 
         index = start
@@ -315,12 +324,14 @@ def embedded_href(target, *, image=False):
     return f"{url}#{quote(target.fragment)}" if target.fragment else url
 
 
-def figure(image, alt, wide):
-    if wide:
-        media = ('<div class="lds-figure-scroll lds-local-scroll" role="region" tabindex="0" '
-                 f'aria-label="宽图：{escape(alt)}">{image}</div>'
+def figure(image, alt, title, binding):
+    caption = escape((title or "").strip() or alt)
+    if binding:
+        media = ('<div class="lds-figure-scroll" role="region" tabindex="0" '
+                 f'aria-label="{caption}">{image}</div>'
                  '<details class="lds-disclosure lds-figure-alternative"><summary>图的文字说明</summary>'
                  f'<p>{escape(alt)}</p></details>')
     else:
         media = f'<div class="lds-figure-media">{image}</div>'
-    return ("wide" if wide else "reading"), f'<figure class="lds-figure">{media}</figure>'
+    layout = "wide" if binding else "reading"
+    return layout, f'<figure class="lds-figure">{media}<figcaption>{caption}</figcaption></figure>'
