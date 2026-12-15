@@ -1,50 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1050" viewBox="0 0 1200 1050" role="img" aria-labelledby="title desc">
-  <title id="title">一次 Run：调用、返回与历史接纳</title>
-  <desc id="desc">基于 R0-X01A 正常路径的静态推演。宿主调用 Driver，Driver 两次调用模型并一次调用读取函数。工具返回时历史仍只有 U；检查通过后接纳 P 和 T，最终接纳 F 并向宿主返回结果。</desc>
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#525252"/></marker>
-  </defs>
-  <rect width="1200" height="1050" fill="#ffffff"/>
-  <text x="38" y="48" fill="#383838" font-family="system-ui, sans-serif" font-size="26" font-weight="700">一次 Run：调用、返回与历史接纳</text>
-  <text x="38" y="78" fill="#525252" font-family="system-ui, sans-serif" font-size="17">R0-X01A 正常路径 · 静态推演，非运行日志</text>
-  <g font-family="system-ui, sans-serif" font-size="17" fill="#383838" text-anchor="middle" font-weight="700">
-    <rect x="55" y="104" width="200" height="54" rx="8" fill="#f4f4f4" stroke="#d4d4d4"/><text x="155" y="137">宿主 CLI</text>
-    <rect x="337" y="104" width="206" height="54" rx="8" fill="#edf1f4" stroke="#536979"/><text x="440" y="137">Driver.Run</text>
-    <rect x="630" y="104" width="220" height="54" rx="8" fill="#f4f4f4" stroke="#d4d4d4"/><text x="740" y="137">Scripted.Generate</text>
-    <rect x="930" y="104" width="220" height="54" rx="8" fill="#f4f4f4" stroke="#d4d4d4"/><text x="1040" y="137">document.Read</text>
-  </g>
-  <g stroke="#d4d4d4" stroke-width="1.5" stroke-dasharray="5 6"><line x1="155" y1="158" x2="155" y2="900"/><line x1="440" y1="158" x2="440" y2="900"/><line x1="740" y1="158" x2="740" y2="900"/><line x1="1040" y1="158" x2="1040" y2="900"/></g>
-  <g fill="#383838" font-family="system-ui, sans-serif" font-size="16">
-    <text x="174" y="191">注入依赖后 Run(ctx, 问题)</text>
-    <text x="460" y="252">① Generate：[U] + 工具定义</text>
-    <text x="470" y="324">tool_call：P(c1)，尚无正文</text>
-    <text x="460" y="457">② read(ctx, security-policy)</text>
-    <text x="470" y="529">文档正文返回；H 仍为 [U]</text>
-    <text x="460" y="659">③ Generate：[U,P,T] + 工具定义</text>
-    <text x="505" y="731">final：F</text>
-    <text x="173" y="854">Result：H=[U,P,T,F]，err=nil</text>
-  </g>
-  <g stroke="#525252" stroke-width="2" fill="none" marker-end="url(#arrow)">
-    <line x1="155" y1="205" x2="435" y2="205"/><line x1="440" y1="267" x2="735" y2="267"/>
-    <line x1="740" y1="339" x2="445" y2="339" stroke-dasharray="7 6"/>
-    <line x1="440" y1="472" x2="1035" y2="472"/><line x1="1040" y1="544" x2="445" y2="544" stroke-dasharray="7 6"/>
-    <line x1="440" y1="674" x2="735" y2="674"/><line x1="740" y1="746" x2="445" y2="746" stroke-dasharray="7 6"/>
-    <line x1="440" y1="869" x2="160" y2="869" stroke-dasharray="7 6"/>
-  </g>
-  <g font-family="system-ui, sans-serif" font-size="15" fill="#383838">
-    <path d="M405 242 H440 M405 389 H440 M405 596 H440 M405 796 H440" fill="none" stroke="#536979" stroke-width="1.5"/>
-    <rect x="195" y="218" width="210" height="48" rx="7" fill="#edf1f4" stroke="#536979"/><text x="210" y="248">初始化 H=[U]；M/T=0/0</text>
-    <rect x="195" y="358" width="210" height="62" rx="7" fill="#edf1f4" stroke="#536979"/><text x="210" y="384">检查响应、ID、参数、</text><text x="210" y="407">预算和取消，通过才派发</text>
-    <rect x="195" y="563" width="210" height="66" rx="7" fill="#edf1f4" stroke="#536979"/><text x="210" y="588">结果和下轮请求检查通过</text><text x="210" y="612">接纳：H 变为 [U,P,T]</text>
-    <rect x="195" y="768" width="210" height="56" rx="7" fill="#edf1f4" stroke="#536979"/><text x="210" y="791">校验并接纳 F</text><text x="210" y="813">Result.Final 取 F 的文本</text>
-    <text x="1050" y="266" fill="#536979">M/T=1/0</text><text x="1050" y="471" fill="#536979">1/1</text><text x="1050" y="673" fill="#536979">2/1</text>
-  </g>
-  <line x1="38" y1="919" x2="1162" y2="919" stroke="#e5e5e5"/>
-  <g font-family="system-ui, sans-serif" font-size="16" fill="#525252">
-    <line x1="42" y1="948" x2="102" y2="948" stroke="#525252" stroke-width="2" marker-end="url(#arrow)"/><text x="115" y="954">实线：调用</text>
-    <line x1="260" y1="948" x2="320" y2="948" stroke="#525252" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/><text x="333" y="954">虚线：返回</text>
-    <text x="520" y="954">H：已接纳历史　 M/T：累计模型 / 工具尝试</text>
-    <text x="42" y="991">U：用户问题　 P：工具调用提案　 T：工具结果消息　 F：最终答案消息</text>
-    <text x="42" y="1020">模型建议读取；实际派发由 Driver 决定。工具正文在读取返回后才可被接纳。</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="858" viewBox="0 0 560 858" role="img" aria-labelledby="title desc">
+<title id="title">一次同步 Run 的调用顺序</title>
+<desc id="desc">宿主调用 Driver.Run。Driver 第一次调用模型，收到提案后检查派发条件，再调用 document.Read。读取已返回时历史仍为 U。检查通过后一起接纳 P 和 T，第二次调用模型，接纳 final 后向宿主返回结果。模型和工具的累计尝试次数依次为 0/0、1/0、1/1、2/1。</desc>
+<rect width="560" height="858" fill="#ffffff"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="10" y="29" font-size="22" fill="#383838" font-weight="700" text-anchor="start">一次同步 Run 的调用顺序</text>
+<text x="550" y="28" font-size="16" fill="#536979" font-weight="500" text-anchor="end">R0-X01A 教学推演</text>
+<path d="M10 60 H46" stroke="#536979" stroke-width="2.5"/><polygon points="55,60 44,54 44,66" fill="#536979"/>
+<text x="64" y="66" font-size="16" fill="#383838" font-weight="400" text-anchor="start">调用</text>
+<path d="M166 60 H131" stroke="#536979" stroke-width="2.5" stroke-dasharray="7 5"/><polygon points="122,60 133,54 133,66" fill="#536979"/>
+<text x="175" y="66" font-size="16" fill="#383838" font-weight="400" text-anchor="start">返回</text>
+<text x="550" y="66" font-size="16" fill="#383838" font-weight="400" text-anchor="end">次数按模型 / 工具累计，调用前加一</text>
+<text x="46" y="107" font-size="17" fill="#383838" font-weight="700" text-anchor="middle">宿主</text>
+<path d="M46 117 V817" stroke="#b4bdc4" stroke-width="1.5"/>
+<text x="180" y="107" font-size="17" fill="#383838" font-weight="700" text-anchor="middle">Driver</text>
+<path d="M180 117 V817" stroke="#b4bdc4" stroke-width="1.5"/>
+<text x="340" y="107" font-size="17" fill="#383838" font-weight="700" text-anchor="middle">脚本模型</text>
+<path d="M340 117 V817" stroke="#b4bdc4" stroke-width="1.5"/>
+<text x="484" y="107" font-size="17" fill="#383838" font-weight="700" text-anchor="middle">document.Read</text>
+<path d="M484 117 V817" stroke="#b4bdc4" stroke-width="1.5"/>
+<path d="M46 157 H171" stroke="#536979" stroke-width="2.5"/><polygon points="180,157 169,151 169,163" fill="#536979"/>
+<text x="113" y="146" font-size="17" fill="#383838" font-weight="500" text-anchor="middle">Run(问题)</text>
+<text x="415" y="154" font-size="18" fill="#536979" font-weight="700" text-anchor="middle">0 / 0</text>
+<path d="M180 207 H331" stroke="#536979" stroke-width="2.5"/><polygon points="340,207 329,201 329,213" fill="#536979"/>
+<text x="260" y="196" font-size="17" fill="#383838" font-weight="500" text-anchor="middle">Generate [U]</text>
+<text x="409" y="204" font-size="18" fill="#536979" font-weight="700" text-anchor="middle">1 / 0</text>
+<path d="M340 257 H189" stroke="#536979" stroke-width="2.5" stroke-dasharray="7 5"/><polygon points="180,257 191,251 191,263" fill="#536979"/>
+<text x="260" y="246" font-size="17" fill="#383838" font-weight="500" text-anchor="middle">提案 P (c1)</text>
+<rect x="5" y="276" width="550" height="67" fill="#EDF1F4" rx="6"/>
+<text x="20" y="302" font-size="17" fill="#383838" font-weight="400" text-anchor="start">Driver 检查响应、调用 ID、参数和上下文。</text>
+<text x="20" y="329" font-size="17" fill="#383838" font-weight="400" text-anchor="start">还需一次工具额度和至少一次剩余模型额度。</text>
+<path d="M180 390 H475" stroke="#536979" stroke-width="2.5"/><polygon points="484,390 473,384 473,396" fill="#536979"/>
+<rect x="213" y="358" width="238" height="27" fill="#ffffff" rx="6"/>
+<text x="332" y="379" font-size="17" fill="#383838" font-weight="500" text-anchor="middle">Read("security-policy")</text>
+<text x="76" y="387" font-size="18" fill="#536979" font-weight="700" text-anchor="middle">1 / 1</text>
+<path d="M484 440 H189" stroke="#536979" stroke-width="2.5" stroke-dasharray="7 5"/><polygon points="180,440 191,434 191,446" fill="#536979"/>
+<rect x="213" y="408" width="238" height="27" fill="#ffffff" rx="6"/>
+<text x="332" y="429" font-size="17" fill="#383838" font-weight="500" text-anchor="middle">返回文档原文</text>
+<rect x="5" y="460" width="550" height="123" fill="#EDF1F4" rx="6"/>
+<text x="20" y="488" font-size="18" fill="#536979" font-weight="700" text-anchor="start">刚返回时，History 仍为 [U]。</text>
+<text x="20" y="516" font-size="17" fill="#383838" font-weight="400" text-anchor="start">Driver 检查上下文、读取错误、结果大小与编码，</text>
+<text x="20" y="543" font-size="17" fill="#383838" font-weight="400" text-anchor="start">再检查下次请求大小及上下文。通过后一起接纳 P 和 T。</text>
+<text x="20" y="571" font-size="17" fill="#536979" font-weight="700" text-anchor="start">History = [U, P, T]       次数仍为 1 / 1</text>
+<path d="M180 634 H331" stroke="#536979" stroke-width="2.5"/><polygon points="340,634 329,628 329,640" fill="#536979"/>
+<text x="260" y="623" font-size="17" fill="#383838" font-weight="500" text-anchor="middle">Generate [U, P, T]</text>
+<text x="409" y="631" font-size="18" fill="#536979" font-weight="700" text-anchor="middle">2 / 1</text>
+<path d="M340 683 H189" stroke="#536979" stroke-width="2.5" stroke-dasharray="7 5"/><polygon points="180,683 191,677 191,689" fill="#536979"/>
+<text x="260" y="672" font-size="17" fill="#383838" font-weight="500" text-anchor="middle">final 答案 F</text>
+<rect x="5" y="703" width="550" height="70" fill="#EFF2EF" rx="6"/>
+<text x="20" y="730" font-size="17" fill="#383838" font-weight="400" text-anchor="start">Driver 检查通过后追加 F，并把 F 的文字写入 Final。</text>
+<text x="20" y="759" font-size="17" fill="#536B58" font-weight="700" text-anchor="start">History = [U, P, T, F]       次数为 2 / 1</text>
+<path d="M180 816 H55" stroke="#536979" stroke-width="2.5" stroke-dasharray="7 5"/><polygon points="46,816 57,810 57,822" fill="#536979"/>
+<text x="113" y="805" font-size="17" fill="#383838" font-weight="500" text-anchor="middle">Result</text>
+</g>
 </svg>
