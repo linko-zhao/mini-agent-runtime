@@ -229,26 +229,41 @@ async function run(browser, width, javaScriptEnabled = true) {
 // Mutate only disposable page instances. Keep these negative controls out of
 // reviewer evidence and require the specific diagnostic from the real S7 probe.
 async function negativeControls(browser) {
-  for (const reason of ['TOC left drift','figure exceeds Reading 0']) {
+  for (const reason of ['TOC left drift','figure exceeds Reading 0','missing or duplicate page header',
+                        'page header breakpoint','page header title','page header geometry','heading obscured']) {
     const page = await browser.newPage({offline:true, viewport:{width:1536,height:864}});
     try {
       await page.goto(url);
-      await page.evaluate(async issue => {
+      const sample = await page.evaluate(async issue => {
         await document.fonts.ready;
         await Promise.all([...document.images].map(img => img.decode()));
         if (issue === 'TOC left drift') {
           window.addEventListener('scroll', () => {
             document.querySelector('.lds-toc').style.transform = 'translateX(-4px)';
           }, {once:true});
-        } else {
+        } else if (issue === 'figure exceeds Reading 0') {
           const image = document.querySelector('main .lds-reading .lds-figure-media img');
           image.style.maxInlineSize = 'none';
           image.style.inlineSize = '150%';
+        } else {
+          const bar = document.querySelector('.lds-page-header');
+          if (issue === 'missing or duplicate page header') bar.remove();
+          if (issue === 'page header breakpoint') bar.style.position = 'static';
+          if (issue === 'page header title') bar.style.opacity = '0';
+          if (issue === 'page header geometry') window.addEventListener('scroll', () => {
+            bar.style.transform = 'translateY(-5px)';
+          }, {once:true});
+          if (issue === 'heading obscured') {
+            const heading = document.querySelector('main h2');
+            heading.style.scrollMarginTop = '0';
+            heading.scrollIntoView({block:'start',behavior:'instant'});
+            return {target:'#'+heading.id};
+          }
         }
       },reason);
-      const result = await page.evaluate(scrollProbe);
+      const result = await page.evaluate(scrollProbe,sample);
       assert.equal(result.error,reason);
-      console.log('rejected',reason,result.frames.at(-1));
+      console.log('rejected',reason,result.frames?.at(-1) ?? result);
     } finally { await page.close(); }
   }
 }

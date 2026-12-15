@@ -247,12 +247,27 @@ class _Preview(HTMLParser):
     def __init__(self):
         super().__init__()
         self.folds = self.figures = self.visible = 0
+        self.labels = defaultdict(list)
+        self.capture = None
+        self.header_parts = []
         self.targets = []
         self.scenarios = []
         self.scenario = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        classes = attrs.get("class", "").split()
+        if "lds-page-header" in classes:
+            _check(tag == "header", "native header")
+            self.header_parts.append("header")
+        if tag == "div" and "lds-header-inner" in classes:
+            self.header_parts.append("inner")
+        if tag in ("title", "h1") or "mar-lesson-title" in classes:
+            key = "lesson" if "mar-lesson-title" in classes else tag
+            if key == "lesson":
+                self.header_parts.append(key)
+            self.labels[key].append("")
+            self.capture = (tag, key)
         if tag == "details":
             self.folds += 1
         elif tag == "figure":
@@ -266,7 +281,15 @@ class _Preview(HTMLParser):
             self.scenarios.append((self.scenario, attrs["download"]))
             self.scenario = None
 
+    def handle_data(self, data):
+        if self.capture:
+            self.labels[self.capture[1]][-1] += data
+
     def handle_endtag(self, tag):
+        if tag == "header":
+            self.header_parts.append("end")
+        if self.capture and self.capture[0] == tag:
+            self.capture = None
         if tag == "details":
             self.folds -= 1
 
@@ -280,6 +303,52 @@ def _numbers(values):
     return isinstance(values, list) and all(type(x) in (int, float) for x in values)
 
 
+def _header(frame, w, h, page):
+    y, box = frame.get("y"), frame.get("header")
+    _check(_numbers([y]) and y >= 0 and _numbers(box) and len(box) == 4, "header coordinates")
+    left, top, right, bottom = box
+    _check(frame.get("title") == page.title and frame.get("visible") is True
+           and frame.get("position") == ("sticky" if h > 640 else "static")
+           and abs(top if h > 640 else top + y) <= 1
+           and abs(left) <= 1 and abs(right - w) <= 1 and 0 < bottom - top < h and bottom < h,
+           "header geometry or title")
+    return bottom
+
+
+def _headers(steps, page, initial, zoom, viewport):
+    # Include the two sides of the short-height breakpoint even if whole
+    # initial observations have been dropped from the log.
+    _check({(1200, h) for h in (639, 640, 641)} <= initial
+           and {(w, 900) for w in (480, 481, 767, 768, 1199, 1200, 1440)} <= initial
+           and list(map(viewport, steps["no-js"])) == [(320, 900)], "header breakpoints")
+    expected = [(size, False) for size in [*initial, zoom]] + [((320, 900), True)]
+    phases = ["start", "middle", "end"]
+    if page.targets:
+        phases.extend(["toc", "fragment"])
+        target = next((t for t in page.targets if re.search(r"[\u4e00-\u9fff]", t)), page.targets[0])
+    samples = defaultdict(list)
+    for result in steps["header"]:
+        size = viewport(result)
+        _check("error" in result and result["error"] is None, "header error")
+        phase, no_js = result.get("phase"), result.get("noJS")
+        _check(type(no_js) is bool and phase in phases, "header phase")
+        bottom = _header(result, *size, page)
+        samples[size, no_js, phase].append(result["y"])
+        if phase in ("toc", "fragment"):
+            rect = result.get("rect")
+            _check(result.get("target") == target and _numbers(rect) and len(rect) == 4
+                   and -1 <= rect[0] < rect[2] <= size[0] + 1
+                   and max(0, bottom) - 1 <= rect[1] < rect[3] <= size[1] + 1
+                   and type(result.get("focused")) is bool
+                   and (no_js or phase != "toc" or result.get("focused") is True),
+                   "header navigation")
+    _check(Counter({key: len(values) for key, values in samples.items()}) ==
+           Counter((size, js, phase) for size, js in expected for phase in phases), "header coverage")
+    for size, no_js in expected:
+        for start, middle, end in zip(*(samples[size, no_js, phase] for phase in phases[:3])):
+            _check(start == 0 < middle < end and abs(middle - end / 2) <= 1, "header scroll range")
+
+
 def _scroll(result, page):
     w, h = result["width"], result["height"]
     sticky = w >= 1200 and h > 640
@@ -288,6 +357,7 @@ def _scroll(result, page):
     lefts, offset = [], 0
     for frame in result["frames"]:
         _check(_numbers([frame["left"], frame["y"]]), "scroll coordinates")
+        _header(frame, w, h, page)
         passes[frame["pass"]].append(frame["y"])
         lefts.append(frame["left"])
         centers = frame["centers"]
@@ -318,6 +388,11 @@ def validate_smoke(rows, html):
     page = _Preview()
     page.feed(html.decode("utf-8"))
     page.close()
+    labels = page.labels
+    _check(page.header_parts == ["header", "inner", "lesson", "end"]
+           and len(labels["title"]) == 1 and labels["title"][0].strip()
+           and labels["title"] == labels["h1"] == labels["lesson"], "native header")
+    page.title = re.sub(r"[ \t\n\r\f]+", " ", labels["title"][0]).strip()
     steps = defaultdict(list)
     for row in rows:
         steps[row["step"]].append(row["result"])
@@ -331,6 +406,7 @@ def validate_smoke(rows, html):
     sizes = [*_VIEWPORTS, viewport(steps["native zoom after"][0])]
     initial = {viewport(r) for r in steps["initial"]}
     _check(set(_VIEWPORTS) <= initial, "initial")
+    _headers(steps, page, initial, sizes[-1], viewport)
     _check(Counter(map(viewport, steps["scroll"])) == Counter(sizes), "scroll")
     # The additional 1440px reflow run also exercises cards and viewers.
     if (1440, 900) in initial:

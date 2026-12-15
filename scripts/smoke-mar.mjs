@@ -12,7 +12,7 @@ import {parseArgs} from 'node:util';
 
 // Registered after the shell's scroll listener, so its rAF updates aria-current
 // before our measurement in the same frame. No polling for an eventual match.
-export async function scrollProbe() {
+export async function scrollProbe(sample) {
   const all = selector => [...document.querySelectorAll(selector)];
   const root = document.documentElement, width = root.clientWidth, height = innerHeight;
   const toc = document.querySelector('.lds-toc');
@@ -27,6 +27,42 @@ export async function scrollProbe() {
     const {left,top,right,bottom} = el.getBoundingClientRect();
     return [left,top,right,bottom];
   };
+  // The same browser-side measurements serve full sweeps and individual landings.
+  const bar = document.querySelector('header.lds-page-header');
+  const label = bar?.querySelector(':scope > .lds-header-inner > .mar-lesson-title');
+  if (!label || all('.lds-page-header').length !== 1) return {error:'missing or duplicate page header'};
+  const measure = () => {
+    const header = box(bar), position = getComputedStyle(bar).position;
+    const title = label.innerText.trim();
+    const [left,top,right,bottom] = header;
+    const rect = label.getBoundingClientRect();
+    const visible = label.checkVisibility({visibilityProperty:true,opacityProperty:true}) &&
+      rect.width > 0 && rect.height > 0 && rect.left >= left-1 && rect.right <= right+1 &&
+      rect.top >= top-1 && rect.bottom <= bottom+1;
+    const fixed = height > 640;
+    const onTop = (!fixed && top < 0) || bar.contains(document.elementFromPoint(
+      rect.left + rect.width/2,rect.top + rect.height/2));
+    let error = null;
+    if (!visible || !onTop || !title || title !== document.title) error = 'page header title';
+    else if (position !== (fixed ? 'sticky' : 'static')) error = 'page header breakpoint';
+    else if (Math.abs(top + (fixed ? 0 : scrollY)) > 1 || left < -1 || right > width+1 ||
+             bottom >= height) error = 'page header geometry';
+    return {header,position,title,visible,error};
+  };
+  if (sample) {
+    const state = {width,height,y:scrollY,...measure(),...sample};
+    const node = sample.target ? document.getElementById(sample.target.slice(1)) : null;
+    if (sample.phase === 'start' && document.querySelector('main h1').getBoundingClientRect().top < state.header[3]-1)
+      state.error ??= 'body obscured';
+    if (node) {
+      state.rect = box(node);
+      state.focused = document.activeElement === node;
+      if (state.rect[1] < Math.max(0,state.header[3])-1 || state.rect[3] > height+1 ||
+          state.rect[3] <= state.rect[1] || !node.checkVisibility({visibilityProperty:true,opacityProperty:true}))
+        state.error ??= 'heading obscured';
+    }
+    return state;
+  }
   const result = {width,height,sticky,minLeft:Infinity,maxLeft:-Infinity,maxOffset:0,frames:[],error:null};
   const end = Math.max(0,root.scrollHeight - height);
   const positions = new Set([0,end]);
@@ -80,7 +116,9 @@ export async function scrollProbe() {
         headings.findLast(el => el.getBoundingClientRect().top <= threshold+1) ?? headings[0];
       const expected = target ? '#'+target.id : null;
       const current = active[0]?.getAttribute('href') ?? null;
-      result.frames.push({pass,y:scrollY,left,centers,images:media.map(box),benches:benches.map(box),current,expected});
+      const {error,...headerState} = measure();
+      check(!error,error);
+      result.frames.push({...headerState,pass,y:scrollY,left,centers,images:media.map(box),benches:benches.map(box),current,expected});
       result.maxOffset = Math.max(result.maxOffset,...centers.map(x => Math.abs(x-width/2)));
       check(Math.abs(scrollY-y) <= 1, 'scroll destination');
       check(!sticky || result.maxLeft-result.minLeft <= 1, 'TOC left drift');
@@ -178,7 +216,41 @@ async function main() {
   async function sweep(page) {
     const result = await page.evaluate(scrollProbe);
     record('scroll',result);
-    assert(!result.error, JSON.stringify({reason:result.error, frame:result.frames.at(-1)}));
+    assert(!result.error, JSON.stringify({reason:result.error, frame:result.frames?.at(-1)}));
+  }
+
+  async function headerChecks(page, noJS=false, zoom=false) {
+    const sample = async (phase, target) => {
+      const state = await page.evaluate(scrollProbe,{phase,noJS,target});
+      record('header',state);
+      assert(!state.error,JSON.stringify(state));
+      if (target) assert(state.rect && (phase !== 'toc' || noJS || state.focused),JSON.stringify(state));
+    };
+    for (const [phase,fraction] of [['start',0],['middle',0.5],['end',1]]) {
+      await page.evaluate(f => scrollTo({top:(document.documentElement.scrollHeight-innerHeight)*f,
+        behavior:'instant'}),fraction);
+      await sample(phase);
+    }
+    await page.evaluate(() => scrollTo({top:0,behavior:'instant'}));
+    const toc = page.locator('.lds-toc');
+    const links = toc.locator('a');
+    const hashes = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+    if (!hashes.length) return;
+    const target = hashes.find(hash => /[\u4e00-\u9fff]/.test(hash)) ?? hashes[0];
+    const destination = url+'#'+encodeURIComponent(target.slice(1));
+    if (!await toc.evaluate(el => el.open)) await toc.locator('summary').press('Enter');
+    await links.nth(hashes.indexOf(target)).press('Enter');
+    await page.waitForURL(destination);
+    if (!noJS) await page.waitForFunction(hash => '#'+document.activeElement.id === hash,target);
+    await sample('toc',target);
+    // A full document navigation resets per-tab zoom. Use native fragment navigation there.
+    await page.goto(zoom ? url+await page.locator('.lds-skip-link').getAttribute('href') : 'about:blank');
+    await page.goto(destination);
+    await page.evaluate(async disabled => {
+      await document.fonts.ready;
+      if (!disabled) await new Promise(requestAnimationFrame);
+    },noJS);
+    await sample('fragment',target);
   }
 
   async function cards(page) {
@@ -337,9 +409,10 @@ async function main() {
     await page.keyboard.press('Tab');
     const focus = await toc.locator('summary').evaluate(el => ({
       focused:document.activeElement === el && el.matches(':focus-visible'), outline:getComputedStyle(el).outline,
+      clear:el.getBoundingClientRect().top >= document.querySelector('.lds-page-header').getBoundingClientRect().bottom-1,
     }));
     record('keyboard Tab to skip and TOC', focus);
-    assert(focus.focused && !focus.outline.includes('none'));
+    assert(focus.focused && focus.clear && !focus.outline.includes('none'));
     if (width < 1200) await page.keyboard.press('Enter');
     assert(await toc.evaluate(el => el.open));
     await cards(page);
@@ -364,7 +437,9 @@ async function main() {
             return decodeURIComponent(location.hash) === hash && current.length === 1 &&
               current[0].getAttribute('href') === hash && rect.top >= -1 && rect.bottom <= innerHeight+1;
           },target);
-          record('history',{width,action,target});
+          const landing = await page.evaluate(scrollProbe,{target});
+          assert(!landing.error,JSON.stringify(landing));
+          record('history',{width,action,...landing});
         }
       }
       await page.evaluate(() => scrollTo({top:0, behavior:'instant'}));
@@ -565,6 +640,7 @@ async function main() {
         }
         assert.equal(remaining.length, 0);
       },noJS);
+      await open(context,page => headerChecks(page,noJS),noJS);
       if (!noJS) report.widths.push(width);
     } finally { await context.close(); }
   }
@@ -599,6 +675,8 @@ async function main() {
           await cards(page);
           await page.keyboard.press('Escape');
           await viewers(page,'zoom-200');
+          await headerChecks(page,false,true);
+          assert.equal(await page.evaluate(() => devicePixelRatio),after.dpr);
           report.nativeZoom = 200;
         });
       } finally { await context.close(); }

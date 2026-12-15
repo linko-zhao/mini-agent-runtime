@@ -98,7 +98,10 @@ class MarProduction(unittest.TestCase):
 
 
 class SmokeEvidence(unittest.TestCase):
-    html = ('<main><h2 id="one">One</h2><figure><img></figure>'
+    heading = ('<title>示例 &amp; Test</title><header class="lds-page-header">'
+               '<div class="lds-header-inner"><span class="mar-lesson-title">示例 &amp; Test</span>'
+               '</div></header><main><h1>示例 &amp; <code>Test</code></h1>').encode()
+    html = heading + ('<h2 id="one">One</h2><figure><img></figure>'
             '<details><figure><img></figure></details>'
             '<section aria-label="模拟回放：A" data-mar-scenario="{}"><a download="a.json"></a></section></main>').encode()
 
@@ -108,10 +111,26 @@ class SmokeEvidence(unittest.TestCase):
         def record(step, **result):
             rows.append(dict(step=step, result=result))
 
+        def header(w, h, y):
+            top = 0 if h > 640 else -y
+            return dict(title="示例 & Test", visible=True, header=[0, top, w, top+65],
+                        position="sticky" if h > 640 else "static")
+
         zoom = (320, 402)
-        for w, h in (*mar._VIEWPORTS, (1440, 900), zoom):
+        boundaries = [(w, 900) for w in (480, 481, 767, 768, 1199, 1200)]
+        boundaries.extend((1200, h) for h in (639, 640, 641))
+        for w, h in (*mar._VIEWPORTS, (1440, 900), *boundaries, zoom):
             size = dict(width=w, height=h)
             record("native zoom after" if (w, h) == zoom else "initial", **size)
+            for no_js in ([False, True] if (w, h) == (320, 900) else [False]):
+                if no_js:
+                    record("no-js", **size)
+                for phase, y in zip(("start", "middle", "end", "toc", "fragment"), (0, 50, 100, 70, 70)):
+                    nav = dict(target="#one", rect=[10, 66, 210, 95], focused=not no_js) if y == 70 else {}
+                    record("header", phase=phase, y=y, noJS=no_js, error=None,
+                           **header(w, h, y), **size, **nav)
+            if (w, h) in boundaries:
+                continue
             record("cards", count=1, invalid=-1, **size)
             if media:
                 for index in range(2):
@@ -123,7 +142,7 @@ class SmokeEvidence(unittest.TestCase):
             for name in ("down", "up", "fast-down", "fast-up"):
                 for y in ((0, 100) if name.endswith("down") else (100, 0)):
                     boxes = [[20, 10-y, 210, 40-y]] if media else []
-                    frames.append({"pass": name, "y": y, "left": 15, "centers": [w/2],
+                    frames.append({**header(w, h, y), "pass": name, "y": y, "left": 15, "centers": [w/2],
                                    "images": boxes, "benches": boxes, "current": "#one", "expected": "#one"})
             record("scroll", sticky=w >= 1200, minLeft=15, maxLeft=15, maxOffset=0,
                    frames=frames, error=None, **size)
@@ -136,10 +155,33 @@ class SmokeEvidence(unittest.TestCase):
 
     def test_complete_and_plain_pages(self):
         mar.validate_smoke(self.observations(), self.html)
-        mar.validate_smoke(self.observations(False), b'<main><h2 id="one">One</h2></main>')
+        mar.validate_smoke(self.observations(False), self.heading + b'<h2 id="one">One</h2></main>')
+
+    def test_native_header_required(self):
+        for html in (self.html[len(self.heading):], self.html.replace(b"lds-page-header", b"other"),
+                     self.html.replace(b"mar-lesson-title", b"other"), self.html.replace(b"Test", b"A", 1),
+                     self.html.replace(b"<code>Test", b"<code>B")):
+            with self.subTest(html=html), self.assertRaisesRegex(ValueError, "native header"):
+                mar.validate_smoke(self.observations(), html)
+
+    def test_header_landings_and_breakpoints(self):
+        for height, phase, changes in [
+            (640, "middle", dict(position="sticky")), (639, "end", dict(header=[0, 0, 1200, 65])),
+            (641, "end", dict(position="static")), (641, "start", dict(title="other")),
+            (641, "middle", dict(y=0)), (641, "end", dict(error="hidden")),
+            (402, "fragment", dict(target="#wrong")), (844, "toc", dict(focused=False)),
+            (844, "fragment", dict(rect=[0, 50, 200, 70])), (640, "toc", dict(rect=[0, 610, 200, 660])),
+        ]:
+            with self.subTest(height=height, phase=phase, changes=changes), self.assertRaises(ValueError):
+                rows = self.observations()
+                next(r for r in (row["result"] for row in rows if row["step"] == "header")
+                     if r["height"] == height and r["phase"] == phase).update(changes)
+                mar.validate_smoke(rows, self.html)
+        with self.assertRaises(ValueError):
+            mar.validate_smoke([r for r in self.observations() if r["result"].get("height") != 640], self.html)
 
     def test_missing_or_failed_observations(self):
-        for step in ("viewer", "cards", "scroll", "reflow"):
+        for step in ("viewer", "cards", "scroll", "reflow", "header", "no-js"):
             with self.subTest(missing=step), self.assertRaises(ValueError):
                 rows = self.observations()
                 rows.remove(next(r for r in reversed(rows) if r["step"] == step))
@@ -149,6 +191,8 @@ class SmokeEvidence(unittest.TestCase):
             ("reflow", dict(preserved=False)), ("reflow", dict(scenarioId="B")),
             ("reflow", dict(file="other.json")), ("cards", dict(invalid=0)), ("cards", dict(count=0)),
             ("scroll", dict(error="drift")), ("scroll", dict(sticky=False)),
+            ("frame", dict(header=None)), ("frame", dict(header=[0, 2, 1920, 67])),
+            ("frame", dict(visible=False)), ("frame", dict(title="other")),
             ("frame", dict(current="#wrong")), ("frame", dict(centers=[962])),
             ("frame", dict(images=[])), ("frame", dict(left=18)), ("frame", dict(y=90)),
         ]:
