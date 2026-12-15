@@ -604,7 +604,26 @@ html.lds-viewing-gutter { scrollbar-gutter: stable; }
 .lds-workbench-matrix { inline-size: 100%; border-collapse: collapse; font-size: var(--font-size-support); }
 .lds-workbench-matrix th, .lds-workbench-matrix td { padding: var(--space-2); border-block-end: var(--border-width) solid var(--border-default); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 
-:root { --lds-header-height: 0px; }
+.mar-course-name {
+  padding-inline-end: var(--space-4);
+  border-inline-end: var(--border-width) solid var(--border-strong);
+  color: var(--text-heading);
+  font-weight: var(--font-weight-page);
+  line-height: var(--font-leading-ui);
+}
+.mar-lesson-title {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  font-size: var(--font-size-support);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--font-leading-ui);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .lds-page-content img:not(.lds-figure img) { max-inline-size: 100%; height: auto; }
 .lds-workbench [hidden] { display: none !important; }
 [data-workbench-predictions] fieldset {
@@ -620,6 +639,12 @@ html.lds-viewing-gutter { scrollbar-gutter: stable; }
 </head>
 <body>
 <a class="lds-skip-link" href="#content">跳到正文</a>
+<header class="lds-page-header">
+  <div class="lds-header-inner">
+    <strong class="mar-course-name" title="Mini Agent Runtime">MAR</strong>
+    <span class="mar-lesson-title">L01 模型如何通过工具回答文档问题</span>
+  </div>
+</header>
 <div class="lds-page-shell">
 <details class="lds-toc"><summary>目录</summary><nav aria-label="目录"><ul><li><a href="#一句话需要什么证据">一句话需要什么证据</a></li>
 <li><a href="#第一次往返谁拿到了什么">第一次往返：谁拿到了什么</a></li>
@@ -1182,7 +1207,7 @@ func contextError(ctx context.Context) error {
 </div></details></div>
 </main>
 </div>
-<script>// LDS owns directory tracking; these links only reveal native disclosures.
+<script>// LDS owns directory tracking; MAR reveals disclosures and preserves native history offsets.
 (() => {
   function fragmentId(hash) {
     try {
@@ -1203,9 +1228,37 @@ func contextError(ctx context.Context) error {
     return target;
   }
 
+  // A compact TOC click queues an LDS realignment. Back can restore the
+  // previous entry before that frame runs, with hashchange still pending.
+  let pendingLink;
+  window.addEventListener('popstate', () => {
+    const link = pendingLink;
+    if (!link || link.hash === location.hash) return;
+    const stale = document.getElementById(fragmentId(link.hash));
+    const hash = location.hash;
+    // Scroll events precede animation frames. Keep the browser's actual
+    // restored offset, including any manual scrolling in the previous entry.
+    let restored;
+    const remember = () => { restored = scrollY; };
+    window.addEventListener('scroll', remember);
+    requestAnimationFrame(() => {
+      window.removeEventListener('scroll', remember);
+      if (!stale || hash !== location.hash || restored === undefined || restored === scrollY) return;
+      const margin = parseFloat(getComputedStyle(stale).scrollMarginBlockStart);
+      if (Math.abs(stale.getBoundingClientRect().top - margin) <= 1) {
+        window.scrollTo({ top: restored, behavior: 'instant' });
+      }
+    });
+  });
+
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    const href = event.target.closest('a[href^="#"]')?.getAttribute('href');
+    const link = event.target.closest('a[href^="#"]');
+    if (link?.closest('.lds-toc:not([open])')) {
+      pendingLink = link;
+      requestAnimationFrame(() => { pendingLink = undefined; });
+    }
+    const href = link?.getAttribute('href');
     if (href) reveal(href);
   });
   function restoreFragment() {

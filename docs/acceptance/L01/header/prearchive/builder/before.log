@@ -1,0 +1,20 @@
+F
+======================================================================
+FAIL: test_header_uses_plain_escaped_lesson_title_and_preserves_body_heading (test_course_render.CourseRenderCliTest.test_header_uses_plain_escaped_lesson_title_and_preserves_body_heading)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/mini-agent-runtime/scripts/test_course_render.py", line 145, in test_header_uses_plain_escaped_lesson_title_and_preserves_body_heading
+    self.assertEqual(doc.find("header", cls="lds-page-header"), [header])
+AssertionError: Lists differ: [] != [<test_course_render.Node object at 0x7fb928c6e5d0>]
+
+Second list contains 1 additional elements.
+First extra element 0:
+<test_course_render.Node object at 0x7fb928c6e5d0>
+
+- []
++ [<test_course_render.Node object at 0x7fb928c6e5d0>]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.256s
+
+FAILED (failures=1)

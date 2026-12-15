@@ -1,0 +1,70 @@
+Traceback (most recent call last):
+  File "<string>", line 8, in <module>
+  File "/workspace/mini-agent-runtime/scripts/course_domain.py", line 360, in _scroll
+    _header(frame, w, h, page)
+  File "/workspace/mini-agent-runtime/scripts/course_domain.py", line 310, in _header
+    _check(frame.get("title") == page.title and frame.get("visible") is True
+                                 ^^^^^^^^^^
+AttributeError: '_Preview' object has no attribute 'title'
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: python3 -c 
+import json, sys
+from pathlib import Path
+from course_domain import _Preview, _scroll
+page = _Preview()
+page.feed(Path(sys.argv[1]).read_text())
+assert (page.figures, page.visible) == (3, 1)
+_scroll(json.load(sys.stdin), page)
+ /tmp/mar-folds-aLWgBG/preview.html
+Traceback (most recent call last):
+  File "<string>", line 8, in <module>
+  File "/workspace/mini-agent-runtime/scripts/course_domain.py", line 360, in _scroll
+    _header(frame, w, h, page)
+  File "/workspace/mini-agent-runtime/scripts/course_domain.py", line 310, in _header
+    _check(frame.get("title") == page.title and frame.get("visible") is True
+                                 ^^^^^^^^^^
+AttributeError: '_Preview' object has no attribute 'title'
+
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:943:11)
+    at execFileSync (node:child_process:979:15)
+    at file:///workspace/mini-agent-runtime/tests/test_mar_folded_figures.mjs:34:5 {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(457) [Uint8Array] [
+       84, 114,  97,  99, 101,  98,  97,  99, 107,  32,  40, 109,
+      111, 115, 116,  32, 114, 101,  99, 101, 110, 116,  32,  99,
+       97, 108, 108,  32, 108,  97, 115, 116,  41,  58,  10,  32,
+       32,  70, 105, 108, 101,  32,  34,  60, 115, 116, 114, 105,
+      110, 103,  62,  34,  44,  32, 108, 105, 110, 101,  32,  56,
+       44,  32, 105, 110,  32,  60, 109, 111, 100, 117, 108, 101,
+       62,  10,  32,  32,  70, 105, 108, 101,  32,  34,  47, 119,
+      111, 114, 107, 115, 112,  97,  99, 101,  47, 109, 105, 110,
+      105,  45,  97, 103,
+      ... 357 more items
+    ]
+  ],
+  pid: 42134,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(457) [Uint8Array] [
+     84, 114,  97,  99, 101,  98,  97,  99, 107,  32,  40, 109,
+    111, 115, 116,  32, 114, 101,  99, 101, 110, 116,  32,  99,
+     97, 108, 108,  32, 108,  97, 115, 116,  41,  58,  10,  32,
+     32,  70, 105, 108, 101,  32,  34,  60, 115, 116, 114, 105,
+    110, 103,  62,  34,  44,  32, 108, 105, 110, 101,  32,  56,
+     44,  32, 105, 110,  32,  60, 109, 111, 100, 117, 108, 101,
+     62,  10,  32,  32,  70, 105, 108, 101,  32,  34,  47, 119,
+    111, 114, 107, 115, 112,  97,  99, 101,  47, 109, 105, 110,
+    105,  45,  97, 103,
+    ... 357 more items
+  ]
+}
+
+Node.js v24.22.3

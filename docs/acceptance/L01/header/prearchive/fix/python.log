@@ -1,0 +1,14 @@
+test_accepted_selection_is_ordered_and_authorized (test_course_domain.MarProduction.test_accepted_selection_is_ordered_and_authorized) ... ok
+test_build_receives_locked_inputs_and_separate_outputs (test_course_domain.MarProduction.test_build_receives_locked_inputs_and_separate_outputs) ... ok
+test_each_review_has_a_matrix (test_course_domain.MarProduction.test_each_review_has_a_matrix) ... ok
+test_false_ready_cannot_substitute_for_handoff (test_course_domain.MarProduction.test_false_ready_cannot_substitute_for_handoff) ... ok
+test_freeze_verifies_module_and_all_declared_inputs (test_course_domain.MarProduction.test_freeze_verifies_module_and_all_declared_inputs) ... ok
+test_complete_and_plain_pages (test_course_domain.SmokeEvidence.test_complete_and_plain_pages) ... ok
+test_header_landings_and_breakpoints (test_course_domain.SmokeEvidence.test_header_landings_and_breakpoints) ... ok
+test_missing_or_failed_observations (test_course_domain.SmokeEvidence.test_missing_or_failed_observations) ... ok
+test_native_header_required (test_course_domain.SmokeEvidence.test_native_header_required) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.095s
+
+OK

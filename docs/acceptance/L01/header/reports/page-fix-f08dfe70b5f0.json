@@ -1,0 +1,139 @@
+{
+  "agentId": "/root/header_pagefix",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "1820dcedffebe42a903fe6c1a6eff347de0ce80a4a561652e3a1f02b80a048fa",
+  "role": "page-fix",
+  "round": 1,
+  "runId": "mar39",
+  "taskId": "page-fix-f08dfe70b5f0",
+  "version": "1.0.0",
+  "result": "pass",
+  "summary": "I1/I2 已在 MAR 呈现输入修订并通过临时预览回归。仅紧凑目录点击同帧内历史已变且旧定位覆盖原生滚动时恢复浏览器位置。请独立重建、双审。",
+  "checks": [
+    {
+      "checkId": "changes",
+      "status": "pass",
+      "command": "git diff --check && node --check scripts/course_render/fragments.js && git diff 7a5583389efd7d6d334ad00dd6c513209bd5dd86 0d4597cf425e964840cc0f4ed6c80814955d3a86 -- scripts/course_render/fragments.js",
+      "environment": "Linux / Chromium 151.0.7922.34 offline / Node v24.22.3 / Python 3.12.14 / LDS 0.2.0",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/changes.patch",
+          "sha256": "c00e3180a549dc81ca2c313ce24a1d8ed62af2ad8c1ae7509774e75be27cc7a0"
+        }
+      ],
+      "reason": "仅改 MAR 片段处理脚本。未变更 LDS、候选、测试或正式页面。"
+    },
+    {
+      "checkId": "regression",
+      "status": "pass",
+      "command": "d=/workspace/work/runs/mar39/tasks/page-fix-f08dfe70b5f0\nnode tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/build-0a47e8e6b6d5/artifacts/preview.html\npython -B scripts/build-course-preview.py --source docs/course-v2/l01-candidate/content.md --output $d/artifacts/preview.html\nnode tests/test_mar_presentation.mjs --html $d/artifacts/preview.html\nnode $d/evidence/repeat.cjs /workspace/work/runs/mar39/tasks/build-0a47e8e6b6d5/artifacts/preview.html\nnode $d/evidence/repeat.cjs $d/artifacts/preview.html\nTASK=$d node $d/evidence/recheck.cjs\nnode $d/evidence/stress.cjs $d/artifacts/preview.html\nnode $d/evidence/manual.cjs $d/artifacts/preview.html\nnode $d/evidence/hash.cjs /workspace/work/runs/mar39/tasks/build-0a47e8e6b6d5/artifacts/preview.html\nnode $d/evidence/hash.cjs $d/artifacts/preview.html\npython -B -m unittest discover -s scripts -p test_course_render.py -v\nnode scripts/smoke-mar.mjs --html $d/artifacts/preview.html --source docs/course-v2/l01-candidate/content.md --out $d/evidence/smoke",
+      "environment": "Linux / Chromium 151.0.7922.34 offline / Node v24.22.3 / Python 3.12.14 / LDS 0.2.0",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/after.log",
+          "sha256": "6f493ae04892854dfa2febcfbc81f5985fb50c9e77999a31c5c7338dc9612cb3"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/again-0.png",
+          "sha256": "9c8712d6a83b4aa85a0bbec67a40088cb7dfe8f4a24df9534cdb5b9f8a669a4f"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/again-1000.png",
+          "sha256": "9c8712d6a83b4aa85a0bbec67a40088cb7dfe8f4a24df9534cdb5b9f8a669a4f"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/again-200.png",
+          "sha256": "9c8712d6a83b4aa85a0bbec67a40088cb7dfe8f4a24df9534cdb5b9f8a669a4f"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/again-50.png",
+          "sha256": "9c8712d6a83b4aa85a0bbec67a40088cb7dfe8f4a24df9534cdb5b9f8a669a4f"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/again-500.png",
+          "sha256": "9c8712d6a83b4aa85a0bbec67a40088cb7dfe8f4a24df9534cdb5b9f8a669a4f"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/before.log",
+          "sha256": "6ce4122d03968a7045552cbf7d3193a3ebc353bbdae35750edcfbb6d7a2ad2fe"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/hash-before.log",
+          "sha256": "26ab55a46ee224a2056a36f280af4bdb1f3b74cd6e0865b1c299d724502936d5"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/hash.cjs",
+          "sha256": "ee0410af2ebfc034ef9ebe0deafb019ffe6de9c7647c19e4d2cc09eb396c8516"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/hash.log",
+          "sha256": "8ee37f5d269e7d93dc7217c6623bf0a7e59f1f135be2003221947a6cfd29f0dc"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/manual.cjs",
+          "sha256": "ccd337bb98ab5cc1e0d1b158d714cf5af1d6f2cbfa394874269182cc72441d3d"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/manual.log",
+          "sha256": "15242aba936acb89a97866d3ec68375b989c5470848ee1a6ce56e0e32c8cc474"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/recheck.cjs",
+          "sha256": "20f42ebf74326eefc3a7071c3b25d3ba56a4c519df84aa9b06123b1bdb6548e1"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/recheck.log",
+          "sha256": "878825dfa8ef65a761bcb35bb018bcf616f2b53326763792e7c0c0916161b25d"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/render.log",
+          "sha256": "7b11e30c15e5e14de0357e9139e6021314532cf2b47637fb2fecc9a34006246d"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/repeat.cjs",
+          "sha256": "536eb75b7b2a8d45c041759c1d08954ae3db5ca3fba61abc177407450cb21e69"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/repeat.log",
+          "sha256": "92a721becee9d11264e8c85c774dea6fec626832bdcca6e76122a2bb628ad155"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/repro.log",
+          "sha256": "df5ec289ff6107bbd58c6a0de441b22df0e07d4ae161fd7a49afc45bce0220dc"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/smoke.log",
+          "sha256": "fe3b6719475ed41d1376adadcad31028884a2d78db16964d886c754456d4d852"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/stress.cjs",
+          "sha256": "5f757f295a23ca352b20f1b16a9dfcb4da8e222d7a5ab60f9c2ad15eeda6359a"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/stress.log",
+          "sha256": "d7b9ea757ffe74af1c4771d61c8d1c6e799f01b911f921433e25a13091732324"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/smoke/browser.json",
+          "sha256": "82e2ecddd4ca951b08e1a73200f6d4f9747bf5d573d7e5705190fc3218ea4f8c"
+        },
+        {
+          "path": "tasks/page-fix-f08dfe70b5f0/evidence/smoke/browser.jsonl",
+          "sha256": "6bc345fdc6e242cb7807ca1bfb390f2b8b4ad15633baa58bee90e2b94b79a4c0"
+        }
+      ],
+      "reason": "原件普通重复未稳定触发，强制同帧两宽度均失败。修后同帧回归与 48 轮压力测试、完整 smoke、手动偏移 pushState 后退及前进刷新通过。补充探针 hash.cjs 直接赋 location.hash 时预期保留偏移的假设不成立，原件和修订版同样回到锚点（1394→1194），未干涉原生行为。"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/page-fix-f08dfe70b5f0/artifacts/fixes.json",
+      "sha256": "ac48e692259138f214640a488f1c0eab3ea590706d11d733710fb2052b6d6bf9"
+    },
+    {
+      "path": "tasks/page-fix-f08dfe70b5f0/artifacts/preview.html",
+      "sha256": "db6114a7edf67028782b8904b391bbc40baa0f0c5c5d75ef72a43633c29efb7b"
+    }
+  ]
+}

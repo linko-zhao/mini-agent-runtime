@@ -1,0 +1,107 @@
+{
+  "agentId": "/root/header_delivery",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "a6daf30a7f29a4c51cfa8f19a281b9ca1417bd45417a307e4d3532b91f05b55c",
+  "role": "delivery",
+  "round": 1,
+  "runId": "mar39",
+  "taskId": "delivery-de00d3b4ca30",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "scope",
+      "status": "pass",
+      "command": "读取 mar39 运行、报告及 header 归档。仓库根执行 python -B /workspace/work/runs/mar39/tasks/delivery-de00d3b4ca30/evidence/audit.py，sha256sum -c SHA256SUMS（两归档目录），node scripts/course_render/vendor/verify-vendor.mjs 配合 vendor-lock.json 和 ZIP",
+      "environment": "Linux x86_64 /workspace/mini-agent-runtime，source /workspace/work/environment，Python 3.12，Node 24，Chromium 151.0.7922.34",
+      "evidence": [
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/audit.py",
+          "sha256": "c65315319e5d78a96184aa2d39b3116f994d4fb9719debae0ca89c18fb913740"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/audit.log",
+          "sha256": "7ce91dba6f58944e97fce44dc3309d8d7a7f362e17a8f18c85a8fd31d8b2b8d7"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/verification.log",
+          "sha256": "7c8bc1afd6ad947d9efc7d746c300af3665295be21354c7c3f1578c561981517"
+        }
+      ],
+      "reason": "回读 authorization/request.txt 与 header/authorization.txt。仅授权原开发分支 L01 常驻标题栏、规范与独立验收。远端 main 159ba6fcda64f2e17c89404b90fff258d98acc86 与登记一致。构建 0d4597cf425e964840cc0f4ed6c80814955d3a86 及待交付 header/L01.html 字节相符，仅准收件后原样复制至 docs/acceptance/L01/L01.html，未核后续提交。"
+    },
+    {
+      "checkId": "chain",
+      "status": "pass",
+      "command": "读取 mar39 运行、报告及 header 归档。仓库根执行 python -B /workspace/work/runs/mar39/tasks/delivery-de00d3b4ca30/evidence/audit.py，sha256sum -c SHA256SUMS（两归档目录），node scripts/course_render/vendor/verify-vendor.mjs 配合 vendor-lock.json 和 ZIP",
+      "environment": "Linux x86_64 /workspace/mini-agent-runtime，source /workspace/work/environment，Python 3.12，Node 24，Chromium 151.0.7922.34",
+      "evidence": [
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/audit.py",
+          "sha256": "c65315319e5d78a96184aa2d39b3116f994d4fb9719debae0ca89c18fb913740"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/audit.log",
+          "sha256": "7ce91dba6f58944e97fce44dc3309d8d7a7f362e17a8f18c85a8fd31d8b2b8d7"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/verification.log",
+          "sha256": "7c8bc1afd6ad947d9efc7d746c300af3665295be21354c7c3f1578c561981517"
+        }
+      ],
+      "reason": "复算 run、before、历史前十任务、19 份派工回执与任务包摘要，并与 supplementary 的 13 个独立身份查重，均有空白派工记录。依据磁盘凭证核验。S1 选课、S2 固定 R0 研究设计、S3 作者稿、S4 教学与技术双审及 S5 决策仍匹配同一候选，26 项冻结输入与当前文件一致。只变呈现与验收，从 S6 重走。三个页面分别按固定提交复算，最终两席同页同轮。"
+    },
+    {
+      "checkId": "gates",
+      "status": "pass",
+      "command": "读取 mar39 运行、报告及 header 归档。仓库根执行 python -B /workspace/work/runs/mar39/tasks/delivery-de00d3b4ca30/evidence/audit.py，sha256sum -c SHA256SUMS（两归档目录），node scripts/course_render/vendor/verify-vendor.mjs 配合 vendor-lock.json 和 ZIP，node tests/test_mar_presentation.mjs --html /workspace/work/header/L01.html",
+      "environment": "Linux x86_64 /workspace/mini-agent-runtime，source /workspace/work/environment，Python 3.12，Node 24，Chromium 151.0.7922.34",
+      "evidence": [
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/audit.py",
+          "sha256": "c65315319e5d78a96184aa2d39b3116f994d4fb9719debae0ca89c18fb913740"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/audit.log",
+          "sha256": "7ce91dba6f58944e97fce44dc3309d8d7a7f362e17a8f18c85a8fd31d8b2b8d7"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/verification.log",
+          "sha256": "7c8bc1afd6ad947d9efc7d746c300af3665295be21354c7c3f1578c561981517"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/presentation.log",
+          "sha256": "fa51fad706c5c6fe071a558bd9f8a86480ecdb062c6b6d06579b528050adf182"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/retest.log",
+          "sha256": "f84d4476f17150c6f203bb909d3b5d8e8fbe877ff6c91497c17858a54d9b6834"
+        }
+      ],
+      "reason": "核对 prearchive、history-archive、fix-review 及报告。首轮两席复现紧凑目录后退错位，F-HISTORY-320、V01 并入 I1/I2，修复仅动呈现，内容 0/3，页面 1/3。build-4a4731c5eb31 引用空 cmp 日志被拒，换席不再扣轮，新席以退出码及重复摘要验证，C01–06、37 项测试通过。新双审各 430 行含 95 条标题栏采样和 180 张截图，C07–08、离线、缩放、无脚本、交互及回退通过，I1/I2 均关闭。独立补测首次因套接字过长未启动，缩短临时路径后通过。无未闭 P0/P1 或 P2。P3 窄屏图字偏小有正文等价说明及原图。仅 Chromium，未承诺手动偏移的逐像素恢复。"
+    },
+    {
+      "checkId": "protected",
+      "status": "pass",
+      "command": "读取 mar39 运行、报告及 header 归档。仓库根执行 python -B /workspace/work/runs/mar39/tasks/delivery-de00d3b4ca30/evidence/audit.py，sha256sum -c SHA256SUMS（两归档目录），node scripts/course_render/vendor/verify-vendor.mjs 配合 vendor-lock.json 和 ZIP",
+      "environment": "Linux x86_64 /workspace/mini-agent-runtime，source /workspace/work/environment，Python 3.12，Node 24，Chromium 151.0.7922.34",
+      "evidence": [
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/audit.py",
+          "sha256": "c65315319e5d78a96184aa2d39b3116f994d4fb9719debae0ca89c18fb913740"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/audit.log",
+          "sha256": "7ce91dba6f58944e97fce44dc3309d8d7a7f362e17a8f18c85a8fd31d8b2b8d7"
+        },
+        {
+          "path": "tasks/delivery-de00d3b4ca30/evidence/verification.log",
+          "sha256": "7c8bc1afd6ad947d9efc7d746c300af3665295be21354c7c3f1578c561981517"
+        }
+      ],
+      "reason": "对比远端主线及原开发分支，正式索引与 manifest、Runtime、归档和工作流未变，本轮候选及 vendor 零差异，LDS 0.2.0 ZIP 摘要验证通过。记录 publicationStatus 为 None，无发布、调度或学习进度变更凭证。外部调度后台未另行操作。"
+    }
+  ],
+  "findings": []
+}

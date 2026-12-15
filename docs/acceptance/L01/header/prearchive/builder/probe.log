@@ -1,0 +1,121 @@
+151.0.7922.34
+preview true 320 {
+  position: 'sticky',
+  bottom: 65,
+  width: 320,
+  match: true,
+  lines: 2,
+  clamp: false,
+  y: 80.625,
+  margin: '81px'
+}
+preview true 390 {
+  position: 'static',
+  bottom: -985,
+  width: 390,
+  match: true,
+  lines: 1,
+  clamp: false,
+  y: 80.640625,
+  margin: '81px'
+}
+preview true 1440 {
+  position: 'sticky',
+  bottom: 65,
+  width: 1440,
+  match: true,
+  lines: 1,
+  clamp: false,
+  y: 81.109375,
+  margin: '81px'
+}
+preview false 320 {
+  position: 'sticky',
+  bottom: 65,
+  width: 320,
+  match: true,
+  lines: 2,
+  clamp: false,
+  y: 79.625,
+  margin: '80px'
+}
+preview false 390 {
+  position: 'static',
+  bottom: -1378,
+  width: 390,
+  match: true,
+  lines: 1,
+  clamp: false,
+  y: 79.640625,
+  margin: '80px'
+}
+preview false 1440 {
+  position: 'sticky',
+  bottom: 65,
+  width: 1440,
+  match: true,
+  lines: 1,
+  clamp: false,
+  y: 80.109375,
+  margin: '80px'
+}
+long true 320 {
+  position: 'sticky',
+  bottom: 65,
+  width: 320,
+  match: true,
+  lines: 2,
+  clamp: true,
+  y: 80.796875,
+  margin: '81px'
+}
+long true 390 {
+  position: 'static',
+  bottom: -1069,
+  width: 390,
+  match: true,
+  lines: 2,
+  clamp: true,
+  y: 80.640625,
+  margin: '81px'
+}
+long true 1440 {
+  position: 'sticky',
+  bottom: 65,
+  width: 1440,
+  match: true,
+  lines: 2,
+  clamp: true,
+  y: 81.3125,
+  margin: '81px'
+}
+long false 320 {
+  position: 'sticky',
+  bottom: 65,
+  width: 320,
+  match: true,
+  lines: 2,
+  clamp: true,
+  y: 79.796875,
+  margin: '80px'
+}
+long false 390 {
+  position: 'static',
+  bottom: -1126,
+  width: 390,
+  match: true,
+  lines: 2,
+  clamp: true,
+  y: 79.640625,
+  margin: '80px'
+}
+long false 1440 {
+  position: 'sticky',
+  bottom: 65,
+  width: 1440,
+  match: true,
+  lines: 2,
+  clamp: true,
+  y: 80.3125,
+  margin: '80px'
+}

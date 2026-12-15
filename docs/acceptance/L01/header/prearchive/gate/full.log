@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/workspace/work/header/gate/check.py", line 7, in <module>
+    mar.validate_smoke(rows,html)
+  File "/workspace/mini-agent-runtime/scripts/course_domain.py", line 399, in validate_smoke
+    _check("failed" not in steps and len(steps["native zoom after"]) == 1, "run")
+  File "/workspace/mini-agent-runtime/scripts/course_domain.py", line 299, in _check
+    raise ValueError(f"invalid smoke-mar {step} evidence")
+ValueError: invalid smoke-mar run evidence

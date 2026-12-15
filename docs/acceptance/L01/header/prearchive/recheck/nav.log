@@ -1,0 +1,17 @@
+{"width":1200,"height":639,"y":1025,"header":[0,-1025,1200,-960],"position":"static","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[280,80.90625,920,114.5],"focused":true}
+{"width":1200,"height":639,"y":1025,"header":[0,-1025,1200,-960],"position":"static","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[280,80.90625,920,114.5],"focused":true}
+{"width":1200,"height":640,"y":1025,"header":[0,-1025,1200,-960],"position":"static","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[280,80.90625,920,114.5],"focused":true}
+{"width":1200,"height":640,"y":1025,"header":[0,-1025,1200,-960],"position":"static","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[280,80.90625,920,114.5],"focused":true}
+{"width":1200,"height":641,"y":571,"header":[0,0,1200,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[280,81.109375,920,114.703125],"focused":true}
+{"width":1200,"height":641,"y":571,"header":[0,0,1200,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[280,81.109375,920,114.703125],"focused":true}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Resulting promise was garbage collected.
+    at /workspace/work/header/recheck/run.mjs:17:9 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.22.3

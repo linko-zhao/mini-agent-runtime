@@ -1,0 +1,30 @@
+{"width":1200,"height":639,"y":1025,"header":[0,-1025,1200,-960],"position":"static","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[280,80.90625,920,114.5],"focused":true}
+{"width":1200,"height":639,"y":1025,"header":[0,-1025,1200,-960],"position":"static","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[280,80.90625,920,114.5],"focused":true}
+{"width":1200,"height":640,"y":1025,"header":[0,-1025,1200,-960],"position":"static","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[280,80.90625,920,114.5],"focused":true}
+{"width":1200,"height":640,"y":1025,"header":[0,-1025,1200,-960],"position":"static","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[280,80.90625,920,114.5],"focused":true}
+{"width":1200,"height":641,"y":571,"header":[0,0,1200,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[280,81.109375,920,114.703125],"focused":true}
+{"width":1200,"height":641,"y":571,"header":[0,0,1200,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[280,81.109375,920,114.703125],"focused":true}
+{"width":320,"height":900,"y":1587,"header":[0,0,320,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[16,79.625,304,113.21875],"focused":true}
+{"width":320,"height":900,"y":1195,"header":[0,0,320,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[16,79.625,304,113.21875],"focused":true}
+{"width":390,"height":844,"y":1050,"header":[0,0,390,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[16,80.640625,374,114.234375],"focused":true}
+{"width":390,"height":844,"y":1050,"header":[0,0,390,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[16,80.640625,374,114.234375],"focused":true}
+{"width":1536,"height":864,"y":571,"header":[0,0,1536,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"toc","rect":[448,81.109375,1088,114.703125],"focused":true}
+{"width":1536,"height":864,"y":571,"header":[0,0,1536,65],"position":"sticky","title":"L01 模型如何通过工具回答文档问题","visible":true,"error":null,"target":"#一句话需要什么证据","phase":"fragment","rect":[448,81.109375,1088,114.703125],"focused":true}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+1 !== 2
+
+    at file:///workspace/work/header/recheck/run.mjs:23:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
