@@ -49,8 +49,12 @@ export async function scrollProbe() {
   check(blocks.length && end > 0 && scrollY === 0, 'missing scroll range or reading blocks');
   for (const [pass,ys] of [['down',normal],['up',[...normal].reverse()],['fast-down',fast],['fast-up',[...fast].reverse()]]) {
     for (const y of ys) {
-      if (y !== scrollY) {
-        const moved = new Promise(resolve => {
+      // Instant scrolling updates scrollY synchronously and queues the event.
+      // At 200% zoom the rounded end can clamp to the same half-pixel twice.
+      const before = scrollY;
+      scrollTo({top:y,behavior:'instant'});
+      if (scrollY !== before) {
+        await new Promise(resolve => {
           const timer = setTimeout(() => {
             result.error = 'scroll event timeout at '+y;
             resolve();
@@ -60,8 +64,6 @@ export async function scrollProbe() {
             resolve();
           }), {once:true});
         });
-        scrollTo({top:y,behavior:'instant'});
-        await moved;
       } else await new Promise(requestAnimationFrame);
       const rail = toc.getBoundingClientRect();
       const left = rail.left;
@@ -129,7 +131,8 @@ export async function inspectFigure(figure) {
       await region.press('ArrowRight');
       await figure.page().waitForFunction(el => el === document.activeElement && el.scrollLeft > 0,
         await region.elementHandle());
-      await region.press('Home');
+      // Home can scroll the page while the viewer records its return position.
+      await region.evaluate(el => el.scrollTo({left:0,behavior:'instant'}));
     }
   }
   return closed;
