@@ -1,0 +1,125 @@
+{
+  "version": "1.0.0",
+  "runId": "mar39",
+  "lessonId": "L01",
+  "taskId": "preflight",
+  "role": "preflight",
+  "agentId": "/root/preflight",
+  "candidateId": null,
+  "pageId": null,
+  "round": 0,
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "S1-auth",
+      "status": "pass",
+      "command": "cat $R/authorization/{preview.json,request.txt}; sha256sum $R/authorization/request.txt $D/header.json",
+      "environment": "Linux bash -ec, Python 3.12.14, mini-agent-runtime 根目录，R 为 mar39，D 为本席目录",
+      "reason": "Issue 39 本次会话原件与授权、派工头摘要相符，仅 L01 预览，禁发布和调度，两类各三轮。 退出码 0。",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-auth.json",
+          "sha256": "6c4b0249db1cceaaf4314177a40332b426807872e177f1dec328fa6f8ffcb445"
+        }
+      ]
+    },
+    {
+      "checkId": "S1-main",
+      "status": "pass",
+      "command": "git branch --show-current; git rev-parse HEAD origin/main; git status --short; cat $R/authorization/main.txt; git diff --name-only origin/main 65c97cb; git rev-parse 78be98ad^{commit}",
+      "environment": "Linux bash -ec, Python 3.12.14, mini-agent-runtime 根目录，R 为 mar39，D 为本席目录",
+      "reason": "分支 codex/course-production-s4-s8 HEAD 65c97cb；origin/main 与主控远端原件同为 159ba6f，分支差异与并行工具升级在授权路径内，构建前另冻结工具。 退出码 0。",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-main.json",
+          "sha256": "aca5dc1eb0ea98e20674944c3661fb6c23ddb408e689219d456e21735b4a0a67"
+        }
+      ]
+    },
+    {
+      "checkId": "S1-progress",
+      "status": "pass",
+      "command": "cat docs/course-v2/{manifest.json,index.html} STATUS.md; ls docs/course-v2; ls $R/..; find $R/.. -name run.json; head -12 docs/course-v2/l01-candidate/content.md; head -16 docs/course-archive/main-2026-12-14/course-v2/manifest.json",
+      "environment": "Linux bash -ec, Python 3.12.14, mini-agent-runtime 根目录，R 为 mar39，D 为本席目录",
+      "reason": "STATUS、入口及 manifest 均无现行发布；本地记录根仅 mar39，已有同题候选和旧预览须重验，归档 v1.0 不计。 退出码 0。",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-progress.json",
+          "sha256": "3d91e6c9de6f25c9f2c3eca9ce3b5ab84c15d86e47214b7cdb82bd75a7bdc258"
+        }
+      ]
+    },
+    {
+      "checkId": "S1-map",
+      "status": "pass",
+      "command": "python3 docs/course-v2/course_map.py check",
+      "environment": "Linux bash -ec, Python 3.12.14, mini-agent-runtime 根目录，R 为 mar39，D 为本席目录",
+      "reason": "选择器 check 预期 ok，实见 ok，15 主题，R0 已验收，已发布为空。 退出码 0。",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-map.json",
+          "sha256": "3ee05a3ad28dc1e312b21d158785835372ff4ac95d6c4a5d0f35c526c21b751c"
+        }
+      ]
+    },
+    {
+      "checkId": "S1-next",
+      "status": "pass",
+      "command": "python3 docs/course-v2/course_map.py next",
+      "environment": "Linux bash -ec, Python 3.12.14, mini-agent-runtime 根目录，R 为 mar39，D 为本席目录",
+      "reason": "next 预期首个可用单元，实见 ready L01，R0 SHA 与授权相符。 退出码 0。",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-next.json",
+          "sha256": "a497507999812f6b7465aa2d47a21e4d28d86a6e95e1a4b447d1359218877d8c"
+        }
+      ]
+    },
+    {
+      "checkId": "S1-deps",
+      "status": "pass",
+      "command": "sed -n \"30,61p;95,126p;152,176p\" docs/refactoring/03*; cat docs/course-v2/knowledge-map.json",
+      "environment": "Linux bash -ec, Python 3.12.14, mini-agent-runtime 根目录，R 为 mar39，D 为本席目录",
+      "reason": "Learning Plan §2、§4 与知识图一致，无前课，Go/JSON 起步，K0→K1→K3 限固定只读入门，不扩展注册表或 MCP。 退出码 0。",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-deps.json",
+          "sha256": "fc5f0a1354da38c19b5c8724b80f698a196a82e31ef797cf6028722d65f189c3"
+        }
+      ]
+    },
+    {
+      "checkId": "S1-handoff",
+      "status": "pass",
+      "command": "python3 docs/architecture/engineering/check_handoff.py check docs/architecture/engineering/examples/r0-accepted.json",
+      "environment": "Linux bash -ec, Python 3.12.14, mini-agent-runtime 根目录，R 为 mar39，D 为本席目录",
+      "reason": "工程交接预期 ready，实见 R0-minimal-agent ready，阻断列表空。 退出码 0。",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-handoff.json",
+          "sha256": "4694e60ee1d7790b6a3784b9fbd0669a240f1208ea41aff3cc2ebb59a5eb5c35"
+        }
+      ]
+    },
+    {
+      "checkId": "S1-gate",
+      "status": "pass",
+      "command": "git ls-tree -r --name-only 78be98ad -- internal cmd integration; cat docs/architecture/stages/R0-Acceptance.md docs/architecture/adr/004-stage-baselines.md",
+      "environment": "Linux bash -ec, Python 3.12.14, mini-agent-runtime 根目录，R 为 mar39，D 为本席目录",
+      "reason": "ADR-004 与 Gate A 核对通过，78be98ad 固定树有全部四处源码，X01A/B 至 X05 有原验收记录。属于历史行为证据，本席未重跑 Go。 退出码 0。",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-gate.json",
+          "sha256": "1f4901c3b0439586661858f325f322c558127309052ff373dff68f8984142a3f"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/preflight/artifacts/eligible.json",
+      "sha256": "91b9738725112fc9d6c3b30bd0f5b6e6e7dcd22edc77c826f8ef2209061324ed"
+    }
+  ],
+  "summary": "仅 L01《模型如何通过工具回答文档问题》符合本次预览授权与顺序，供主控决定。无前置阻断，须重新研究、设计和冻结候选。"
+}

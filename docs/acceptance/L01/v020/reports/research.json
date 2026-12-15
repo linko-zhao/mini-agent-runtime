@@ -1,0 +1,102 @@
+{
+  "version": "1.0.0",
+  "runId": "mar39",
+  "lessonId": "L01",
+  "taskId": "research",
+  "role": "research",
+  "agentId": "/root/research",
+  "candidateId": null,
+  "pageId": null,
+  "round": 0,
+  "result": "pass",
+  "summary": "已核对固定 R0、测试、Gate A，隔离复跑全部集成测试、CLI 及八组观测，34 个事件及完整结果吻合。",
+  "artifacts": [
+    {
+      "path": "tasks/research/artifacts/claims.md",
+      "sha256": "4d22cbc20317a37ec355d1d62218c502b28f4b30bc19fef03ba0325a0bb373c0"
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "research",
+      "status": "pass",
+      "command": "逐行核读 claims.md 所列源码、测试和正文。source /workspace/work/environment; git archive 78be98ad43752c007767bf1e66d4d8bd3e09ab59 go.mod cmd internal integration | tar xf - -C \"$T/evidence/go\"; 在该隔离目录执行 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off; go test -count=1 -v ./integration; go run ./cmd/runtime 'Agent 安全规范要求什么？'。仅此副本加入 integration/observe_test.go，再执行 go test -count=1 -v ./integration -run '^TestL01Observe$' > \"$T/evidence/observe.log\" 2>&1。回仓库根运行 python \"$T/evidence/verify.py\" ",
+      "environment": "Linux x86_64 Python 3.12.14 Go 1.27.4，T 为 mar39/tasks/research 的绝对路径",
+      "reason": "预期 R0 测试通过、CLI 返回 A1、观测同附件。系统 go version 初探退出 1，切换到指定工具链后命令均退出 0。八组 34 个事件、完整结果和错误与 golden.json 一致。",
+      "evidence": [
+        {
+          "path": "tasks/research/artifacts/claims.md",
+          "sha256": "4d22cbc20317a37ec355d1d62218c502b28f4b30bc19fef03ba0325a0bb373c0"
+        },
+        {
+          "path": "tasks/research/evidence/go/cmd/runtime/main.go",
+          "sha256": "25b5c272ca6212f38ecc1215b50e339676e581b6efe8f7f5d5e47f02ad1ee376"
+        },
+        {
+          "path": "tasks/research/evidence/go/go.mod",
+          "sha256": "6a57e7e334fed8dff4ad9f9f69783d69ce6425da74ffec4309945e2d0471cce6"
+        },
+        {
+          "path": "tasks/research/evidence/go/integration/architecture_test.go",
+          "sha256": "7e51ec18e2e08c124e58245f41a5768a6750426cb353558a8d5956688456a562"
+        },
+        {
+          "path": "tasks/research/evidence/go/integration/cli_test.go",
+          "sha256": "bd36b1a1d45640752d289c21607539d955366303d07a5ab4bd8d82fc477c682b"
+        },
+        {
+          "path": "tasks/research/evidence/go/integration/observe_test.go",
+          "sha256": "3f56f243385a5185019ef1995fc85ecb516953c05588d954c62350d0d5aff923"
+        },
+        {
+          "path": "tasks/research/evidence/go/integration/runtime_test.go",
+          "sha256": "d5b631fd992c16a853255306ab81bf4092928f40bffa928cbb32055a9c5766d1"
+        },
+        {
+          "path": "tasks/research/evidence/go/internal/document/document.go",
+          "sha256": "3ba4f79b5f043bad38458d8f73bcfe09d68c951a2bb34592f2b8a8246f7fe6eb"
+        },
+        {
+          "path": "tasks/research/evidence/go/internal/model/model.go",
+          "sha256": "bcd0f91cac766dc16f23ad53fe34392109631a0ac1ee2d59a482c569fadb76c0"
+        },
+        {
+          "path": "tasks/research/evidence/go/internal/model/scripted.go",
+          "sha256": "90c09a5f1e25752029ad409fde7ba6d6f1b7acf4df1aaea7dd1702255268913d"
+        },
+        {
+          "path": "tasks/research/evidence/go/internal/runtime/driver.go",
+          "sha256": "eef9c906af81461a7e90d5c31be270ede585d881933dd2cc267a0f690e35593c"
+        },
+        {
+          "path": "tasks/research/evidence/go/internal/runtime/errors.go",
+          "sha256": "4100c9a3142f1cadfb58e5c75c98de09dbafa6f2ace30f876ea1a9a8fef2759e"
+        },
+        {
+          "path": "tasks/research/evidence/go/internal/runtime/protocol.go",
+          "sha256": "0c593dc6c3f965a33c8a997c2e5e2c05caa8ef0a7a555fc144d5a4cf3de495c1"
+        },
+        {
+          "path": "tasks/research/evidence/go/internal/runtime/protocol_test.go",
+          "sha256": "3e93fbc5999151634f64327c68957a7b6f4c57a0de1eefbb2e76acc42d79f768"
+        },
+        {
+          "path": "tasks/research/evidence/go.log",
+          "sha256": "35a27cff6b6e17e1df8a2bca915eaba917187a76b030f207e4323a3aec94e5f2"
+        },
+        {
+          "path": "tasks/research/evidence/observe.log",
+          "sha256": "ed84d3d189b6c75dff0c710847bdda92e07e33c990070ebdadd0f56454e57b4c"
+        },
+        {
+          "path": "tasks/research/evidence/output.log",
+          "sha256": "68cee006a1cf34a6474ffa4d7a52c0c1e5d192e160c5dff5213906c4003e0704"
+        },
+        {
+          "path": "tasks/research/evidence/verify.py",
+          "sha256": "17401c0096bf8f9c6c1a2e42492c535ab0d8e6c80aa778365fb1dceb0dcead54"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "runId": "mar39",
+  "lessonId": "L01",
+  "taskId": "design",
+  "role": "design",
+  "agentId": "/root/design",
+  "candidateId": null,
+  "pageId": null,
+  "round": 0,
+  "result": "pass",
+  "summary": "完成 L01 教学核证与双图迁移设计。S3 须同步更新旧横向图注及等价说明。",
+  "artifacts": [
+    {
+      "path": "tasks/design/artifacts/design.md",
+      "sha256": "a11ec249253a7a50c7cc744c64f5087039da4b6e3ffe7bb2526f7c85d58f21c7"
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "design",
+      "status": "pass",
+      "command": "source /workspace/work/environment; cd /workspace/mini-agent-runtime; bash /workspace/work/runs/mar39/tasks/design/evidence/check.sh。对读正文、研究表、两张 620 PNG 和 equivalent.md，核对目标、消息、调用方向、次数与答案。",
+      "environment": "Linux Bash Python 3.12.14，仓库根，设计静态核读",
+      "reason": "本地 git rev-parse main 退出 128，无该短名。改用派工固定 mainCommit 核对对象。check.sh 退出 0，正文与 65c97cb 一致。两图符合 X01A，旧第 130 行方向不适用，已在设计稿明确 S3 替换。未执行页面检查。",
+      "evidence": [
+        {
+          "path": "tasks/design/artifacts/design.md",
+          "sha256": "a11ec249253a7a50c7cc744c64f5087039da4b6e3ffe7bb2526f7c85d58f21c7"
+        },
+        {
+          "path": "tasks/design/evidence/check.sh",
+          "sha256": "997add1ea0dbf4ba11aa86db6e4a4de9051a438a54c72cb983616c2bf8ebe5af"
+        },
+        {
+          "path": "tasks/design/evidence/check.log",
+          "sha256": "afd678af6fd25c9178606f5d870c88a71559952434e8879aa3d0fedb29c9e256"
+        }
+      ]
+    }
+  ]
+}

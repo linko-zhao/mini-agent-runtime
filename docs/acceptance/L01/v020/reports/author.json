@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "runId": "mar39",
+  "lessonId": "L01",
+  "taskId": "author",
+  "role": "author",
+  "agentId": "/root/author",
+  "candidateId": null,
+  "pageId": null,
+  "round": 0,
+  "result": "pass",
+  "summary": "L01 两张普通图、短图注和正文等价说明已更新，完成作者自检，待冻结双审。",
+  "artifacts": [
+    {
+      "path": "tasks/author/artifacts/inputs.sha256",
+      "sha256": "b9a465cec97423480f1b2ce9b670e1082d995a93a216e8badb2420663ed8b3f6"
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "author",
+      "status": "pass",
+      "command": "cd /workspace/mini-agent-runtime && source /workspace/work/environment && bash /workspace/work/runs/mar39/tasks/author/evidence/check.sh && python3 /workspace/work/runs/mar39/tasks/author/evidence/verify.py",
+      "environment": "Linux Bash Python 3.12.14，仓库根，origin/main 159ba6fcda64f2e17c89404b90fff258d98acc86",
+      "reason": "本地 main 短名不可用，核对 origin/main 与派工一致。check.sh 退出 0，34 项测试无跳过，渲染、空发布集、课程图谱及设计 Markdown 通过。辅助检查初版误将章节锚点当字面链接，退出 1，按二级标题核对后 verify.py 退出 0。源码绑定行区间有效，八组终点次数与 golden 一致。双图与重绘文件逐字节一致，c1 配对、接纳前后同为 1/1、再问才到 2/1 与设计及研究表相符。13 件输入排除原设计与审查记录。本席未复跑 Go 或验证浏览器。",
+      "evidence": [
+        {
+          "path": "tasks/author/evidence/check.log",
+          "sha256": "15668728fff4a23cea33ab7f8ece5fb02528224e383060bc0abc270725cb0c49"
+        },
+        {
+          "path": "tasks/author/evidence/check.sh",
+          "sha256": "3ade12b12afe071dd776e0f9215181a4c73e5514ccbd3fcc22f1929911891c7c"
+        },
+        {
+          "path": "tasks/author/evidence/verify.log",
+          "sha256": "9feebba6901eced5ac3bf89c10648611d42f26244d92fb0987158927b90bf33e"
+        },
+        {
+          "path": "tasks/author/evidence/verify.py",
+          "sha256": "078f4e94d1e0128258464c912b829d7aacbcda71db63e2ecc392f1b3c26fa03d"
+        }
+      ]
+    }
+  ]
+}

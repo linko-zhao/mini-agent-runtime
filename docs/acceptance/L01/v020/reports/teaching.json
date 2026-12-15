@@ -1,0 +1,87 @@
+{
+  "agentId": "/root/teaching",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "teaching",
+  "round": 0,
+  "runId": "mar39",
+  "taskId": "teaching-d3fa86c2eb67",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "knowledge",
+      "command": "Python hashlib 复算 packet 输入、规则和候选，逐读 content.md 1–31 与 Learning Plan §4.1、214–218",
+      "environment": "Linux bash，source /workspace/work/environment，UTF-8 冻结 Markdown、SVG 与 JSON，Python 3，未使用页面",
+      "reason": "26份输入及4份规则吻合，按主控提供的 sourceCommit 重建候选 ID 一致。无页面。目标均有说明、试题和可核输出，未以未来课为前置。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/hash.txt",
+          "sha256": "55200bc7c10fc66367fff0fc774e8f0ad9521b9dfe9ca4b864e20ef1513883fa"
+        },
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/read.txt",
+          "sha256": "ac4a0292738014b0d4fd39b83644a8952bcb03c4110236d0fe07ff3fee2b0e1e"
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "checkId": "visible-flow",
+      "command": "首读 content.md 1–220 独立记录，另读223–237与 history.svg、run.svg 并对读相邻段落",
+      "environment": "Linux bash，source /workspace/work/environment，UTF-8 冻结 Markdown、SVG 与 JSON，Python 3，未使用页面",
+      "reason": "可在不查源码时还原从宿主装配到退出、计数和配对接纳。seen 初见用途稍后明确，两图与复述一致，讲义可独立复述主链。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/predict.txt",
+          "sha256": "f895f83719bc8b2819a2cafd684b0b1249a75b774fd5008708c1e4ea7ca86f45"
+        },
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/read.txt",
+          "sha256": "ac4a0292738014b0d4fd39b83644a8952bcb03c4110236d0fe07ff3fee2b0e1e"
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "checkId": "experiment",
+      "command": "先纸面推演164–208，再逐项读283–297及八份输入的选项反馈，用 Python 提取 golden.json 观测与步骤对读",
+      "environment": "Linux bash，source /workspace/work/environment，UTF-8 冻结 Markdown、SVG 与 JSON，Python 3，未使用页面",
+      "reason": "八组历史、尝试数及终止原因符合预测。反馈可定位派发前拒绝和返回后丢弃的区别。未把教学快照等同 Go 内部日志。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/predict.txt",
+          "sha256": "f895f83719bc8b2819a2cafd684b0b1249a75b774fd5008708c1e4ea7ca86f45"
+        },
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/compare.txt",
+          "sha256": "f7a3dd6e9a7d26ef491c5f3294d451cd659814e9380f17f20ed9bd2095b98505"
+        },
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/answers.txt",
+          "sha256": "650266880e5d5b0715d00fe330be9a0ecbde20b19bcaf59ad103a564ffc07877"
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "checkId": "transfer",
+      "command": "先答210–219并改 E 条件、推演门诊场景，再核299–304",
+      "environment": "Linux bash，source /workspace/work/environment，UTF-8 冻结 Markdown、SVG 与 JSON，Python 3，未使用页面",
+      "reason": "反例保持次数但改变错误。新问题能按必须查证与否选择控制方式。第3题答案补充调用记录，第4题指出转述风险，评分依据可操作。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/predict.txt",
+          "sha256": "f895f83719bc8b2819a2cafd684b0b1249a75b774fd5008708c1e4ea7ca86f45"
+        },
+        {
+          "path": "tasks/teaching-d3fa86c2eb67/evidence/answers.txt",
+          "sha256": "650266880e5d5b0715d00fe330be9a0ecbde20b19bcaf59ad103a564ffc07877"
+        }
+      ],
+      "status": "pass"
+    }
+  ],
+  "findings": []
+}

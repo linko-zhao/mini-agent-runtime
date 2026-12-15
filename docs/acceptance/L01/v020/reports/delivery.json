@@ -1,0 +1,99 @@
+{
+  "agentId": "/root/delivery",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "aa16ee6434dc60591cff42a82fec8176b546e02e22c16ac7cc9ee8a254208700",
+  "role": "delivery",
+  "round": 0,
+  "runId": "mar39",
+  "taskId": "delivery-2031b190b3dd",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "scope",
+      "status": "pass",
+      "command": "python -B tasks/delivery-2031b190b3dd/evidence/audit.py（仓库根使用脚本绝对路径）及 node scripts/course_render/vendor/verify-vendor.mjs scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.2.0.zip，阅读报告、工程包和视觉抽样",
+      "environment": "Linux x86_64，/workspace/mini-agent-runtime，source /workspace/work/environment，Python 3.12，Node v24，浏览器原始记录由 S7 双席采集",
+      "evidence": [
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/audit.log",
+          "sha256": "8a713a27e042354c30a46d1dc4da76f42b5dac357435a635f64258c3c5f69d50"
+        },
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/audit.py",
+          "sha256": "5a0dcb248686c3e120dbf2261c5c91b2c3c400fd84b274085a572a39492c87e6"
+        },
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/vendor.log",
+          "sha256": "bbf2f701e7dd620d5fccd411c85e53409ebccd57ca89b7f176acd3234a5a3ed9"
+        }
+      ],
+      "reason": "回读 authorization/request.txt、preview.json 与远程 main 159ba6fc，目标为 #39 开发分支 L01 隔离预览。R0 78be98ad 与交接一致。禁发布和调度。锁与 ZIP 匹配正式 v0.2.0 发布记录，vendor 校验退出 0。仓外交付副本 /workspace/work/delivery/L01.html 与两次构建同为 249840 字节，SHA-256 7d90a444af9e8d1222d182da5a24be9d797dab5606c340a0e41a3dfbf7fc75d5。主控收件后可将同一字节复制至 docs/acceptance/L01/L01.html 并复算，仓内目标替换未执行。"
+    },
+    {
+      "checkId": "chain",
+      "status": "pass",
+      "command": "python -B tasks/delivery-2031b190b3dd/evidence/audit.py（仓库根使用脚本绝对路径）及 node scripts/course_render/vendor/verify-vendor.mjs scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.2.0.zip，阅读报告、工程包和视觉抽样",
+      "environment": "Linux x86_64，/workspace/mini-agent-runtime，source /workspace/work/environment，Python 3.12，Node v24，浏览器原始记录由 S7 双席采集",
+      "evidence": [
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/audit.log",
+          "sha256": "8a713a27e042354c30a46d1dc4da76f42b5dac357435a635f64258c3c5f69d50"
+        },
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/audit.py",
+          "sha256": "5a0dcb248686c3e120dbf2261c5c91b2c3c400fd84b274085a572a39492c87e6"
+        },
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/vendor.log",
+          "sha256": "bbf2f701e7dd620d5fccd411c85e53409ebccd57ca89b7f176acd3234a5a3ed9"
+        }
+      ],
+      "reason": "核对 run.json 决策、每任务回执、任务包摘要与报告头。S1–S7 九席完成，各席及 S8 与补充工程派工身份均唯一，fork_turns 为 none，双审包未含另一席结论。26 项候选、45 项构建输入逐一对照 Git 对象和现行文件，重算两 ID 与任务包一致。S4 同候选，S7 同页面，封存后汇合。复算脚本退出 0。"
+    },
+    {
+      "checkId": "gates",
+      "status": "pass",
+      "command": "python -B tasks/delivery-2031b190b3dd/evidence/audit.py（仓库根使用脚本绝对路径）及 node scripts/course_render/vendor/verify-vendor.mjs scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.2.0.zip，阅读报告、工程包和视觉抽样",
+      "environment": "Linux x86_64，/workspace/mini-agent-runtime，source /workspace/work/environment，Python 3.12，Node v24，浏览器原始记录由 S7 双席采集",
+      "evidence": [
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/audit.log",
+          "sha256": "8a713a27e042354c30a46d1dc4da76f42b5dac357435a635f64258c3c5f69d50"
+        },
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/audit.py",
+          "sha256": "5a0dcb248686c3e120dbf2261c5c91b2c3c400fd84b274085a572a39492c87e6"
+        },
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/vendor.log",
+          "sha256": "bbf2f701e7dd620d5fccd411c85e53409ebccd57ca89b7f176acd3234a5a3ed9"
+        }
+      ],
+      "reason": "复算报告矩阵、原件摘要、两席 browser.jsonl 与封存 HTML，退出 0。八组实验与技术核证对应，构建 11 命令及 34 测试通过。两份离线记录覆盖七宽度、连续滚动和原生 200% 等，抽看视觉席 v320-fig1.png 和 zoom-200.png，窄图有放大入口及图后等价正文，缩放后标题换行完整。工程包 SHA256SUMS 全部吻合，折叠图计数及小数端点两项工程 P1 在首次 S6 前修复并独审，差异仅验收脚本与测试。旧图调整已入首版 Draft。生产无整改派工，两预算均 0/3，无遗留发现。Verified 可交付。"
+    },
+    {
+      "checkId": "protected",
+      "status": "pass",
+      "command": "python -B tasks/delivery-2031b190b3dd/evidence/audit.py（仓库根使用脚本绝对路径）及 node scripts/course_render/vendor/verify-vendor.mjs scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.2.0.zip，阅读报告、工程包和视觉抽样",
+      "environment": "Linux x86_64，/workspace/mini-agent-runtime，source /workspace/work/environment，Python 3.12，Node v24，浏览器原始记录由 S7 双席采集",
+      "evidence": [
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/audit.log",
+          "sha256": "8a713a27e042354c30a46d1dc4da76f42b5dac357435a635f64258c3c5f69d50"
+        },
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/audit.py",
+          "sha256": "5a0dcb248686c3e120dbf2261c5c91b2c3c400fd84b274085a572a39492c87e6"
+        },
+        {
+          "path": "tasks/delivery-2031b190b3dd/evidence/vendor.log",
+          "sha256": "bbf2f701e7dd620d5fccd411c85e53409ebccd57ca89b7f176acd3234a5a3ed9"
+        }
+      ],
+      "reason": "按 protected_paths 比较主线与本次开工 65c97cb 到 HEAD 9450ea0，无保护路径差异，Runtime 另与 R0 对照无差异。工作树干净，现行 manifest.units 为空，变更均在许可范围。记录未见发布、调度或个人学习进度操作。未访问个人工作区或改变外部调度。Git 核验退出 0。"
+    }
+  ],
+  "findings": []
+}
