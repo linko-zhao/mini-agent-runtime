@@ -99,7 +99,8 @@ class MarProduction(unittest.TestCase):
 
 class SmokeEvidence(unittest.TestCase):
     heading = ('<title>示例 &amp; Test</title><header class="lds-page-header">'
-               '<div class="lds-header-inner"><span class="mar-lesson-title">示例 &amp; Test</span>'
+               '<div class="lds-header-inner"><strong class="mar-course-name">MAR</strong>'
+               '<span class="mar-lesson-title">示例 &amp; Test</span>'
                '</div></header><main><h1>示例 &amp; <code>Test</code></h1>').encode()
     html = heading + ('<h2 id="one">One</h2><figure><img></figure>'
             '<details><figure><img></figure></details>'
@@ -159,6 +160,11 @@ class SmokeEvidence(unittest.TestCase):
 
     def test_native_header_required(self):
         for html in (self.html[len(self.heading):], self.html.replace(b"lds-page-header", b"other"),
+                     self.html.replace(b'<strong class="mar-course-name">MAR</strong>', b""),
+                     self.html.replace(b"MAR", b"OTHER"),
+                     self.html.replace(b"mar-course-name", b"other"),
+                     self.html.replace(b"</header>", b'<div class="lds-header-inner"></div></header>'),
+                     self.html.replace(b"<strong", b"</div><strong"),
                      self.html.replace(b"mar-lesson-title", b"other"), self.html.replace(b"Test", b"A", 1),
                      self.html.replace(b"<code>Test", b"<code>B")):
             with self.subTest(html=html), self.assertRaisesRegex(ValueError, "native header"):

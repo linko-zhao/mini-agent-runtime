@@ -244,6 +244,13 @@ _VIEWPORTS = ((1920, 1080), (1536, 864), (1366, 768), (1280, 720),
 
 class _Preview(HTMLParser):
     """Derive expected coverage from the sealed page independently of smoke-mar."""
+    header_roles = {
+        "lds-page-header": ("header", "header"),
+        "lds-header-inner": ("div", "inner"),
+        "mar-course-name": ("strong", "course"),
+        "mar-lesson-title": ("span", "lesson"),
+    }
+
     def __init__(self):
         super().__init__()
         self.folds = self.figures = self.visible = 0
@@ -257,15 +264,16 @@ class _Preview(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         classes = attrs.get("class", "").split()
-        if "lds-page-header" in classes:
-            _check(tag == "header", "native header")
-            self.header_parts.append("header")
-        if tag == "div" and "lds-header-inner" in classes:
-            self.header_parts.append("inner")
-        if tag in ("title", "h1") or "mar-lesson-title" in classes:
-            key = "lesson" if "mar-lesson-title" in classes else tag
-            if key == "lesson":
-                self.header_parts.append(key)
+        roles = self.header_roles.keys() & classes
+        key = tag if tag in ("title", "h1") else None
+        if roles:
+            _check(len(roles) == 1, "native header")
+            expected, key = self.header_roles[roles.pop()]
+            _check(tag == expected, "native header")
+            self.header_parts.append(key)
+        else:
+            _check(not self.header_parts or self.header_parts[-1] == "/header", "native header")
+        if key in ("title", "h1", "course", "lesson"):
             self.labels[key].append("")
             self.capture = (tag, key)
         if tag == "details":
@@ -288,8 +296,8 @@ class _Preview(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "title":
             self.title = re.sub(r"[ \t\n\r\f]+", " ", self.labels["title"][0]).strip()
-        if tag == "header":
-            self.header_parts.append("end")
+        if self.header_parts and self.header_parts[-1] != "/header":
+            self.header_parts.append("/" + tag)
         if self.capture and self.capture[0] == tag:
             self.capture = None
         if tag == "details":
@@ -391,7 +399,8 @@ def validate_smoke(rows, html):
     page.feed(html.decode("utf-8"))
     page.close()
     labels = page.labels
-    _check(page.header_parts == ["header", "inner", "lesson", "end"]
+    _check(page.header_parts == ["header", "inner", "course", "/strong", "lesson", "/span", "/div", "/header"]
+           and labels["course"] == ["MAR"]
            and len(labels["title"]) == 1 and labels["title"][0].strip()
            and labels["title"] == labels["h1"] == labels["lesson"], "native header")
     steps = defaultdict(list)

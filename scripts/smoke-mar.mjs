@@ -28,22 +28,35 @@ export async function scrollProbe(sample) {
     return [left,top,right,bottom];
   };
   // The same browser-side measurements serve full sweeps and individual landings.
-  const bar = document.querySelector('header.lds-page-header');
-  const label = bar?.querySelector(':scope > .lds-header-inner > .mar-lesson-title');
-  if (!label || all('.lds-page-header').length !== 1) return {error:'missing or duplicate page header'};
   const measure = () => {
+    const bar = document.querySelector('header.lds-page-header');
+    const inner = bar?.querySelector(':scope > div.lds-header-inner');
+    const brand = inner?.querySelector(':scope > .mar-course-name');
+    const label = inner?.querySelector(':scope > .mar-lesson-title');
+    if (!inner || all('.lds-page-header').length !== 1 || all('.lds-header-inner').length !== 1)
+      return {error:'missing or duplicate page header'};
+    if (!brand || brand.innerText.trim() !== 'MAR' || all('.mar-course-name').length !== 1)
+      return {error:'page header MAR'};
+    if (!label || all('.mar-lesson-title').length !== 1 || brand.nextElementSibling !== label)
+      return {error:'page header title'};
     const header = box(bar), position = getComputedStyle(bar).position;
     const title = label.innerText.trim();
     const [left,top,right,bottom] = header;
-    const rect = label.getBoundingClientRect();
-    const visible = label.checkVisibility({visibilityProperty:true,opacityProperty:true}) &&
-      rect.width > 0 && rect.height > 0 && rect.left >= left-1 && rect.right <= right+1 &&
-      rect.top >= top-1 && rect.bottom <= bottom+1;
     const fixed = height > 640;
-    const onTop = (!fixed && top < 0) || bar.contains(document.elementFromPoint(
-      rect.left + rect.width/2,rect.top + rect.height/2));
+    const visible = [brand,label].every(el => {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      // checkVisibility ignores transparent glyphs. Chromium serializes zero alpha
+      // with a comma for rgba() and a slash for modern color spaces.
+      return el.checkVisibility({visibilityProperty:true,opacityProperty:true}) &&
+        !/(?:^rgba\(.*,|\/)\s*0\)$/.test(style.webkitTextFillColor) &&
+        rect.width > 0 && rect.height > 0 && rect.left >= left-1 && rect.right <= right+1 &&
+        rect.top >= top-1 && rect.bottom <= bottom+1 &&
+        ((!fixed && top < 0) || bar.contains(document.elementFromPoint(
+          rect.left + rect.width/2,rect.top + rect.height/2)));
+    });
     let error = null;
-    if (!visible || !onTop || !title || title !== document.title) error = 'page header title';
+    if (!visible || !title || title !== document.title) error = 'page header title';
     else if (position !== (fixed ? 'sticky' : 'static')) error = 'page header breakpoint';
     else if (Math.abs(top + (fixed ? 0 : scrollY)) > 1 || left < -1 || right > width+1 ||
              bottom >= height) error = 'page header geometry';
@@ -51,6 +64,7 @@ export async function scrollProbe(sample) {
   };
   if (sample) {
     const state = {width,height,y:scrollY,...measure(),...sample};
+    if (state.error) return state;
     const node = sample.target ? document.getElementById(sample.target.slice(1)) : null;
     if (sample.phase === 'start' && document.querySelector('main h1').getBoundingClientRect().top < state.header[3]-1)
       state.error ??= 'body obscured';

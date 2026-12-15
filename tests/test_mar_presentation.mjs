@@ -229,7 +229,12 @@ async function run(browser, width, javaScriptEnabled = true) {
 // Mutate only disposable page instances. Keep these negative controls out of
 // reviewer evidence and require the specific diagnostic from the real S7 probe.
 async function negativeControls(browser) {
-  for (const reason of ['TOC left drift','figure exceeds Reading 0','missing or duplicate page header',
+  const diagnostics = {
+    'missing MAR':'page header MAR',
+    'transparent lesson':'page header title',
+    'duplicate inner on scroll':'missing or duplicate page header',
+  };
+  for (const reason of [...Object.keys(diagnostics),'TOC left drift','figure exceeds Reading 0','missing or duplicate page header',
                         'page header breakpoint','page header title','page header geometry','heading obscured']) {
     const page = await browser.newPage({offline:true, viewport:{width:1536,height:864}});
     try {
@@ -247,6 +252,11 @@ async function negativeControls(browser) {
           image.style.inlineSize = '150%';
         } else {
           const bar = document.querySelector('.lds-page-header');
+          if (issue === 'missing MAR') bar.querySelector('.mar-course-name').remove();
+          if (issue === 'transparent lesson') bar.querySelector('.mar-lesson-title').style.color = 'transparent';
+          if (issue === 'duplicate inner on scroll') window.addEventListener('scroll', () => {
+            bar.append(bar.querySelector('.lds-header-inner').cloneNode(true));
+          }, {once:true});
           if (issue === 'missing or duplicate page header') bar.remove();
           if (issue === 'page header breakpoint') bar.style.position = 'static';
           if (issue === 'page header title') bar.style.opacity = '0';
@@ -262,7 +272,7 @@ async function negativeControls(browser) {
         }
       },reason);
       const result = await page.evaluate(scrollProbe,sample);
-      assert.equal(result.error,reason);
+      assert.equal(result.error,diagnostics[reason] ?? reason);
       console.log('rejected',reason,result.frames?.at(-1) ?? result);
     } finally { await page.close(); }
   }
