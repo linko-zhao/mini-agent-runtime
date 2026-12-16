@@ -77,6 +77,10 @@ def page(lesson, archive):
     from html import escape
 
     toc, body = lesson.render()
+    tools = f'<a class="lds-header-lab" href="#{lesson.lab}">去实验 ↓</a>' if lesson.lab else ""
+    if lesson.options:
+        tools += ('<select class="lds-compact-nav" aria-label="章节定位" disabled><option value="">目录</option>'
+                  + "".join(lesson.options) + "</select>")
     title = escape(lesson.headings[0].title)
     try:
         with ZipFile(archive) as assets:
@@ -97,19 +101,9 @@ def page(lesson, archive):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>{title}</title>
 <style>{css}
-.mar-course-name {{
-  padding-inline-end: var(--space-4);
-  border-inline-end: var(--border-width) solid var(--border-strong);
-  color: var(--text-heading);
-  font-weight: var(--font-weight-page);
-  line-height: var(--font-leading-ui);
-}}
+.lds-brand {{ flex: 1 1 6rem; min-inline-size: 0; }}
 .mar-lesson-title {{
-  flex: 1 1 0;
   min-inline-size: 0;
-  font-size: var(--font-size-support);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--font-leading-ui);
   overflow-wrap: anywhere;
   text-wrap: pretty;
   display: -webkit-box;
@@ -118,24 +112,40 @@ def page(lesson, archive):
   overflow: hidden;
 }}
 .lds-page-content img:not(.lds-figure img) {{ max-inline-size: 100%; height: auto; }}
-.lds-workbench [hidden] {{ display: none !important; }}
+[data-mar-scenario] [hidden] {{ display: none !important; }}
 [data-workbench-predictions] fieldset {{
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
-  margin-block-end: var(--space-3);
+  padding: 0;
+  border: 0;
+  margin: 0 0 var(--space-3);
   overflow-wrap: anywhere;
 }}
-[data-workbench-predictions] legend {{ max-inline-size: 100%; }}
+[data-workbench-predictions] legend {{ padding: 0; max-inline-size: 100%; font-weight: var(--font-weight-medium); }}
 [data-mar-scenario] [data-code-kind="run-data"] {{ white-space: break-spaces; overflow-wrap: anywhere; }}
+[data-workbench-canvas] {{ flex-wrap: wrap; }}
+[data-workbench-canvas] .lds-workbench-node {{ flex-basis: 2rem; }}
+[data-mar-scenario] {{ scroll-margin-block-start: calc(var(--lds-header-height) + var(--space-4)); }}
+[data-mar-scenario] .lds-workbench-line {{ display: grid; grid-template-columns: 10rem minmax(0,1fr); }}
+[data-mar-scenario] [data-workbench-status] {{ min-block-size: 2lh; max-inline-size: 100%; }}
+[data-mar-scenario] .mar-stack {{ display: grid; grid-template-columns: minmax(0,1fr); }}
+.mar-stack > * {{ grid-area: 1 / 1; }}
+.mar-stack > [aria-hidden] {{ visibility: hidden; }}
+@media (max-width: 32rem) {{
+  [data-mar-scenario] .lds-workbench-line {{ grid-template-columns: minmax(0,1fr); }}
+}}
+[data-mar-scenario] .mar-input {{ grid-column: auto; }}
+@media (max-width: 22.5rem) {{ [data-mar-scenario] .mar-input {{ grid-column: 1 / -1; }} }}
 </style>
 </head>
 <body>
 <a class="lds-skip-link" href="#{lesson.main_id}">跳到正文</a>
 <header class="lds-page-header">
   <div class="lds-header-inner">
-    <strong class="mar-course-name" title="Mini Agent Runtime">MAR</strong>
-    <span class="mar-lesson-title">{title}</span>
+    <div class="lds-brand"><strong class="mar-course-name" title="Mini Agent Runtime">MAR</strong>
+    <span class="mar-lesson-title">{title}</span></div>
+    <div class="lds-header-tools">{tools}</div>
   </div>
 </header>
 <div class="lds-page-shell">

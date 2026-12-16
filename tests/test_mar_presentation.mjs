@@ -134,9 +134,20 @@ async function interactive(bench, data, id, width, reduced) {
     check(playing !== paused, 'guidance reflects play and pause', {id, playing});
   }
   let previous;
+  const top = () => bench.locator('.lds-workbench-controls').evaluate(el => el.getBoundingClientRect().top + scrollY);
+  const initialTop = await top();
   for (const [i, step] of steps.entries()) {
     if (i) await at('next').press('Enter');
     const message = await status('step '+i, i);
+    assert(Math.abs(await top() - initialTop) <= 1, id+' playback control movement');
+    if (!reduced && i > 0 && i < steps.length - 1) {
+      for (const playing of [true, false]) {
+        await at('play').press('Enter');
+        await status(playing ? 'playing' : 'paused', i, playing);
+        assert(Math.abs(await top() - initialTop) <= 1, id+' step '+i+' play/pause control movement');
+      }
+    }
+    assert.equal(await bench.locator('[data-node-state=fresh]').textContent(),'● '+i);
     assert.equal(await snapshot.textContent(), step.snapshot);
     await readable(bench, step.snapshot, id+' step '+i, 'interactive snapshot');
     if (i === steps.length - 1) {
@@ -191,11 +202,10 @@ async function compactHistory(browser, width) {
       await page.evaluate(() => Promise.all([document.fonts.ready,...[...document.images].map(i => i.decode())]));
       const targets = await links.evaluateAll(nodes => nodes.map(a => a.getAttribute('href')));
       assert(targets.length >= 2);
-      await toc.locator('summary').press('Enter');
-      await links.last().press('Enter');
+      const nav = page.locator('.lds-compact-nav');
+      await nav.press('End');
       await landed('last',targets.at(-1));
-      await toc.locator('summary').press('Enter');
-      await links.first().focus();
+      await nav.focus();
       await page.evaluate(() => {
         const order = window.navigationOrder = [];
         addEventListener('popstate', () => {
@@ -205,7 +215,7 @@ async function compactHistory(browser, width) {
         }, {once:true});
         addEventListener('hashchange', () => order.push('hashchange'), {once:true});
       });
-      await page.keyboard.press('Enter');
+      await page.keyboard.press('ArrowDown');
       await page.waitForFunction(() => window.navigationOrder.length === 3);
       const back = await landed('back',targets.at(-1));
       const order = await page.evaluate(() => window.navigationOrder);
@@ -262,6 +272,19 @@ async function run(browser, width, javaScriptEnabled = true) {
   try {
     await page.goto(url);
     const benches = await page.locator('[data-mar-scenario]').all();
+    if (javaScriptEnabled && benches.length > 1) {
+      const [first, second] = benches;
+      await first.locator('input[type=radio]').first().check();
+      await first.locator('button[type=submit]').click();
+      await first.locator('[data-workbench-next]').click();
+      const before = await first.locator('[data-mar-snapshot]').textContent();
+      await first.locator('[data-mar-jump]').selectOption({index:1});
+      assert(await second.evaluate(el => el === document.activeElement));
+      await second.locator('[data-mar-jump]').selectOption({index:0});
+      assert(await first.evaluate(el => el === document.activeElement));
+      assert.equal(await first.locator('[data-mar-snapshot]').textContent(),before);
+      await first.locator('[data-workbench-reset]').click();
+    }
     assert(benches.length, 'need a preview containing MAR scenarios');
     for (const [index, bench] of benches.entries()) {
       const href = await bench.locator('a[download]').getAttribute('href');
@@ -274,7 +297,7 @@ async function run(browser, width, javaScriptEnabled = true) {
         const fixed = bench.locator('[data-mar-static]');
         await fixed.locator('summary').press('Enter');
         for (const [i, step] of data.steps.entries()) {
-          await readable(fixed.locator('li').nth(i), step.snapshot, id+' step '+i, 'static snapshot');
+          await readable(fixed.locator('tbody tr').nth(i), step.snapshot, id+' step '+i, 'static snapshot');
         }
       }
     }
@@ -342,7 +365,7 @@ try {
   console.log('Chromium', browser.version());
   for (const width of [390, 320]) await compactHistory(browser, width);
   await negativeControls(browser);
-  for (const width of [320, 390, 1440]) await run(browser, width);
+  for (const width of [320, 390, 768, 1440]) await run(browser, width);
   await run(browser, 320, false);
 } finally { await browser.close(); }
 for (const [issue, details] of failures) console.error(issue, details);

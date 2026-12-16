@@ -31,8 +31,8 @@ export async function scrollProbe(sample) {
   const measure = () => {
     const bar = document.querySelector('header.lds-page-header');
     const inner = bar?.querySelector(':scope > div.lds-header-inner');
-    const brand = inner?.querySelector(':scope > .mar-course-name');
-    const label = inner?.querySelector(':scope > .mar-lesson-title');
+    const brand = inner?.querySelector(':scope > .lds-brand > .mar-course-name');
+    const label = inner?.querySelector(':scope > .lds-brand > .mar-lesson-title');
     if (!inner || all('.lds-page-header').length !== 1 || all('.lds-header-inner').length !== 1)
       return {error:'missing or duplicate page header'};
     if (!brand || brand.innerText.trim() !== 'MAR' || all('.mar-course-name').length !== 1)
@@ -43,7 +43,9 @@ export async function scrollProbe(sample) {
     const title = label.innerText.trim();
     const [left,top,right,bottom] = header;
     const fixed = height > 640;
-    const visible = [brand,label].every(el => {
+    const compact = matchMedia('(max-width: 22.5rem)').matches;
+    const visible = (!compact || getComputedStyle(brand).clipPath === 'inset(50%)') &&
+      (compact ? [label] : [brand,label]).every(el => {
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       // checkVisibility ignores transparent glyphs. Chromium serializes zero alpha
@@ -252,8 +254,12 @@ async function main() {
     if (!hashes.length) return;
     const target = hashes.find(hash => /[\u4e00-\u9fff]/.test(hash)) ?? hashes[0];
     const destination = url+'#'+encodeURIComponent(target.slice(1));
-    if (!await toc.evaluate(el => el.open)) await toc.locator('summary').press('Enter');
-    await links.nth(hashes.indexOf(target)).press('Enter');
+    const nav = page.locator('.lds-compact-nav');
+    if (await nav.isVisible()) await nav.selectOption(target.slice(1));
+    else {
+      if (!await toc.evaluate(el => el.open)) await toc.locator('summary').press('Enter');
+      await links.nth(hashes.indexOf(target)).press('Enter');
+    }
     await page.waitForURL(destination);
     if (!noJS) await page.waitForFunction(hash => '#'+document.activeElement.id === hash,target);
     await sample('toc',target);
@@ -268,12 +274,26 @@ async function main() {
   }
 
   async function cards(page) {
+    const nav = page.locator('.lds-compact-nav');
+    if (await nav.isVisible()) {
+      const result = await nav.evaluate(el => {
+        const links = [...document.querySelectorAll('.lds-toc a')];
+        const options = [...el.options].slice(1);
+        if (!el.disabled && el.offsetHeight >= 44 && el.offsetWidth >= 44 && links.length === options.length) {
+          return {width:innerWidth,height:innerHeight,count:links.length,invalid:links.findIndex((link,i) =>
+            link.getAttribute('href') !== '#'+options[i].value || link.textContent !== options[i].textContent)};
+        }
+      });
+      assert(result && result.invalid === -1);
+      record('cards',result);
+      return;
+    }
     const result = await page.locator('.lds-toc a').evaluateAll(nodes => ({
       width:innerWidth,height:innerHeight,count:nodes.length,
       invalid:nodes.findIndex(el => {
         const style = getComputedStyle(el);
         return !el.checkVisibility() || style.textDecorationLine !== 'none' ||
-          !parseFloat(style.borderRadius) || style.backgroundColor === 'rgba(0, 0, 0, 0)';
+          parseFloat(style.borderInlineStartWidth) !== (el.ariaCurrent ? 2 : 1) || el.offsetHeight < 44;
       }),
     }));
     record('cards',result);
@@ -421,27 +441,39 @@ async function main() {
     await page.keyboard.press('Tab');
     assert(await page.locator('.lds-skip-link').evaluate(el => document.activeElement === el && el.matches(':focus-visible')));
     await page.keyboard.press('Tab');
-    const focus = await toc.locator('summary').evaluate(el => ({
+    const nav = page.locator('.lds-compact-nav');
+    const compact = await nav.isVisible();
+    const lab = page.locator('.lds-header-lab');
+    if (await lab.isVisible()) {
+      assert(await lab.evaluate(el => document.activeElement === el &&
+        document.getElementById(decodeURIComponent(el.hash.slice(1)))?.compareDocumentPosition(document.querySelector('[data-mar-scenario]')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      await page.keyboard.press('Tab');
+    }
+    const focus = await (compact ? nav : toc.locator('summary')).evaluate(el => ({
       focused:document.activeElement === el && el.matches(':focus-visible'), outline:getComputedStyle(el).outline,
-      clear:el.getBoundingClientRect().top >= document.querySelector('.lds-page-header').getBoundingClientRect().bottom-1,
+      clear:el.closest('header') ? el.getBoundingClientRect().top >= 0 :
+        el.getBoundingClientRect().top >= document.querySelector('.lds-page-header').getBoundingClientRect().bottom-1,
     }));
     record('keyboard Tab to skip and TOC', focus);
     assert(focus.focused && focus.clear && !focus.outline.includes('none'));
-    if (width < 1200) await page.keyboard.press('Enter');
-    assert(await toc.evaluate(el => el.open));
+    if (!compact && width < 1200) await page.keyboard.press('Enter');
+    assert.equal(await toc.evaluate(el => el.open), !compact);
     await cards(page);
     await shot(page, width+'-toc');
     await page.keyboard.press('Escape');
-    assert(await toc.evaluate(el => !el.open && document.activeElement === el.querySelector('summary')));
-    await page.keyboard.press('Enter');
+    if (!compact) {
+      assert(await toc.evaluate(el => !el.open && document.activeElement === el.querySelector('summary')));
+      await page.keyboard.press('Enter');
+    } else assert(await nav.evaluate(el => document.activeElement === el));
     if (targets.length) {
-      await links.last().press('Enter');
+      if (compact) await nav.press('End');
+      else await links.last().press('Enter');
       await page.waitForFunction(hash => '#'+document.activeElement.id === hash &&
         document.querySelector('.lds-toc [aria-current=location]')?.getAttribute('href') === hash, targets.at(-1));
       assert.equal(await toc.evaluate(el => el.open), width >= 1200);
       if (targets.length > 1) {
-        if (width < 1200) await toc.locator('summary').press('Enter');
-        await links.first().press('Enter');
+        if (compact) await nav.press('ArrowDown');
+        else await links.first().press('Enter');
         await page.waitForURL(url+'#'+encodeURIComponent(targets[0].slice(1)));
         for (const [action,target] of [['goBack',targets.at(-1)],['goForward',targets[0]],['reload',targets[0]]]) {
           await page[action]();
@@ -535,7 +567,7 @@ async function main() {
     if (mode === 'static') {
       assert(await next.isHidden() && await radios.first().isHidden());
       await fixed.locator('summary').press('Enter');
-      const list = fixed.locator('li');
+      const list = fixed.locator('tbody tr');
       assert.equal(await list.count(), steps.length);
       for (const [i, step] of steps.entries()) {
         const item = list.nth(i);
@@ -563,7 +595,7 @@ async function main() {
         assert.equal(await snapshot.textContent(), step.snapshot);
         assert.equal(await at('explanation').textContent(), step.explanation);
         assert.equal(await bench.getAttribute('data-state'), step.status);
-        assert.equal(await at('step').textContent(), i+' / '+(steps.length-1)+' 步');
+        assert.equal(await at('step').textContent(), '第 '+i+' / '+(steps.length-1)+' 步');
       }
       if (label.startsWith('1440-')) {
         const widths = [1440,320,1024,1440];
@@ -584,7 +616,7 @@ async function main() {
           assert(layout.overflow <= 1);
           sizes.push(layout);
         }
-        assert(sizes[0].width > sizes[1].width && sizes[1].rows > sizes[0].rows);
+        assert(sizes[0].width > sizes[1].width && sizes.every(size => size.rows === 1));
         record('reflow',{scenarioId,file:path.basename(data.name),widths,sizes,preserved:true});
       }
       assert(await next.isDisabled());
@@ -685,7 +717,7 @@ async function main() {
           assert(Math.abs(before.width - 2 * after.width) <= 2);
           await shot(page, 'zoom-200');
           await sweep(page);
-          await page.locator('.lds-toc summary').press('Enter');
+          assert(await page.locator('.lds-compact-nav').isVisible());
           await cards(page);
           await page.keyboard.press('Escape');
           await viewers(page,'zoom-200');

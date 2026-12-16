@@ -146,7 +146,9 @@ class CourseRenderCliTest(unittest.TestCase):
         self.assertTrue(shell.has_class("lds-page-shell"))
         inner, = header.children
         self.assertTrue(inner.has_class("lds-header-inner"))
-        course, title = inner.children
+        brand, tools = inner.children
+        self.assertTrue(brand.has_class("lds-brand") and tools.has_class("lds-header-tools"))
+        course, title = brand.children
         self.assertEqual(course.text, "MAR")
         self.assertEqual(title.text, "其他课程 <input> & 测试")
         self.assertEqual(title.text, doc.find("title")[0].text)
@@ -164,7 +166,7 @@ class CourseRenderCliTest(unittest.TestCase):
         style, = doc.find("style")
         self.assertGreater(doc.nodes.index(script), doc.nodes.index(doc.find("main")[0]))
         vendor = BUILDER.parent / "course_render/vendor"
-        with ZipFile(vendor / "learning-design-system-0.2.0.zip") as assets:
+        with ZipFile(vendor / "learning-design-system-0.3.0.zip") as assets:
             for node, names in ((style, ("styles/layout.css", "styles/controls.css", "diagrams/figure.css")),
                                 (script, ("runtime/page-shell.js", "runtime/figure.js"))):
                 previous = -1
@@ -184,12 +186,13 @@ class CourseRenderCliTest(unittest.TestCase):
         self.assertEqual(len(doc.find("figure")), 2)
         for figure in doc.find("figure"):
             self.assertEqual(sum(figure.inside(r) for r in doc.find(cls="lds-reading")), 1)
-            media, caption = figure.children
+            header, media, caption = figure.children
+            self.assertTrue(header.has_class("lds-figure-header"))
             self.assertTrue(media.has_class("lds-figure-media"))
             image, = media.children
             self.assertEqual(image.tag, "img")
             self.assertEqual(caption.tag, "figcaption")
-            self.assertEqual(caption.text, image.attrs.get("title", image.attrs["alt"]))
+            self.assertEqual(caption.children[0].text, image.attrs.get("title", image.attrs["alt"]))
 
     def test_c02_c03_semantic_elements_and_closed_bindings(self):
         self.add_workspace()
@@ -225,7 +228,7 @@ class CourseRenderCliTest(unittest.TestCase):
         self.assertTrue(scroll.parent.parent.has_class("lds-wide"))
         self.assertFalse(scroll.has_class("lds-figure-media"))
         alternative, = doc.find("details", cls="lds-figure-alternative")
-        self.assertIs(alternative.parent, scroll.parent)
+        self.assertIs(alternative.parent.parent, scroll.parent)
         self.assertIn("示例请求先进入执行阶段，再产生确认。", alternative.content())
         self.assertTrue(any("data-mar-static" in n.attrs for n in doc.find("details")))
 
@@ -319,7 +322,7 @@ class CourseRenderCliTest(unittest.TestCase):
     def test_c05_bad_vendor_digest_does_not_overwrite(self):
         scripts = self.root / "isolated-builder" / "scripts"
         shutil.copytree(ROOT / "scripts", scripts, ignore=shutil.ignore_patterns("__pycache__", "fixtures"))
-        archive = scripts / "course_render/vendor/learning-design-system-0.2.0.zip"
+        archive = scripts / "course_render/vendor/learning-design-system-0.3.0.zip"
         with archive.open("ab") as out:
             out.write(b"tampered")
         result = self.reject(scripts / "build-course-preview.py")

@@ -247,6 +247,10 @@ class _Preview(HTMLParser):
     header_roles = {
         "lds-page-header": ("header", "header"),
         "lds-header-inner": ("div", "inner"),
+        "lds-brand": ("div", "brand"),
+        "lds-header-tools": ("div", "tools"),
+        "lds-header-lab": ("a", "lab"),
+        "lds-compact-nav": ("select", "nav"),
         "mar-course-name": ("strong", "course"),
         "mar-lesson-title": ("span", "lesson"),
     }
@@ -257,6 +261,7 @@ class _Preview(HTMLParser):
         self.labels = defaultdict(list)
         self.capture = None
         self.header_parts = []
+        self.options = []
         self.targets = []
         self.scenarios = []
         self.scenario = None
@@ -266,7 +271,10 @@ class _Preview(HTMLParser):
         classes = attrs.get("class", "").split()
         roles = self.header_roles.keys() & classes
         key = tag if tag in ("title", "h1") else None
-        if roles:
+        if tag == "option" and self.header_parts and self.header_parts[-1] != "/header":
+            self.options.append(attrs["value"])
+            self.header_parts.append("option")
+        elif roles:
             _check(len(roles) == 1, "native header")
             expected, key = self.header_roles[roles.pop()]
             _check(tag == expected, "native header")
@@ -399,7 +407,13 @@ def validate_smoke(rows, html):
     page.feed(html.decode("utf-8"))
     page.close()
     labels = page.labels
-    _check(page.header_parts == ["header", "inner", "course", "/strong", "lesson", "/span", "/div", "/header"]
+    expected = ["header", "inner", "brand", "course", "/strong", "lesson", "/span", "/div", "tools"]
+    if page.scenarios:
+        expected.extend(["lab", "/a"])
+    if page.targets:
+        expected.extend(["nav", *(["option", "/option"] * (len(page.targets) + 1)), "/select"])
+    _check(page.header_parts == expected + ["/div", "/div", "/header"]
+           and page.options == ([""] + [target[1:] for target in page.targets] if page.targets else [])
            and labels["course"] == ["MAR"]
            and len(labels["title"]) == 1 and labels["title"][0].strip()
            and labels["title"] == labels["h1"] == labels["lesson"], "native header")
@@ -440,5 +454,5 @@ def validate_smoke(rows, html):
         sizes = result["sizes"]
         _check(result["preserved"] is True and result["widths"] == [1440, 320, 1024, 1440]
                and len(sizes) == 4 and all(s["overflow"] <= 1 for s in sizes)
-               and sizes[0]["width"] > sizes[1]["width"] and sizes[0]["rows"] < sizes[1]["rows"],
+               and sizes[0]["width"] > sizes[1]["width"] and all(s["rows"] == 1 for s in sizes),
                "reflow")

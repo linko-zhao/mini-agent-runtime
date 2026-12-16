@@ -99,10 +99,11 @@ class MarProduction(unittest.TestCase):
 
 class SmokeEvidence(unittest.TestCase):
     heading = ('<title>示例 &amp; Test</title><header class="lds-page-header">'
-               '<div class="lds-header-inner"><strong class="mar-course-name">MAR</strong>'
-               '<span class="mar-lesson-title">示例 &amp; Test</span>'
+               '<div class="lds-header-inner"><div class="lds-brand"><strong class="mar-course-name">MAR</strong>'
+               '<span class="mar-lesson-title">示例 &amp; Test</span></div><div class="lds-header-tools">'
+               '<select class="lds-compact-nav"><option value="">目录</option><option value="one">One</option></select></div>'
                '</div></header><main><h1>示例 &amp; <code>Test</code></h1>').encode()
-    html = heading + ('<h2 id="one">One</h2><figure><img></figure>'
+    html = heading.replace(b'<select', b'<a class="lds-header-lab"></a><select') + ('<h2 id="one">One</h2><figure><img></figure>'
             '<details><figure><img></figure></details>'
             '<section aria-label="模拟回放：A" data-mar-scenario="{}"><a download="a.json"></a></section></main>').encode()
 
@@ -148,8 +149,8 @@ class SmokeEvidence(unittest.TestCase):
             record("scroll", sticky=w >= 1200, minLeft=15, maxLeft=15, maxOffset=0,
                    frames=frames, error=None, **size)
         if media:
-            wide = dict(width=640, rows=1, overflow=0)
-            narrow = dict(width=288, rows=2, overflow=0)
+            wide = dict(width=694, rows=1, overflow=0)
+            narrow = dict(width=282, rows=1, overflow=0)
             record("reflow", scenarioId="A", file="a.json", widths=[1440, 320, 1024, 1440],
                    sizes=[wide, narrow, wide, wide], preserved=True)
         return rows
@@ -159,7 +160,7 @@ class SmokeEvidence(unittest.TestCase):
         mar.validate_smoke(self.observations(False), self.heading + b'<h2 id="one">One</h2></main>')
 
     def test_native_header_required(self):
-        for html in (self.html[len(self.heading):], self.html.replace(b"lds-page-header", b"other"),
+        for html in (self.html[self.html.index(b"<main>"):], self.html.replace(b"lds-page-header", b"other"),
                      self.html.replace(b'<strong class="mar-course-name">MAR</strong>', b""),
                      self.html.replace(b"MAR", b"OTHER"),
                      self.html.replace(b"mar-course-name", b"other"),
