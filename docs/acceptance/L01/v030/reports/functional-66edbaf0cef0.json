@@ -1,0 +1,476 @@
+{
+  "agentId": "/root/mar_last_func",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "2c46d70fec0a79fea055d521126950579f92f217b530c7624564c7760f8ef06b",
+  "role": "functional",
+  "round": 3,
+  "runId": "mar39",
+  "taskId": "functional-66edbaf0cef0",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "C07",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。独立副本 SHA256 4cbadc5450d0a7accf9b573a0426648c1df1d3993284007f08f6023df2964c31，27 项输入逐个匹配。vendor-lock 0.3.0 与发布包摘要一致，壳、图、工作台脚本和 8 份 CSS 在页中各一次；通用 controls.js 未整段内嵌，实际预测用原生单选。逐帧核对滚动、目录和标题，窄屏与原生两倍无整页横溢。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/inventory.py",
+          "sha256": "d90addb10df79069b386bc1e020b95b5894706237ac2ac56608953e27764f015"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/inventory.log",
+          "sha256": "ce713092672df179e1194e9819812be4cd305ec5625fdc6de4aaf94122d032e6"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/matrix.log",
+          "sha256": "5e11e7787e6aa4357b3d0d2fc4027917c08bd5f1c44ac226239d8b4676b1c26a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/extra.cjs",
+          "sha256": "0b3298bf9b74a26a19b801accabcf692425f6397f22b1ce7bcd6b93e7f1bef55"
+        }
+      ]
+    },
+    {
+      "checkId": "C08",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。第04章图头键盘打开两图，适屏与原大切换、局部滚动，Esc 与按钮关闭均返回触发点。第06章八组逐步及静态核对，讲义和答案折叠可达，下载与复制均有原文。两项可读性余留见 I7/I11。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/montage.png",
+          "sha256": "e62b134c51ab30145c575b81de24914a94515ceeba3811097db9d9d7c6eb37c5"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/wide.png",
+          "sha256": "a857dd821f11e4772dfd3efef26252d097bd77bbf69e47d995ed6a3fe50b95e2"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/read2.txt",
+          "sha256": "7d0d5fcbdc25fcd6ce695fbdae6e032616287257cae9335146412f009335b139"
+        }
+      ]
+    },
+    {
+      "checkId": "offline",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。file 单文件，初始和补测刷新均只有 preview.html 请求，未发生网络依赖、页面异常或控制台报错。外链仅核指定 blob，不联网。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.cjs",
+          "sha256": "1049cf48ca9dc0c1ed7d9e2eef05eaf18d434d2218935c4396036cc37f316a8a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        }
+      ]
+    },
+    {
+      "checkId": "width-320",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。320×900 双速往返，目录压缩、图在正文内；另测 320×568 标题栏随页滚出，脚本开关两态根横溢均 0，图宽272，静态表有局部滚动。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/matrix.log",
+          "sha256": "5e11e7787e6aa4357b3d0d2fc4027917c08bd5f1c44ac226239d8b4676b1c26a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/newtable-320.png",
+          "sha256": "1cf9eda4632aa5a9d47269987a2ae3242bf66e7f4fe8ab7c5a0aa22be5d3f8c8"
+        }
+      ]
+    },
+    {
+      "checkId": "width-390",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。390×844 目录可定位，图宽342；预测反馈和缩减动效手动步进可用，无脚本静态表滚动108px范围，根横溢0。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/back.log",
+          "sha256": "1a0e17a14367c5dccb307b857f3610cd2c31795452f7af98375202164c19ee4b"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/newtable-390.png",
+          "sha256": "8ab1ce626035d8fa6f61e626d5df67094ec29fd59254be2bb1adf3d5db14ada4"
+        }
+      ]
+    },
+    {
+      "checkId": "wide",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。1280×720、1366×768、1536×864、1920×1080 双速滚动目录与主栏稳定，另测1440×900，八组已提交工作台切至320、1024再回1440均保持选项、说明、终态及快照。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        }
+      ]
+    },
+    {
+      "checkId": "breakpoints",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。480/481、767/768、1199/1200 宽逐对核对布局及溢出，1200 宽高639/640静态、641吸附。另768×1024开关脚本均能完整阅读。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/matrix.log",
+          "sha256": "5e11e7787e6aa4357b3d0d2fc4027917c08bd5f1c44ac226239d8b4676b1c26a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        }
+      ]
+    },
+    {
+      "checkId": "zoom-200",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。扩展 setZoom/getZoom 回读 2，DPR 从1到2，640宽变320，滚动与片段落点、两幅图查看器均通过。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/zoom-200.png",
+          "sha256": "a2a2d3b2da016fd7a4ccb41f5416146aa678c36b90d76a7f59327f5921e8b3da"
+        }
+      ]
+    },
+    {
+      "checkId": "keyboard",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。Tab 从跳读到目录，Enter/Space 操作折叠与预测，状态行 role=status，验证 DOM 反馈，未测试读屏软件。390/768/1440 后退至来源再 Tab 到 Gate A，前进再 Tab 到源码。320×568 重新聚焦非吸附下拉框先滚至0，后退恢复该保存位置，Tab 接第一章源码；未强制跳到离屏旧章节。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/toc.cjs",
+          "sha256": "f41d0e56c331a5185f836862c79f49c1b216d23bb5a2011799f0363c8732b40b"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/toc.log",
+          "sha256": "4d72a0fccefca352282e40e18f939d896a08d0bade7db253588aee8183a59bdc"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/short.cjs",
+          "sha256": "4307d2afdfca22fa648b912033045f42fdbb4dc52a74e1173af070a49a238974"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/short.log",
+          "sha256": "dc46024bed84efc9dfbf064436399633056da7071f57f250050f21bec2b1e9dd"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        }
+      ]
+    },
+    {
+      "checkId": "reduced-motion",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。390 媒体查询 reduce 命中，八组预测后播放禁用，上一步及下一步可手动复到终态，复位清空选项。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        }
+      ]
+    },
+    {
+      "checkId": "no-js",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。320×900 禁脚本，八组33条静态记录逐行状态、解释、快照匹配。另四种尺寸展开源码、讲义、答案及步骤表，B 第1步合法 final、下一行 direct answer。320/390 每表 Tab 再按右方向键局部横移40px，页面横坐标保持0。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/read2.txt",
+          "sha256": "7d0d5fcbdc25fcd6ce695fbdae6e032616287257cae9335146412f009335b139"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/back.log",
+          "sha256": "1a0e17a14367c5dccb307b857f3610cd2c31795452f7af98375202164c19ee4b"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/back.cjs",
+          "sha256": "69b2edd538d10a042f7605b407fb68f68b9fa900653d8167e01b076d1cc643f4"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/matrix.log",
+          "sha256": "5e11e7787e6aa4357b3d0d2fc4027917c08bd5f1c44ac226239d8b4676b1c26a"
+        }
+      ]
+    },
+    {
+      "checkId": "navigation",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。正文8章入目录，2个折叠 H2 排除。四种尺寸操作47个可用入口并刷新，宽屏隐藏的去实验由目录等价定位。折叠讲义与实验答案互返焦点随标题。额外连续25个片段往返，每次 Tab 会更改记录的页面位置，前进恢复已滚动位置，不把此时离屏视为首次定位。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.cjs",
+          "sha256": "1049cf48ca9dc0c1ed7d9e2eef05eaf18d434d2218935c4396036cc37f316a8a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/toc.log",
+          "sha256": "4d72a0fccefca352282e40e18f939d896a08d0bade7db253588aee8183a59bdc"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/back.log",
+          "sha256": "1a0e17a14367c5dccb307b857f3610cd2c31795452f7af98375202164c19ee4b"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/short.log",
+          "sha256": "dc46024bed84efc9dfbf064436399633056da7071f57f250050f21bec2b1e9dd"
+        }
+      ]
+    },
+    {
+      "checkId": "scenario",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。8个独立固定输入，非自由编辑器。错选、改选、提交、逐步、末步禁用、后退、播放暂停、到终点、复位。另测 A 空交无效，步1切折叠预测仍在，播放复位等待1950ms后步0无旧反馈，再选不同项正确报错。A 两例2/1只换正文，B 1/0直接成功，C名错与重复分别1/0、2/1，D额度同计数但ErrBudget，E取消1/1未接纳，均符 driver.go:63–141。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/inventory.log",
+          "sha256": "ce713092672df179e1194e9819812be4cd305ec5625fdc6de4aaf94122d032e6"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/read2.txt",
+          "sha256": "7d0d5fcbdc25fcd6ce695fbdae6e032616287257cae9335146412f009335b139"
+        }
+      ]
+    },
+    {
+      "checkId": "fidelity",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html --source docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence。另在本席根运行 node evidence/links.cjs、back.cjs、toc.cjs、short.cjs（均在 evidence），仓根 python /workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/evidence/inventory.py，核读矩阵与实图",
+      "environment": "Linux · Node v24.22.3 · Playwright Core 1.62.1 · Chromium 151.0.7922.34 · offline file:///workspace/work/runs/mar39/tasks/functional-66edbaf0cef0/page/preview.html",
+      "reason": "本轮 smoke 退出 0。content.md 对比10个H2、15个H3及另2个图题，两张原始 SVG 各一次，render.json 两节折叠、13段源码及8个实验各一次。外部25链接和行区间核本地固定 blob，逐段复制、9个附件实际下载比对字节。讲义与答案的 U→UPT→UPTF、先检查再接纳及取消时只有 U 与 Driver 一致。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.json",
+          "sha256": "aad70fcd0f9b8d940b6df7030390e0ac66b567f22a905c1ee69f047b856541b3"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/browser.jsonl",
+          "sha256": "93fa2225a1760bbeee2072774659be37f2ff911d7a8061a5ceb4835a24822eae"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/inventory.log",
+          "sha256": "ce713092672df179e1194e9819812be4cd305ec5625fdc6de4aaf94122d032e6"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/matrix.log",
+          "sha256": "5e11e7787e6aa4357b3d0d2fc4027917c08bd5f1c44ac226239d8b4676b1c26a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/read2.txt",
+          "sha256": "7d0d5fcbdc25fcd6ce695fbdae6e032616287257cae9335146412f009335b139"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "I7",
+      "location": "page:preview.html:1149,1198 第04章两幅普通图，320/390px",
+      "problem": "原图560px宽、字16–22px，正文等比缩到272/342px，最小字7.77/9.77px，辨认调用计数和 c1 需放大或读替代说明，低于14px目标。",
+      "recommendation": "不改原图、正文或附件，试验在窄屏让图后现有等价文字默认展开，保留原位等比图、图头放大、原始尺寸键盘滚动与无脚本回退。复测320/390与200%，逐项核对两轮请求、先后顺序及计数均有清晰文字，页面不横溢。",
+      "severity": "P2",
+      "disposition": "residual",
+      "reason": "主控告知已隔离试修，方案见本项建议，试修原件由主控核销，本席仅复核未替换的冻结页。两图最小16×272/560与16×342/560，计数辨识费力。原始尺寸、图下说明和正文均能读到顺序与关联，功能可达。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/montage.png",
+          "sha256": "e62b134c51ab30145c575b81de24914a94515ceeba3811097db9d9d7c6eb37c5"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/links.log",
+          "sha256": "ed1a8d94d1a7cc20605d3a5558082eab663710048acfd1081b60e286141cc12a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/inventory.log",
+          "sha256": "ce713092672df179e1194e9819812be4cd305ec5625fdc6de4aaf94122d032e6"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/320-image-0.png",
+          "sha256": "a21b0a3f5bd1b125d9fc891327ccd6b1bc4565c90ccdfaa00154c8c0dc98742c"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/390-image-1.png",
+          "sha256": "d24e35189399a690d9a022163c57a69c54e312f6310ef2207679ef58a2d6b0e6"
+        }
+      ]
+    },
+    {
+      "findingId": "I11",
+      "location": "page:preview.html:1312-1316 第06章 B 静态步骤表及同构表格",
+      "problem": "320和390禁脚本时B表状态列32px，running 被拆成多行，解释仅51px，沿行对照费力。1440状态列也只有47px。",
+      "recommendation": "隔离尝试仅在 MAR 静态表为状态列保留完整词宽、解释列设可读最小宽，复测320/390/1440八组及200%，快照可局部滚达，页面不横溢。",
+      "severity": "P2",
+      "disposition": "residual",
+      "reason": "主控告知已隔离试修，方案见本项建议，试修原件由主控核销，本席仅复核未替换的冻结页。B 的 running 在320/390为4行，在1440为3行，容易对错行。表内键盘滚动、逐行解释与快照均可达，数据完整。",
+      "evidence": [
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/newtable-320.png",
+          "sha256": "1cf9eda4632aa5a9d47269987a2ae3242bf66e7f4fe8ab7c5a0aa22be5d3f8c8"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/newtable-390.png",
+          "sha256": "8ab1ce626035d8fa6f61e626d5df67094ec29fd59254be2bb1adf3d5db14ada4"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/newtable-1440.png",
+          "sha256": "0c7e303446c06d34d50f062d304d16bc654aabcbc1ba5131cb718030c884ff6a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/matrix.log",
+          "sha256": "5e11e7787e6aa4357b3d0d2fc4027917c08bd5f1c44ac226239d8b4676b1c26a"
+        },
+        {
+          "path": "tasks/functional-66edbaf0cef0/evidence/back.log",
+          "sha256": "1a0e17a14367c5dccb307b857f3610cd2c31795452f7af98375202164c19ee4b"
+        }
+      ]
+    }
+  ]
+}

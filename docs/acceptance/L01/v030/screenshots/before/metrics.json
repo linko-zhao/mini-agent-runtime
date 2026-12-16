@@ -1,0 +1,470 @@
+[
+ [
+  1920,
+  1080,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-reading": [
+     "640px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 608px"
+    ],
+    "h1": [
+     "640px",
+     "32px",
+     "41.6px",
+     "650",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    "h2": [
+     "640px",
+     "24px",
+     "33.6px",
+     "600",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "48px 0px 16px"
+    ],
+    ".lds-reading p": [
+     "560px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": null,
+    ".lds-workbench-panel": [
+     "640px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "32px 608px"
+    ],
+    ".lds-workbench-flow": null,
+    ".lds-workbench-controls button": [
+     "76px",
+     "14px",
+     "21px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(229, 229, 229)",
+     "8px 16px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  1440,
+  900,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-reading": [
+     "640px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 368px"
+    ],
+    "h1": [
+     "640px",
+     "32px",
+     "41.6px",
+     "650",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    "h2": [
+     "640px",
+     "24px",
+     "33.6px",
+     "600",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "48px 0px 16px"
+    ],
+    ".lds-reading p": [
+     "560px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": null,
+    ".lds-workbench-panel": [
+     "640px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "32px 368px"
+    ],
+    ".lds-workbench-flow": null,
+    ".lds-workbench-controls button": [
+     "76px",
+     "14px",
+     "21px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(229, 229, 229)",
+     "8px 16px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  1366,
+  768,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-reading": [
+     "640px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 331px"
+    ],
+    "h1": [
+     "640px",
+     "32px",
+     "41.6px",
+     "650",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    "h2": [
+     "640px",
+     "24px",
+     "33.6px",
+     "600",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "48px 0px 16px"
+    ],
+    ".lds-reading p": [
+     "560px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": null,
+    ".lds-workbench-panel": [
+     "640px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "32px 331px"
+    ],
+    ".lds-workbench-flow": null,
+    ".lds-workbench-controls button": [
+     "76px",
+     "14px",
+     "21px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(229, 229, 229)",
+     "8px 16px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  768,
+  1024,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-reading": [
+     "640px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 32px"
+    ],
+    "h1": [
+     "640px",
+     "32px",
+     "41.6px",
+     "650",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    "h2": [
+     "640px",
+     "24px",
+     "33.6px",
+     "600",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "48px 0px 16px"
+    ],
+    ".lds-reading p": [
+     "560px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": null,
+    ".lds-workbench-panel": [
+     "704px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "32px 0px"
+    ],
+    ".lds-workbench-flow": null,
+    ".lds-workbench-controls button": [
+     "76px",
+     "14px",
+     "21px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(229, 229, 229)",
+     "8px 16px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  390,
+  844,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-reading": [
+     "358px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px"
+    ],
+    "h1": [
+     "358px",
+     "32px",
+     "41.6px",
+     "650",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    "h2": [
+     "358px",
+     "24px",
+     "33.6px",
+     "600",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "48px 0px 16px"
+    ],
+    ".lds-reading p": [
+     "278px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": null,
+    ".lds-workbench-panel": [
+     "358px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "32px 0px"
+    ],
+    ".lds-workbench-flow": null,
+    ".lds-workbench-controls button": [
+     "76px",
+     "14px",
+     "21px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(229, 229, 229)",
+     "8px 16px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  320,
+  568,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-reading": [
+     "288px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px"
+    ],
+    "h1": [
+     "288px",
+     "32px",
+     "41.6px",
+     "650",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    "h2": [
+     "288px",
+     "24px",
+     "33.6px",
+     "600",
+     "rgb(56, 56, 56)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(56, 56, 56)",
+     "0px",
+     "48px 0px 16px"
+    ],
+    ".lds-reading p": [
+     "208px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": null,
+    ".lds-workbench-panel": [
+     "288px",
+     "16px",
+     "28.8px",
+     "400",
+     "rgb(82, 82, 82)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(82, 82, 82)",
+     "0px",
+     "32px 0px"
+    ],
+    ".lds-workbench-flow": null,
+    ".lds-workbench-controls button": [
+     "76px",
+     "14px",
+     "21px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(229, 229, 229)",
+     "8px 16px",
+     "0px"
+    ]
+   }
+  }
+ ]
+]

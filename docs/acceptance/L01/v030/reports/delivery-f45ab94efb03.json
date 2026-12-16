@@ -1,0 +1,162 @@
+{
+  "agentId": "/root/mar_delivery030",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "2c46d70fec0a79fea055d521126950579f92f217b530c7624564c7760f8ef06b",
+  "role": "delivery",
+  "round": 3,
+  "runId": "mar39",
+  "taskId": "delivery-f45ab94efb03",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "scope",
+      "status": "pass",
+      "command": "回读 scope.txt、authorization、mar-start，sha256sum LDS 原包、锁、双构建与交付副本",
+      "environment": "Linux /workspace/mini-agent-runtime，work/env Python 3.12，Git 2.56，离线浏览器原件 Chromium 151",
+      "evidence": [
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/scope.log",
+          "sha256": "d30b4b5f3b1739af68ee26d15c4e008a8a408b2083ca71d9f050d8fb2c86314e"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/cli.txt",
+          "sha256": "1720d7162cf94ffa25fa18ade88c2773ed10564dc87168869e72cbf822ea4ae2"
+        }
+      ],
+      "reason": "本次接续授权限定原开发分支 L01 隔离预览，原授权的 0.2.0 留作历史。ZIP 及锁与正式 0.3.0 原件一致，eb32ab5 预览、repeat 与仓外 deliver/MAR-L01-LDS-0.3.0.html 同为 4cbadc5450d0a7accf9b573a0426648c1df1d3993284007f08f6023df2964c31。未批准发布或调度。"
+    },
+    {
+      "checkId": "chain",
+      "status": "pass",
+      "command": "python -B scripts/course.py report --root /workspace/work/runs --run mar39；python -B 本席 evidence/check.py；核读历史及 REVIEW.md 链接、git show 固定原件",
+      "environment": "Linux /workspace/mini-agent-runtime，work/env Python 3.12，Git 2.56，离线浏览器原件 Chromium 151",
+      "evidence": [
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/cli.txt",
+          "sha256": "1720d7162cf94ffa25fa18ade88c2773ed10564dc87168869e72cbf822ea4ae2"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/trace.log",
+          "sha256": "072be092880490c89516e9f0bbff70b0341ec985e4ef141b365d7ebcf88f1e04"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/check.py",
+          "sha256": "e20dd2bc5342e987586c105af3853d9a70d9dad6f1887d3d37e2e874fb4a90e9"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/original.log",
+          "sha256": "8968aa956255a85947c4696c9e3329a29f980fe81db7fefef0fd1454413fcc1a"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/extra.log",
+          "sha256": "13b2ee0e4dcdfdca4c32ff72191b1c42f49c5382f01b6a00d74fb8b9d02d14d7"
+        }
+      ],
+      "reason": "两命令退出0，CLI 含全部 run 字段且无未核实项。历史按文件名复算，34份独立身份与空上下文回执、派单摘要对应，平台隔离以归档回执为据。26项候选、六版页面各45项与固定 Git 对象一致。REVIEW.md 四个本地链接和固定 Gate A 可读，f6585d2 正文及13件旧清单复算相符，仅作历史。沿用 e2b6f2e1 的教学技术双审，未借用旧页面通过。"
+    },
+    {
+      "checkId": "gates",
+      "status": "pass",
+      "command": "回读各席报告、build 日志与 browser.json、试修记录，查看首屏对比、原图、工作台、200% 和静态表前后截图",
+      "environment": "Linux /workspace/mini-agent-runtime，work/env Python 3.12，Git 2.56，离线浏览器原件 Chromium 151",
+      "evidence": [
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/trace.log",
+          "sha256": "072be092880490c89516e9f0bbff70b0341ec985e4ef141b365d7ebcf88f1e04"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/view.png",
+          "sha256": "50c925af81d21920ef3abbc0a555260f7e52d5e90e34a31d2a0a435cdb2d3b97"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/original.log",
+          "sha256": "8968aa956255a85947c4696c9e3329a29f980fe81db7fefef0fd1454413fcc1a"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/extra.log",
+          "sha256": "13b2ee0e4dcdfdca4c32ff72191b1c42f49c5382f01b6a00d74fb8b9d02d14d7"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/cli.txt",
+          "sha256": "1720d7162cf94ffa25fa18ade88c2773ed10564dc87168869e72cbf822ea4ae2"
+        }
+      ],
+      "reason": "构建38测通过，C01–06及静态覆盖。最终双席同页 2c46d70f，各180张截图，离线 Chromium 151 原生200%、断点、键盘、减动效、禁脚本、八场景及 C07/08 全通过。桌面目录分栏，320 图头与放大可达，200% 标题自然换行。I1/I2/I5 经重建双审关闭，I6/I8 已修。内容0/3、页面3/3，I11 无写权试修后原页重审，I7/I11 两席一致残留，无开放 P0/P1。仅通过此隔离预览。"
+    },
+    {
+      "checkId": "protected",
+      "status": "pass",
+      "command": "git ls-remote origin；git diff 0ff25c8 HEAD；脚本 check-course-structure.py、course_map.py check、check_handoff.py check",
+      "environment": "Linux /workspace/mini-agent-runtime，work/env Python 3.12，Git 2.56，离线浏览器原件 Chromium 151",
+      "evidence": [
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/scope.log",
+          "sha256": "d30b4b5f3b1739af68ee26d15c4e008a8a408b2083ca71d9f050d8fb2c86314e"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/extra.log",
+          "sha256": "13b2ee0e4dcdfdca4c32ff72191b1c42f49c5382f01b6a00d74fb8b9d02d14d7"
+        }
+      ],
+      "reason": "远端 main 159ba6fc 与开工一致，原分支 0ff25c8 为隔离 HEAD 祖先，查验时尚未推送。保护路径差异0，未动候选、正式清单、索引、历史归档、Runtime、调度和进度。结构无已发布课，R0 基线 78be98ad，选课仍为L01。"
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "I7",
+      "location": "page:preview.html:1149,1198 第04章两幅普通图，320/390px",
+      "problem": "原图560px宽、字16–22px，正文等比缩到272/342px，最小字7.77/9.77px，辨认调用计数和 c1 需放大或读替代说明，低于14px目标。",
+      "recommendation": "不改原图、正文或附件，试验在窄屏让图后现有等价文字默认展开，保留原位等比图、图头放大、原始尺寸键盘滚动与无脚本回退。复测320/390与200%，逐项核对两轮请求、先后顺序及计数均有清晰文字，页面不横溢。",
+      "severity": "P2",
+      "disposition": "residual",
+      "reason": "page-fix-1a5f32541fe7 已试展开说明，缺完整计数。保留图头提示和原尺寸局部滚动，手机仍需额外操作。达到14px需490px图宽，超阅读栏，候选图不在授权内。后续获准后可分图复审。",
+      "evidence": [
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/original.log",
+          "sha256": "8968aa956255a85947c4696c9e3329a29f980fe81db7fefef0fd1454413fcc1a"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/extra.log",
+          "sha256": "13b2ee0e4dcdfdca4c32ff72191b1c42f49c5382f01b6a00d74fb8b9d02d14d7"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/view.png",
+          "sha256": "50c925af81d21920ef3abbc0a555260f7e52d5e90e34a31d2a0a435cdb2d3b97"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/trace.log",
+          "sha256": "072be092880490c89516e9f0bbff70b0341ec985e4ef141b365d7ebcf88f1e04"
+        }
+      ]
+    },
+    {
+      "findingId": "I11",
+      "location": "page:preview.html:1312-1316 第06章 B 静态步骤表及同构表格",
+      "problem": "320和390禁脚本时B表状态列32px，running 被拆成多行，解释仅51px，沿行对照费力。1440状态列也只有47px。",
+      "recommendation": "隔离尝试仅在 MAR 静态表为状态列保留完整词宽、解释列设可读最小宽，复测320/390/1440八组及200%，快照可局部滚达，页面不横溢。",
+      "severity": "P2",
+      "disposition": "residual",
+      "reason": "page-fix-db3d9870dc49 仅隔离试样使状态单行，320下横滚178增至236px，快照与状态难同屏。预算已满未纳入，原表断词但数据可滚达。后续获准再按八组及200%复验。",
+      "evidence": [
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/original.log",
+          "sha256": "8968aa956255a85947c4696c9e3329a29f980fe81db7fefef0fd1454413fcc1a"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/extra.log",
+          "sha256": "13b2ee0e4dcdfdca4c32ff72191b1c42f49c5382f01b6a00d74fb8b9d02d14d7"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/view.png",
+          "sha256": "50c925af81d21920ef3abbc0a555260f7e52d5e90e34a31d2a0a435cdb2d3b97"
+        },
+        {
+          "path": "tasks/delivery-f45ab94efb03/evidence/trace.log",
+          "sha256": "072be092880490c89516e9f0bbff70b0341ec985e4ef141b365d7ebcf88f1e04"
+        }
+      ]
+    }
+  ]
+}

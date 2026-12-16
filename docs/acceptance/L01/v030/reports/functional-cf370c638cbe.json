@@ -1,0 +1,551 @@
+{
+  "agentId": "/root/mar_func030",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "3704d1825f820502643e07a9c452dfe26768dc27c5874f068b18989e8f9ab717",
+  "role": "functional",
+  "round": 1,
+  "runId": "mar39",
+  "taskId": "functional-cf370c638cbe",
+  "version": "1.0.0",
+  "result": "fail",
+  "checks": [
+    {
+      "checkId": "C07",
+      "status": "fail",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node desk.cjs，核读 failure.png 及事件顺序",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "1536×864 桌面目录 Enter 末项、首项后立即后退，应回到来源与附件。原 smoke 第480行等8秒超时，地址正确但 y=768，截图高亮首章。desk.cjs 28轮第9轮独立复现，scroll 从18098回落768，目标 top=17403.2，焦点在屏外。 retry 重跑主动中断，不计作通过。remaining.mjs 仅补1440及后续矩阵，历史动作前等待100ms，不替代原快速路径。1920仅补独立操作，未完成全程逐帧扫页。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.json",
+          "sha256": "e55d8f4faf940033c6e4d303493844e75e1dd9fec726291bad5cc8551a848b94"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/failure.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.cjs",
+          "sha256": "036db48209abae70e6fbf613e485e65058fbd29073ee0e12f7a811f430f18d9b"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.jsonl",
+          "sha256": "d443426f3a11724de42b8037689f03f190c0d5b3e73027839dcde1a520f49336"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk-bad1536-864-8goBack.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/remaining.mjs",
+          "sha256": "36bd8c72270c690e5b7118545f0f54ea977448968141199043a01e3a9a156809"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/browser.jsonl",
+          "sha256": "fefb0bd7a1d89b0611b5c7096dd24c8362b3d5744b492cc719645ab60b6d678f"
+        }
+      ]
+    },
+    {
+      "checkId": "C08",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；阅读讲义、答案和以上固定源码与观测，核对八个终态",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "核对 content.md 164–307、golden.json 与 driver.go 60–141。讲义区分读取返回与接纳，A1/A2 第二轮材料变化但均2/1，B 直接答1/0，C重复编号被拒，D预算检查在读取前，E已尝试1/1却仅保留U。与静态轨迹、交互终态和答案相符，模拟标识明确。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/check.log",
+          "sha256": "fd6b4a57e33b0dee688b0224b8af12a892e248807d9b724b69962a879ee1c7cb"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/browser.jsonl",
+          "sha256": "fefb0bd7a1d89b0611b5c7096dd24c8362b3d5744b492cc719645ab60b6d678f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/extra.log",
+          "sha256": "ddac15192959b326b8fd7371abe1fa20806f3d424e54b678b9256cdb4a7b779c"
+        }
+      ]
+    },
+    {
+      "checkId": "offline",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；python check.py，阅读 scripts/build-course-preview.py:89",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "页面目录仅 preview.html，核验 packet 摘要、vendor lock 与 ZIP。Builder 第89行选用的 page-shell、figure 及工作台均原样内嵌，通用 controls.js 不在选用清单。完成页请求和错误日志为空，双图离线解码成功。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.json",
+          "sha256": "e55d8f4faf940033c6e4d303493844e75e1dd9fec726291bad5cc8551a848b94"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/check.py",
+          "sha256": "2e2d7962a7162eed1abe6b10bf60c10375375205907533813a3c03f734426e18"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/check.log",
+          "sha256": "fd6b4a57e33b0dee688b0224b8af12a892e248807d9b724b69962a879ee1c7cb"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/browser.jsonl",
+          "sha256": "fefb0bd7a1d89b0611b5c7096dd24c8362b3d5744b492cc719645ab60b6d678f"
+        }
+      ]
+    },
+    {
+      "checkId": "width-320",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node stable.cjs，node extra.cjs",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "320×900 未出现整页横溢，紧凑选章、原图局部滚动和返回正常。末→首→后退→前进→刷新28轮均落在可见标题，另测320×568静态页眉。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.cjs",
+          "sha256": "f5d91190c9135f2345cce89d80f7fe6fa53fc2e3a84393225f72334a67e02978"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.jsonl",
+          "sha256": "cd75f0c2fe5564044ae7c16d7bdd32e939d71ecfe533d7c2c511dbe9d9657160"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/supp.log",
+          "sha256": "af79d92973b28f9b6b5fb3629ae265b91ce343ec955dd5bae0dcc77c68390838"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/extra.log",
+          "sha256": "ddac15192959b326b8fd7371abe1fa20806f3d424e54b678b9256cdb4a7b779c"
+        }
+      ]
+    },
+    {
+      "checkId": "width-390",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node stable.cjs，node extra.cjs",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "390×844 未出现整页横溢，紧凑选章、原图局部滚动和返回正常。末→首→后退→前进→刷新28轮均落在可见标题，另测320×568静态页眉。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.cjs",
+          "sha256": "f5d91190c9135f2345cce89d80f7fe6fa53fc2e3a84393225f72334a67e02978"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.jsonl",
+          "sha256": "cd75f0c2fe5564044ae7c16d7bdd32e939d71ecfe533d7c2c511dbe9d9657160"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/supp.log",
+          "sha256": "af79d92973b28f9b6b5fb3629ae265b91ce343ec955dd5bae0dcc77c68390838"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/extra.log",
+          "sha256": "ddac15192959b326b8fd7371abe1fa20806f3d424e54b678b9256cdb4a7b779c"
+        }
+      ]
+    },
+    {
+      "checkId": "wide",
+      "status": "fail",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node desk.cjs，node extra.cjs",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "1280、1366、1536 双向滚动中心偏移及吸附目录左沿极差均0。1440、1920补测目录及场景。1536×864 桌面目录 Enter 末项、首项后立即后退，应回到来源与附件。原 smoke 第480行等8秒超时，地址正确但 y=768，截图高亮首章。desk.cjs 28轮第9轮独立复现，scroll 从18098回落768，目标 top=17403.2，焦点在屏外。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.json",
+          "sha256": "e55d8f4faf940033c6e4d303493844e75e1dd9fec726291bad5cc8551a848b94"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/failure.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.cjs",
+          "sha256": "036db48209abae70e6fbf613e485e65058fbd29073ee0e12f7a811f430f18d9b"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.jsonl",
+          "sha256": "d443426f3a11724de42b8037689f03f190c0d5b3e73027839dcde1a520f49336"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk-bad1536-864-8goBack.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/extra.log",
+          "sha256": "ddac15192959b326b8fd7371abe1fa20806f3d424e54b678b9256cdb4a7b779c"
+        }
+      ]
+    },
+    {
+      "checkId": "breakpoints",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node keyboard.cjs，node extra.cjs，node remaining.mjs 同源 --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence/tail",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "480/481、767/768、1199/1200及1200高639/640/641按预期切换，640及以下页眉静态。键盘跨1200时 summary 与 select 互接焦点。768×1024和320×568逐章定位无横溢。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/browser.jsonl",
+          "sha256": "fefb0bd7a1d89b0611b5c7096dd24c8362b3d5744b492cc719645ab60b6d678f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/keyboard.log",
+          "sha256": "32462d12dcb9b76d33644f57ae7bec13437ace45474e886ef86a3d46b2653f06"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/extra.log",
+          "sha256": "ddac15192959b326b8fd7371abe1fa20806f3d424e54b678b9256cdb4a7b779c"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/remaining.mjs",
+          "sha256": "36bd8c72270c690e5b7118545f0f54ea977448968141199043a01e3a9a156809"
+        }
+      ]
+    },
+    {
+      "checkId": "zoom-200",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node remaining.mjs 同源 --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence/tail",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "chrome.tabs.setZoom 回读2，640×813 DPR1变320×406 DPR2，原生缩放下紧凑目录、图和深链落点通过。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/browser.jsonl",
+          "sha256": "fefb0bd7a1d89b0611b5c7096dd24c8362b3d5744b492cc719645ab60b6d678f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/zoom-200.png",
+          "sha256": "a2a2d3b2da016fd7a4ccb41f5416146aa678c36b90d76a7f59327f5921e8b3da"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/remaining.mjs",
+          "sha256": "36bd8c72270c690e5b7118545f0f54ea977448968141199043a01e3a9a156809"
+        }
+      ]
+    },
+    {
+      "checkId": "keyboard",
+      "status": "fail",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node keyboard.cjs、repeat.cjs、fresh.cjs、race.cjs、stable.cjs、desk.cjs 分别执行",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "Tab 经跳过链接、实验、目录、预测及控件，有可见轮廓，Escape 图像返回正常。首次 repeat 与 fresh 退出1，发生在后退前，race 记录强制聚焦 select 后同帧回到 H2，故 stable 等75ms再激活首项，首项后退仍立即执行。另有桌面焦点错位。1536×864 桌面目录 Enter 末项、首项后立即后退，应回到来源与附件。原 smoke 第480行等8秒超时，地址正确但 y=768，截图高亮首章。desk.cjs 28轮第9轮独立复现，scroll 从18098回落768，目标 top=17403.2，焦点在屏外。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.json",
+          "sha256": "e55d8f4faf940033c6e4d303493844e75e1dd9fec726291bad5cc8551a848b94"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/failure.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.cjs",
+          "sha256": "036db48209abae70e6fbf613e485e65058fbd29073ee0e12f7a811f430f18d9b"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.jsonl",
+          "sha256": "d443426f3a11724de42b8037689f03f190c0d5b3e73027839dcde1a520f49336"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk-bad1536-864-8goBack.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/keyboard.cjs",
+          "sha256": "ed8437b6b0c05189020a0220339d8616f1a84ea185995f4164f129d2f7de08aa"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/keyboard.log",
+          "sha256": "32462d12dcb9b76d33644f57ae7bec13437ace45474e886ef86a3d46b2653f06"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/race.cjs",
+          "sha256": "8f4650788399d17fdf10f6ab059fd5a214c6aeafdd0d4e9036db3ee4078497e5"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/race.log",
+          "sha256": "7ef3f6edddf4235122812a5e7fe042a72be8b932df3ef6fa3457e4c412452324"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/repeat.cjs",
+          "sha256": "a1ab6b078d483596a9af34d1fe9bb6fb3c4628559be395880ade0c419492fe64"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/repeat.jsonl",
+          "sha256": "8f1db43fdd0d1af373664438555b78486e6ea6373b05815c9440bcff0b33aa23"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/fresh.cjs",
+          "sha256": "08e04278a5163a8007f67748a9c7d072089e8def4abb12cd1cb6740e07b2cbe9"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/fresh.err",
+          "sha256": "81feba62249dc7db69656c3202de88ac0c9543811da2d549cbbb368f7b1c6e7f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.jsonl",
+          "sha256": "cd75f0c2fe5564044ae7c16d7bdd32e939d71ecfe533d7c2c511dbe9d9657160"
+        }
+      ]
+    },
+    {
+      "checkId": "reduced-motion",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "390下设置 reduce，八组均不能自动播放，可逐步到终态，切换偏好时指导文案随之更新。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/supp.log",
+          "sha256": "af79d92973b28f9b6b5fb3629ae265b91ce343ec955dd5bae0dcc77c68390838"
+        }
+      ]
+    },
+    {
+      "checkId": "no-js",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node remaining.mjs 同源 --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence/tail",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "320×900 禁脚本重开。目录、源码、讲义与答案可展开，预测控件隐藏，8组静态表逐行说明、状态和快照与JSON一致。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/browser.jsonl",
+          "sha256": "fefb0bd7a1d89b0611b5c7096dd24c8362b3d5744b492cc719645ab60b6d678f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/static.png",
+          "sha256": "1d0de7809a70ea994ee5ab49b7bb6e32bd546aa0d2b93a8511f92b3ca4e095ed"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/320-static-7.png",
+          "sha256": "8376ec83fce0e7f428a9c9cf6c39c7cc1602f5bafdb5d84746d131162ecbccca"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/remaining.mjs",
+          "sha256": "36bd8c72270c690e5b7118545f0f54ea977448968141199043a01e3a9a156809"
+        }
+      ]
+    },
+    {
+      "checkId": "navigation",
+      "status": "fail",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node stable.cjs、desk.cjs、extra.cjs，核读截图",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "目录仅8个正文H2，跳过、实验、答案和折叠片段可达。1536×864 桌面目录 Enter 末项、首项后立即后退，应回到来源与附件。原 smoke 第480行等8秒超时，地址正确但 y=768，截图高亮首章。desk.cjs 28轮第9轮独立复现，scroll 从18098回落768，目标 top=17403.2，焦点在屏外。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.json",
+          "sha256": "e55d8f4faf940033c6e4d303493844e75e1dd9fec726291bad5cc8551a848b94"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/failure.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.cjs",
+          "sha256": "036db48209abae70e6fbf613e485e65058fbd29073ee0e12f7a811f430f18d9b"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.jsonl",
+          "sha256": "d443426f3a11724de42b8037689f03f190c0d5b3e73027839dcde1a520f49336"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk-bad1536-864-8goBack.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/extra.log",
+          "sha256": "ddac15192959b326b8fd7371abe1fa20806f3d424e54b678b9256cdb4a7b779c"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.cjs",
+          "sha256": "f5d91190c9135f2345cce89d80f7fe6fa53fc2e3a84393225f72334a67e02978"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.jsonl",
+          "sha256": "cd75f0c2fe5564044ae7c16d7bdd32e939d71ecfe533d7c2c511dbe9d9657160"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/supp.log",
+          "sha256": "af79d92973b28f9b6b5fb3629ae265b91ce343ec955dd5bae0dcc77c68390838"
+        }
+      ]
+    },
+    {
+      "checkId": "scenario",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；node extra.cjs，node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "8组先空提交仍锁定，错答再改、反馈、步进与回退、播放暂停、终态禁用及复位符合JSON。六视口播放中切换至下一组，焦点到目标且新组无旧选项，等待1860ms原组停在第0步。1440→320→1024→1440状态不变。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/extra.cjs",
+          "sha256": "7bcce36ef39d25ae6014b8659d91056ad1c91d3009b006cb6fcde67a00f12c5f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/extra.log",
+          "sha256": "ddac15192959b326b8fd7371abe1fa20806f3d424e54b678b9256cdb4a7b779c"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/supp.log",
+          "sha256": "af79d92973b28f9b6b5fb3629ae265b91ce343ec955dd5bae0dcc77c68390838"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/browser.jsonl",
+          "sha256": "fefb0bd7a1d89b0611b5c7096dd24c8362b3d5744b492cc719645ab60b6d678f"
+        }
+      ]
+    },
+    {
+      "checkId": "fidelity",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence；python check.py，node remaining.mjs 同源 --out /workspace/work/runs/mar39/tasks/functional-cf370c638cbe/evidence/tail",
+      "environment": "Linux / Node v24.22.3 / Chromium 151.0.7922.34 / Playwright 1.62.1 / offline file:// / LDS 0.3.0。主 smoke 退出1，补测脚本除注明外退出0，脚本路径相对本席 evidence。",
+      "reason": "输入摘要均匹配，正文去标记后仅表格分隔符和围栏语言未作文字显示。2 SVG 字节一致，23绑定含13源码、8工作台、讲义和答案；全部外链与稿一致且固定 blob 行号存在。13次键盘复制和9次下载核对通过。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/check.py",
+          "sha256": "2e2d7962a7162eed1abe6b10bf60c10375375205907533813a3c03f734426e18"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/check.log",
+          "sha256": "fd6b4a57e33b0dee688b0224b8af12a892e248807d9b724b69962a879ee1c7cb"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/tail/browser.jsonl",
+          "sha256": "fefb0bd7a1d89b0611b5c7096dd24c8362b3d5744b492cc719645ab60b6d678f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/remaining.mjs",
+          "sha256": "36bd8c72270c690e5b7118545f0f54ea977448968141199043a01e3a9a156809"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "I1",
+      "location": "page:preview.html:1361-1395 目录“来源与附件”→“一句话需要什么证据”→立即后退",
+      "problem": "320×900 下键盘连续跳转并立即后退，地址恢复到 #来源与附件，屏幕与当前项却停在首章。首次 smoke 等待 8 秒仍失败。",
+      "recommendation": "在获准的页面集成层排查连续片段跳转的待处理滚动，历史切换后取消过期定位，保留原版 LDS 和正常手动滚动恢复。按 repeat.cjs 至少重复 24 次并重跑完整 smoke，核验前进、后退、刷新后地址、目录项和可见目标一致且无遮挡。",
+      "severity": "P1",
+      "disposition": "fixed",
+      "reason": "原紧凑视口 stable.cjs 24轮立即后退和4轮延时后退，前进刷新均校验地址、唯一高亮与标题边界。补充测试命中 back→frame→hashchange 亦正确。桌面同症状另列F3。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.cjs",
+          "sha256": "f5d91190c9135f2345cce89d80f7fe6fa53fc2e3a84393225f72334a67e02978"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.jsonl",
+          "sha256": "cd75f0c2fe5564044ae7c16d7bdd32e939d71ecfe533d7c2c511dbe9d9657160"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/supp.log",
+          "sha256": "af79d92973b28f9b6b5fb3629ae265b91ce343ec955dd5bae0dcc77c68390838"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        }
+      ]
+    },
+    {
+      "findingId": "I2",
+      "location": "page:preview.html#来源与附件，390×844，目录末项→首项→后退",
+      "problem": "首次 history 等待8秒仍停在 y=1050，地址为来源与附件，截图却显示一句话需要什么证据，读者会丢失返回位置。",
+      "recommendation": "复核浏览器原生历史位置保存与目录开合的时序，记录 popstate、滚动和焦点，再区分测试竞态与页面行为。相同视口反复快速及停顿操作，后退、前进、刷新均应让目标完整落在页眉下且目录指向同章。",
+      "severity": "P1",
+      "disposition": "fixed",
+      "reason": "原紧凑视口 stable.cjs 24轮立即后退和4轮延时后退，前进刷新均校验地址、唯一高亮与标题边界。补充测试命中 back→frame→hashchange 亦正确。桌面同症状另列F3。",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.cjs",
+          "sha256": "f5d91190c9135f2345cce89d80f7fe6fa53fc2e3a84393225f72334a67e02978"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/stable.jsonl",
+          "sha256": "cd75f0c2fe5564044ae7c16d7bdd32e939d71ecfe533d7c2c511dbe9d9657160"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/supp.log",
+          "sha256": "af79d92973b28f9b6b5fb3629ae265b91ce343ec955dd5bae0dcc77c68390838"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        }
+      ]
+    },
+    {
+      "findingId": "F3",
+      "severity": "P1",
+      "location": "page:preview.html:1563-1596、1733-1744 桌面展开目录的连续键盘跳转",
+      "problem": "1536×864 桌面目录 Enter 末项、首项后立即后退，应回到来源与附件。原 smoke 第480行等8秒超时，地址正确但 y=768，截图高亮首章。desk.cjs 28轮第9轮独立复现，scroll 从18098回落768，目标 top=17403.2，焦点在屏外。",
+      "recommendation": "页面集成层把过期位置校正保护扩展到展开目录，保留浏览器已恢复的滚动位置。1536×864 按 desk.cjs 重复至少28轮，检查后退、前进、刷新地址、高亮及目标可见，重跑原 smoke。",
+      "disposition": "open",
+      "evidence": [
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.json",
+          "sha256": "e55d8f4faf940033c6e4d303493844e75e1dd9fec726291bad5cc8551a848b94"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/browser.jsonl",
+          "sha256": "6c57e9fdfe7a86eadaeaadeba132da607262474686aa9e8a679c74c1a8c2838f"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/failure.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.cjs",
+          "sha256": "036db48209abae70e6fbf613e485e65058fbd29073ee0e12f7a811f430f18d9b"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk.jsonl",
+          "sha256": "d443426f3a11724de42b8037689f03f190c0d5b3e73027839dcde1a520f49336"
+        },
+        {
+          "path": "tasks/functional-cf370c638cbe/evidence/desk-bad1536-864-8goBack.png",
+          "sha256": "e0e159f8ff0844343ce90341a11c877c48d1d1258bf9cbd4e497dac1ad57ece6"
+        }
+      ],
+      "reason": "pendingLink 只记录已关闭目录的点击，桌面保持展开。真实日志显示后退已恢复目标后再次滚回首章，读者丢失返回位置。"
+    }
+  ]
+}

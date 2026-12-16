@@ -1,0 +1,196 @@
+{
+  "agentId": "/root/mar_build_tab",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "build",
+  "round": 3,
+  "runId": "mar39",
+  "taskId": "build-3e7cb7647fed",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "C01",
+      "status": "pass",
+      "command": "/workspace/work/env/bin/python -B -m unittest discover -s scripts -p 'test_*.py' -v",
+      "environment": "{\"LDS\": \"0.3.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "page:L01 目录应按正文顺序唯一定位。test_c01 证实中文重复标题以 -1 区分，子标题及答案链接可解析，预览仅一处 h1。 所列命令退出码均为 0。",
+      "evidence": [
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/build.json",
+          "sha256": "adad1a0442443ceb2398060400d1b252e8f640a97a3b7ca988bf7f5212b8942a"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-3.log",
+          "sha256": "a801c60cb705cc26c8c1859fd10e70f54c05f409efb3598060cf405c42554136"
+        }
+      ]
+    },
+    {
+      "checkId": "C02",
+      "status": "pass",
+      "command": "/workspace/work/env/bin/python -B -m unittest discover -s scripts -p 'test_*.py' -v",
+      "environment": "{\"LDS\": \"0.3.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "page:L01 原生元素与代码必须保真。test_c02_c03 验证列表、表格、图、引用和四类代码，缩进换行保留，核心说明仅一次。 所列命令退出码均为 0。",
+      "evidence": [
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/build.json",
+          "sha256": "adad1a0442443ceb2398060400d1b252e8f640a97a3b7ca988bf7f5212b8942a"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-3.log",
+          "sha256": "a801c60cb705cc26c8c1859fd10e70f54c05f409efb3598060cf405c42554136"
+        }
+      ]
+    },
+    {
+      "checkId": "C03",
+      "status": "pass",
+      "command": "/workspace/work/env/bin/python -B -m unittest discover -s scripts -p 'test_*.py' -v",
+      "environment": "{\"LDS\": \"0.3.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "page:L01 折叠内容应有可定位的标题。test_c02_c03 核实讲义、答案、伪代码和源码证据默认关闭，test_c01 核实答案链接，交互跳转留 S7。 所列命令退出码均为 0。",
+      "evidence": [
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/build.json",
+          "sha256": "adad1a0442443ceb2398060400d1b252e8f640a97a3b7ca988bf7f5212b8942a"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-3.log",
+          "sha256": "a801c60cb705cc26c8c1859fd10e70f54c05f409efb3598060cf405c42554136"
+        }
+      ]
+    },
+    {
+      "checkId": "C04",
+      "status": "pass",
+      "command": "/workspace/work/env/bin/python -B -m unittest discover -s scripts -p 'test_*.py' -v && /workspace/work/env/bin/python -B scripts/check-course-structure.py --render-markdown docs/course-v2/l01-candidate/content.md",
+      "environment": "{\"LDS\": \"0.3.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "page:L01 附件须内嵌且模拟可静态阅读。test_c04 核实 go.mod 行段、图替代文本与模拟快照，L01 渲染契约通过，页面含两处内嵌图片数据。 所列命令退出码均为 0。",
+      "evidence": [
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/build.json",
+          "sha256": "adad1a0442443ceb2398060400d1b252e8f640a97a3b7ca988bf7f5212b8942a"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-3.log",
+          "sha256": "a801c60cb705cc26c8c1859fd10e70f54c05f409efb3598060cf405c42554136"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        }
+      ]
+    },
+    {
+      "checkId": "C05",
+      "status": "pass",
+      "command": "/workspace/work/env/bin/python -B -m unittest discover -s scripts -p 'test_*.py' -v",
+      "environment": "{\"LDS\": \"0.3.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "page:L01 无效输入应拒绝且保留已有产物。两项 test_c05 覆盖 ZIP 篡改、缺附件、路径越界、重复键、脚本 SVG 等负例，原产物保留。 所列命令退出码均为 0。",
+      "evidence": [
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/build.json",
+          "sha256": "adad1a0442443ceb2398060400d1b252e8f640a97a3b7ca988bf7f5212b8942a"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-3.log",
+          "sha256": "a801c60cb705cc26c8c1859fd10e70f54c05f409efb3598060cf405c42554136"
+        }
+      ]
+    },
+    {
+      "checkId": "C06",
+      "status": "pass",
+      "command": "/workspace/work/env/bin/python -B -m unittest discover -s scripts -p 'test_*.py' -v && /workspace/work/env/bin/python -B scripts/build-course-preview.py --source docs/course-v2/l01-candidate/content.md --output /workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html && /workspace/work/env/bin/python -B scripts/build-course-preview.py --source docs/course-v2/l01-candidate/content.md --output /workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/repeat.html && cmp /workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html /workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/repeat.html && sha256sum /workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html && /workspace/work/env/bin/python -B scripts/check-course-structure.py && /workspace/work/env/bin/python -B docs/course-v2/course_map.py check",
+      "environment": "{\"LDS\": \"0.3.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "page:L01 重复构建须一致且保护正式区。两个文件 cmp 一致，摘要 4cbadc5450d0a7accf9b573a0426648c1df1d3993284007f08f6023df2964c31。test_c06 拒绝正式索引及候选目录输出，构建前后 git status --short 均为空，正式课程为零。 所列命令退出码均为 0。",
+      "evidence": [
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/build.json",
+          "sha256": "adad1a0442443ceb2398060400d1b252e8f640a97a3b7ca988bf7f5212b8942a"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-3.log",
+          "sha256": "a801c60cb705cc26c8c1859fd10e70f54c05f409efb3598060cf405c42554136"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-5.log",
+          "sha256": "305677f7eef74c942b5ddbafada93831818bbcd87a42976eb202e6778909ad5c"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-6.log",
+          "sha256": "56bd62ed0a0595b4a8982406822d91c90f78ef36fd6d3cf98e3404b2798afa3b"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-8.log",
+          "sha256": "a425bb06f39bf4f16554e45e9947db3cde79ceb7a015d7356f25776ceadbd8fd"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-9.log",
+          "sha256": "0baa7780f515dbc33cfc2449b9b07cc290d67ad5aa443c253ac408f112ab4e10"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-10.log",
+          "sha256": "0a0312130f67b4d2ff72e83ff942a63a0b96131e03ce9f5f56649d0241773623"
+        }
+      ]
+    },
+    {
+      "checkId": "mar-static",
+      "status": "pass",
+      "command": "node scripts/course_render/vendor/verify-vendor.mjs scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.3.0.zip && sha256sum scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.3.0.zip scripts/course_render/requirements.txt && /workspace/work/env/bin/python -B -c 'from importlib.metadata import version; print({n: version(n) for n in ('\"'\"'markdown-it-py'\"'\"', '\"'\"'mdurl'\"'\"', '\"'\"'pillow'\"'\"')})' && /workspace/work/env/bin/python -B -m unittest discover -s scripts -p 'test_*.py' -v && /workspace/work/env/bin/python -B scripts/check-course-structure.py --render-markdown docs/course-v2/l01-candidate/content.md && /workspace/work/env/bin/python -B scripts/check-course-structure.py && /workspace/work/env/bin/python -B docs/course-v2/course_map.py check",
+      "environment": "{\"LDS\": \"0.3.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "page:L01 版本锁、附件与固定源码须可验证。LDS 0.3.0 ZIP 和依赖锁核验通过，固定来源及附件正反例通过。38 项全部成功无跳过，课程结构及选课检查通过，R0 仍为 78be98ad。 所列命令退出码均为 0。",
+      "evidence": [
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/build.json",
+          "sha256": "adad1a0442443ceb2398060400d1b252e8f640a97a3b7ca988bf7f5212b8942a"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-0.log",
+          "sha256": "7a644b5f30c0f2a785e071c0a5253937ecbbefcd858c6d7e007032879c08f4b3"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-1.log",
+          "sha256": "d55c3796b2b0956728b1ca08ee2818a3a0d4e5c1f8d55db0285d99a3e615017f"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-2.log",
+          "sha256": "8718dcd54186e50ae949cad33c2774476e23ec32dc0d84361d8d7610de949561"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-3.log",
+          "sha256": "a801c60cb705cc26c8c1859fd10e70f54c05f409efb3598060cf405c42554136"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-9.log",
+          "sha256": "0baa7780f515dbc33cfc2449b9b07cc290d67ad5aa443c253ac408f112ab4e10"
+        },
+        {
+          "path": "tasks/build-3e7cb7647fed/evidence/command-10.log",
+          "sha256": "0a0312130f67b4d2ff72e83ff942a63a0b96131e03ce9f5f56649d0241773623"
+        }
+      ]
+    }
+  ],
+  "result": "pass",
+  "summary": "L01 隔离预览重建通过。两份 HTML 字节一致，正式区无变化，未发布。",
+  "artifacts": [
+    {
+      "path": "tasks/build-3e7cb7647fed/artifacts/preview.html",
+      "sha256": "4cbadc5450d0a7accf9b573a0426648c1df1d3993284007f08f6023df2964c31"
+    },
+    {
+      "path": "tasks/build-3e7cb7647fed/artifacts/repeat.html",
+      "sha256": "4cbadc5450d0a7accf9b573a0426648c1df1d3993284007f08f6023df2964c31"
+    },
+    {
+      "path": "tasks/build-3e7cb7647fed/evidence/build.json",
+      "sha256": "adad1a0442443ceb2398060400d1b252e8f640a97a3b7ca988bf7f5212b8942a"
+    }
+  ]
+}

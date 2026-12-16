@@ -1,0 +1,714 @@
+{
+  "agentId": "/root/mar_visual030",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "3704d1825f820502643e07a9c452dfe26768dc27c5874f068b18989e8f9ab717",
+  "role": "visual",
+  "round": 1,
+  "runId": "mar39",
+  "taskId": "visual-8b002d5c6132",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "C07",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "对照 packet 核验27份输入摘要，离线原生缩放、窄宽屏、图与工作台完整运行，未发现整体横溢。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "C08",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "对照 LDS 0.3.0 agent-runtime 示例逐图审阅。导问有蓝线，目标按 MAR 契约保留段落，首屏版本串比示例更密但可折行。第04章实虚箭头与调用、返回一致，模拟与实测标识分开。见 V4。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "offline",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "file:// 请求无外链错误，断网可读两图并能回放。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "width-320",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "320×900 及短屏568，标题两行，控件单列，代码表格有局部滚动提示。历史复测见I1，图字见V4。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "width-390",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "390×844 页眉与正文分离，返回末章稳定，见I2。双栏场景文字有截断，见V3。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "wide",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "1920×1080、1536×864、1440×900、1366×768、1280×720 目录和正文分栏，开合不挤压标题。滚动中心偏差最大 0px。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "breakpoints",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "480/481、767/768、1199/1200及1200高639/640/641。1200起有侧栏，640及以下页眉随文，641吸附，未压住标题。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "zoom-200",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "原生缩放回读2倍，目录紧凑，页眉随文，图框内切换原尺寸，页面不横溢。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "keyboard",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "Tab、Enter、Space、Escape、方向键依次核查目录、折叠、表格和图，蓝框可见。选择框轮廓2px，对白底6.69:1，边框4.48:1。历史见I1/I2。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "reduced-motion",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "390×844 reduce 下八组均能辨识步骤和末态，成功与失败另有字符及文字。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "no-js",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "320×900 禁用脚本，目录、讲义和答案可展开，八组静态步骤表可读。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "layout",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "1440正文696px居中，目录232px间隔40px。实验四键与示例同排等高44px、间隔8px，390宽间隔5px；768×1024 主栏约束仍居中。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "readability",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "1440首屏 H1 36/650、H2 26/600、正文17/31.45px，正文对比10.78:1，图注5.30:1。中段题目与尾部复现段分明，源码范围和缩进可辨。窄屏小字见V4。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    },
+    {
+      "checkId": "states",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/input/docs/course-v2/l01-candidate/content.md --out /workspace/work/runs/mar39/tasks/visual-8b002d5c6132/evidence；在本任务目录运行 node evidence/repeat.cjs、look.cjs、probe.cjs 并对照 index.json 查看截图",
+      "environment": "Chromium 151.0.7922.34 offline file:// Linux Node v24.22.3，视口及倍率见 index.json、browser.jsonl",
+      "reason": "初态禁用步进有说明，错答标明偏离点，末步有成功文字和勾，反馈与控制间距10px，对比5.4:1。选择框见V3。 本轮命令退出0。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/browser.json",
+          "sha256": "b59d3e3e9eb6b1028762f4505522829447cdf098233f3a81cfa3a16d15cc42f1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/index.json",
+          "sha256": "2e8df64bed2f53cd81a555692422deda6707e57e936be3da555ec90bc4c49921"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/measure.jsonl",
+          "sha256": "4d93cc187d4dcb603c3470c7446649e3334f9975470ec25b36995d7dd4788788"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look.cjs",
+          "sha256": "21993b33a5e4e09ace6407a6743faee3b453c378cabd89cf139010eeb51d7b07"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/probe.cjs",
+          "sha256": "b828c476f2ed42b80c0745f250e8fa310f31a453f17781bf97ad55754a63e2e5"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "I1",
+      "location": "page:preview.html:1361-1395 目录“来源与附件”→“一句话需要什么证据”→立即后退",
+      "problem": "320×900 下键盘连续跳转并立即后退，地址恢复到 #来源与附件，屏幕与当前项却停在首章。首次 smoke 等待 8 秒仍失败。",
+      "recommendation": "在获准的页面集成层排查连续片段跳转的待处理滚动，历史切换后取消过期定位，保留原版 LDS 和正常手动滚动恢复。按 repeat.cjs 至少重复 24 次并重跑完整 smoke，核验前进、后退、刷新后地址、目录项和可见目标一致且无遮挡。",
+      "severity": "P1",
+      "disposition": "fixed",
+      "reason": "320×900，End 到末章再 ArrowDown 到首章，立即与停顿160ms各12轮。后退、前进、刷新共72次连续四帧地址、唯一当前项和标题一致，标题距页眉最小15.56px。记录含滚动、焦点和 popstate。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/h320-0goBack.png",
+          "sha256": "8ea37bb75e4b665043a3d6f043b973da6fac631819c73a9e87a1d7e77d2afe91"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/h320-0goForward.png",
+          "sha256": "da6002674f59a0cf7ff03563dc43937900bc66e6dcabf78b21402295c388b4bc"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/h320-0reload.png",
+          "sha256": "da6002674f59a0cf7ff03563dc43937900bc66e6dcabf78b21402295c388b4bc"
+        }
+      ]
+    },
+    {
+      "findingId": "I2",
+      "location": "page:preview.html#来源与附件，390×844，目录末项→首项→后退",
+      "problem": "首次 history 等待8秒仍停在 y=1050，地址为来源与附件，截图却显示一句话需要什么证据，读者会丢失返回位置。",
+      "recommendation": "复核浏览器原生历史位置保存与目录开合的时序，记录 popstate、滚动和焦点，再区分测试竞态与页面行为。相同视口反复快速及停顿操作，后退、前进、刷新均应让目标完整落在页眉下且目录指向同章。",
+      "severity": "P1",
+      "disposition": "fixed",
+      "reason": "390×844，End 到末章再 ArrowDown 到首章，立即与停顿160ms各12轮。后退、前进、刷新共72次连续四帧地址、唯一当前项和标题一致，标题距页眉最小15.88px。记录含滚动、焦点和 popstate。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/hist.jsonl",
+          "sha256": "953e9b156da5dd2679cdd8950564ffafcc28164f3deedb3e7e73adce03b9c2e1"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/repeat.cjs",
+          "sha256": "2d41c961491f61053c199dec8e56b47b7841b1dfd05bfff94a1de26507b75b26"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/h390-0goBack.png",
+          "sha256": "da7c253d81065e53643f30fcaddcf5f67e3433773e53865f8589bcfa9dd10982"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/h390-0goForward.png",
+          "sha256": "9aeb14b9fd6783b865ef70e09998ce7512c7bb0792ac73ccd32f8d4730347797"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/h390-0reload.png",
+          "sha256": "9aeb14b9fd6783b865ef70e09998ce7512c7bb0792ac73ccd32f8d4730347797"
+        }
+      ]
+    },
+    {
+      "findingId": "V3",
+      "severity": "P2",
+      "disposition": "open",
+      "location": "page:preview.html:1243,2162-2167 第06章 [data-mar-jump]，390×844",
+      "problem": "双栏中场景选择框仅156px，内距各8px，箭头前截断“输入 A1 · 原始材料”的末字。E 项全文宽185.66px，辨认当前输入需另看下方下载名。",
+      "recommendation": "在 MAR 适配层让不足以显示最长标签的场景栏跨列，或给跳转选项用简短且唯一的场景代号并在邻近保留完整名称。保持 LDS、原文和附件不变。复测 390、320、双栏临界宽度和 200%，逐个跳转八项，末字及焦点框完整。",
+      "reason": "场景编号、下载名与场景说明仍可读，切换可用。属局部排版，需尝试整改。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/p390-focus.png",
+          "sha256": "dacf913b793a0c6b3a68e838b677858213fd4654b1f866c8bbac512abf70b699"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/m390-lab.png",
+          "sha256": "aa5ef1d9b4bca1fe14b75e9264e946b3295c6a37e82b0f9434b2aaf4394cdb04"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/p320-focus.png",
+          "sha256": "3b05ca03fc63a8ca91c676bb0d868eeae86721e9ca2f03c2e6218b9655951cc1"
+        }
+      ]
+    },
+    {
+      "findingId": "V4",
+      "severity": "P2",
+      "disposition": "open",
+      "location": "page:preview.html:1149,1198 第04章两幅普通图，320/390px",
+      "problem": "原图560px宽、字16–22px，正文等比缩到272/342px，最小字7.77/9.77px，辨认调用计数和 c1 需放大或读替代说明，低于14px目标。",
+      "recommendation": "不改原图、正文或附件，试验在窄屏让图后现有等价文字默认展开，保留原位等比图、图头放大、原始尺寸键盘滚动与无脚本回退。复测320/390与200%，逐项核对两轮请求、先后顺序及计数均有清晰文字，页面不横溢。",
+      "reason": "容器无裁切变形。原始尺寸、文字说明及紧邻逐步正文可用，属阅读便利性问题，非关键内容丢失。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/values.jsonl",
+          "sha256": "8f38545034bd6cff798664fe7dd67e6d3d61cfbff1535bad35450e057e2ab113"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/320-image-1.png",
+          "sha256": "97d6f5c980187046ee192e99352700d944d5891b9d334a33a42031ff984288a9"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/320-image-1-original.png",
+          "sha256": "c79368d6b32a9b1ea8009db698e0f9807769adf25d5d72960a23ec00bda26065"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/390-image-0.png",
+          "sha256": "0d2def93bb4b629151acce1fcbe9d8c0a2cde74f5b52196a2c4841f8b8b75c1e"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/p320-alt0.png",
+          "sha256": "73274cca6c53843afc295301e15030519cf3be127c94837b412627ece618f6e0"
+        },
+        {
+          "path": "tasks/visual-8b002d5c6132/evidence/look/p390-alt1.png",
+          "sha256": "e473a2cfc26f0b2d2f3b6768e8e6c34a3645bf8fe950221a1f346fb10d809b75"
+        }
+      ]
+    }
+  ]
+}

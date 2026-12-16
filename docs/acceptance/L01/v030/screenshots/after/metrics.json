@@ -1,0 +1,590 @@
+[
+ [
+  1920,
+  1080,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-section.lds-reading:has(> h2:first-child)": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "60px 580px"
+    ],
+    "h1": [
+     "696px",
+     "36px",
+     "50.4px",
+     "650",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-section > h2:first-child": [
+     "696px",
+     "26px",
+     "36.4px",
+     "600",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 22px"
+    ],
+    ".lds-reading > h2 + p": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px 46px 0px 0px",
+     "0px 0px 22px"
+    ],
+    ".lds-workbench-panel": [
+     "696px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(255, 255, 255)",
+     "1px solid rgb(220, 225, 238)",
+     "22px",
+     "0px 0px 36px"
+    ],
+    ".lds-workbench-flow": [
+     "650px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(245, 247, 252)",
+     "0px none rgb(55, 59, 66)",
+     "24px 18px",
+     "0px"
+    ],
+    ".lds-workbench-controls button": [
+     "156.5px",
+     "15px",
+     "22.5px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(223, 227, 235)",
+     "4px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  1440,
+  900,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-section.lds-reading:has(> h2:first-child)": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "60px 340px"
+    ],
+    "h1": [
+     "696px",
+     "36px",
+     "50.4px",
+     "650",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-section > h2:first-child": [
+     "696px",
+     "26px",
+     "36.4px",
+     "600",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 22px"
+    ],
+    ".lds-reading > h2 + p": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px 46px 0px 0px",
+     "0px 0px 22px"
+    ],
+    ".lds-workbench-panel": [
+     "696px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(255, 255, 255)",
+     "1px solid rgb(220, 225, 238)",
+     "22px",
+     "0px 0px 36px"
+    ],
+    ".lds-workbench-flow": [
+     "650px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(245, 247, 252)",
+     "0px none rgb(55, 59, 66)",
+     "24px 18px",
+     "0px"
+    ],
+    ".lds-workbench-controls button": [
+     "156.5px",
+     "15px",
+     "22.5px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(223, 227, 235)",
+     "4px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  1366,
+  768,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-section.lds-reading:has(> h2:first-child)": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "60px 303px"
+    ],
+    "h1": [
+     "696px",
+     "36px",
+     "50.4px",
+     "650",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-section > h2:first-child": [
+     "696px",
+     "26px",
+     "36.4px",
+     "600",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 22px"
+    ],
+    ".lds-reading > h2 + p": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px 46px 0px 0px",
+     "0px 0px 22px"
+    ],
+    ".lds-workbench-panel": [
+     "696px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(255, 255, 255)",
+     "1px solid rgb(220, 225, 238)",
+     "22px",
+     "0px 0px 36px"
+    ],
+    ".lds-workbench-flow": [
+     "650px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(245, 247, 252)",
+     "0px none rgb(55, 59, 66)",
+     "24px 18px",
+     "0px"
+    ],
+    ".lds-workbench-controls button": [
+     "156.5px",
+     "15px",
+     "22.5px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(223, 227, 235)",
+     "4px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  768,
+  1024,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-section.lds-reading:has(> h2:first-child)": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "60px 4px"
+    ],
+    "h1": [
+     "696px",
+     "28.8px",
+     "40.32px",
+     "650",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-section > h2:first-child": [
+     "696px",
+     "26px",
+     "36.4px",
+     "600",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 22px"
+    ],
+    ".lds-reading > h2 + p": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": [
+     "696px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px 46px 0px 0px",
+     "0px 0px 22px"
+    ],
+    ".lds-workbench-panel": [
+     "696px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(255, 255, 255)",
+     "1px solid rgb(220, 225, 238)",
+     "22px",
+     "0px 0px 36px"
+    ],
+    ".lds-workbench-flow": [
+     "650px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(245, 247, 252)",
+     "0px none rgb(55, 59, 66)",
+     "24px 18px",
+     "0px"
+    ],
+    ".lds-workbench-controls button": [
+     "156.5px",
+     "15px",
+     "22.5px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(223, 227, 235)",
+     "4px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  390,
+  844,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-section.lds-reading:has(> h2:first-child)": [
+     "354px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "48px 0px"
+    ],
+    "h1": [
+     "354px",
+     "28px",
+     "39.2px",
+     "650",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-section > h2:first-child": [
+     "354px",
+     "21.6px",
+     "30.24px",
+     "600",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 18px"
+    ],
+    ".lds-reading > h2 + p": [
+     "354px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": [
+     "354px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px 46px 0px 0px",
+     "0px 0px 22px"
+    ],
+    ".lds-workbench-panel": [
+     "354px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(255, 255, 255)",
+     "1px solid rgb(220, 225, 238)",
+     "14px",
+     "0px 0px 36px"
+    ],
+    ".lds-workbench-flow": [
+     "324px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(245, 247, 252)",
+     "0px none rgb(55, 59, 66)",
+     "16px 8px",
+     "4px 0px"
+    ],
+    ".lds-workbench-controls button": [
+     "77.25px",
+     "14px",
+     "21px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(223, 227, 235)",
+     "2px",
+     "0px"
+    ]
+   }
+  }
+ ],
+ [
+  320,
+  568,
+  [],
+  {
+   "extra": 0,
+   "styles": {
+    ".lds-section.lds-reading:has(> h2:first-child)": [
+     "284px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "48px 0px"
+    ],
+    "h1": [
+     "284px",
+     "28px",
+     "39.2px",
+     "650",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-section > h2:first-child": [
+     "284px",
+     "21.6px",
+     "30.24px",
+     "600",
+     "rgb(32, 36, 43)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(32, 36, 43)",
+     "0px",
+     "0px 0px 18px"
+    ],
+    ".lds-reading > h2 + p": [
+     "284px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px",
+     "0px 0px 16px"
+    ],
+    ".lds-figure-header": [
+     "284px",
+     "17px",
+     "31.45px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgba(0, 0, 0, 0)",
+     "0px none rgb(55, 59, 66)",
+     "0px 46px 0px 0px",
+     "0px 0px 22px"
+    ],
+    ".lds-workbench-panel": [
+     "284px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(255, 255, 255)",
+     "1px solid rgb(220, 225, 238)",
+     "14px",
+     "0px 0px 36px"
+    ],
+    ".lds-workbench-flow": [
+     "254px",
+     "17px",
+     "30.6px",
+     "400",
+     "rgb(55, 59, 66)",
+     "rgb(245, 247, 252)",
+     "0px none rgb(55, 59, 66)",
+     "16px 8px",
+     "4px 0px"
+    ],
+    ".lds-workbench-controls button": [
+     "59.75px",
+     "14px",
+     "21px",
+     "500",
+     "rgb(163, 163, 163)",
+     "rgb(244, 244, 244)",
+     "1px solid rgb(223, 227, 235)",
+     "2px",
+     "0px"
+    ]
+   }
+  }
+ ]
+]
