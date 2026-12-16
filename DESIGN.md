@@ -6,6 +6,8 @@
 
 Markdown 构建预览采用 [LDS 固定版本与渲染契约](docs/markdown-render-contract.md)，共享 Tokens、壳、目录、Figure 与控件遵循固定发行版。本文件的历史配色和尺寸不覆盖 LDS；MAR 仍规定图中 Runtime 关系及实测／模拟的区分。既有页面不重新构建。下文旧页面的布局、样式类及资源约定只适用于相应页面。新课按[领域索引](docs/production/domain.md)执行图解、阅读和实测要求，页面审查与整改按[单课生产契约](docs/production/README.md)执行。
 
+首课适用的 LDS 版本、冻结预览与实测证据见 [L01 冻结基线](docs/acceptance/L01/README.md)。
+
 ## 1. 设计原则
 
 - **阅读优先**：接近白色的灰度界面、连续正文、稳定层级、适度留白。不要让视觉装饰、悬浮控件或大面积色块占据注意力。

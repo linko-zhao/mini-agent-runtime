@@ -7,7 +7,7 @@
 - 历史档案 archive/legacy-course-day34-2026-12-04，SHA e3feaadaa0d013dc5e2785ab384a87a526ff6c8e。
 - 首次清理快照 archive/pre-greenfield-reset-2026-12-04，SHA 63ae49f8d2ad2ea8ad74bfae35f6630ad496d972。
 - 两份归档分支不得被后续自动化更新、删除或覆盖；既有 main 课件的本地副本、原路径与外部隔离记录统一从 [课件归档索引](docs/course-archive/README.md) 进入。
-- 新一轮课程从 L01 开始，发布只查现行 [manifest](docs/course-v2/manifest.json)。归档状态不进入新进度。
+- 新一轮课程从 L01 开始。首课隔离预览与历史回读从 [L01 冻结基线](docs/acceptance/L01/README.md)进入，发布只查现行 [manifest](docs/course-v2/manifest.json)。归档状态不进入新进度。
 - 原「Agent Runtime 56 天学习」自动化保持暂停；未经授权不得修改、删除、恢复或触发。
 
 ## 规范与事实优先级

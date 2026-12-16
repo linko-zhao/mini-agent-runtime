@@ -6,7 +6,7 @@
 
 - `preflight` 对照最新 main、[STATUS](../../STATUS.md)、[课程入口](../course-v2/index.html)、[正式清单](../course-v2/manifest.json)、[知识映射](../course-v2/knowledge-map.json)及 [Learning Plan §2、§4](../refactoring/03-Learning-System-V2-Plan.md)，执行 [MAR 选课检查](../course-v2/pipeline.md#1-一次只准备一个单元)。核对目标 K ID 的局部范围、前置发布、上一课已讲内容、未完运行和候选。主控只选授权范围内符合顺序的一课。当前选择器仅返回阶段 Accepted 基线。新课即使有日增量验收、批准设计或固定历史证据，若未选出匹配基线和证据范围的单元，S1 即阻断，不得借用整阶段 SHA 或提前制作候选。
 - 实现课按 [ADR-004](../architecture/adr/004-stage-baselines.md)、[工程交接](../architecture/engineering/pipeline.md#6-机器可检查交接)核对固定基线。R0 在仓库根运行 `python3 docs/architecture/engineering/check_handoff.py check docs/architecture/engineering/examples/r0-accepted.json` 并核对 ready 与 [Gate A 原件](../architecture/stages/R0-Acceptance.md)。后续阶段用对应交接及验收原件，不复用 R0 样例。理论、设计和复盘按[证据路线](../course-v2/pipeline.md#证据路线)查证。
-- 同一授权、课号、版本和目标先核对运行记录，已交付且仍有效时直接回读。预览不推进选课顺序。遇旧版候选（如 [L01](../course-v2/l01-candidate/content.md)）且无有效新记录，从 S1 重新核证。旧 Reviewed 仅是历史事实，保留原文件、设计与审查记录。按 S2 重新研究设计，在获准隔离副本核对或修订源，S3 冻结为本次 Draft，重新双审和决策。不得传入旧判词、沿用历史摘要算法、补签、重复占号或直接构建。旧稿的开工 SHA、候选时态与当前用途不符时在源头处理。
+- 同一授权、课号、版本和目标先核对运行记录，已交付且仍有效时直接回读。首课见 [L01 冻结基线](../acceptance/L01/README.md)。预览不推进选课顺序。遇旧版候选（如 [L01](../course-v2/l01-candidate/content.md)）且无有效新记录，从 S1 重新核证。旧 Reviewed 仅是历史事实，保留原文件、设计与审查记录。按 S2 重新研究设计，在获准隔离副本核对或修订源，S3 冻结为本次 Draft，重新双审和决策。不得传入旧判词、沿用历史摘要算法、补签、重复占号或直接构建。旧稿的开工 SHA、候选时态与当前用途不符时在源头处理。
 
 ## 专业门禁索引
 
@@ -28,7 +28,7 @@
 ```sh
 set -eu
 vendor=scripts/course_render/vendor
-zip="$vendor/learning-design-system-0.2.0.zip"
+zip="$vendor/learning-design-system-0.3.0.zip"
 node "$vendor/verify-vendor.mjs" "$vendor/vendor-lock.json" "$zip"
 sha256sum "$vendor/vendor-lock.json" "$zip" scripts/course_render/requirements.txt
 "$py" -m unittest discover -s scripts -p 'test_*.py' -v

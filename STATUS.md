@@ -56,9 +56,7 @@
 
 | 项目 | 当前事实 | 证据 |
 | --- | --- | --- |
-| 新一轮 L01 候选 #38 | 原 Reviewed 仅留档。新流程的内容、构建、页面与独立交付结论分开记录，见[LDS v0.1.0 历史验收](docs/acceptance/L01/README.md)。未发布 | [候选](docs/course-v2/l01-candidate/content.md) · [原复核](docs/course-v2/l01-candidate/REVIEW.md) · [恢复规则](docs/production/domain.md#选课和恢复) |
-| L01 预览升级 #39 | LDS v0.2.0 原预览的验收结论仅适用于运行 `mar39` 的页面。未发布 | [固定版验收索引](https://github.com/linko-zhao/mini-agent-runtime/blob/56570d45fceda180505244b9879dc6a68248202e/docs/acceptance/L01/v020/README.md) · [原页校验](docs/acceptance/L01/header/README.md#复验原预览) |
-| L01 常驻标题栏 | 通用 LDS 标题栏接续预览，限隔离交付。新结果以 `docs/acceptance/L01/header/run.json` 为准。未发布 | [接续预览索引](docs/acceptance/L01/header/README.md) · [渲染契约](docs/markdown-render-contract.md) |
+| L01 首课冻结基线 | 内容 1.0.0 / LDS 0.3.0，S8 通过，交付隔离预览，未发布 | [冻结入口](docs/acceptance/L01/README.md) · [历史归档](docs/course-archive/L01/README.md) |
 | 正式课程 | 新一轮已发布数为 0，首个单元为 L01；旧 L01 v1.0 的发布日期、版本和教学检查只在归档保留，不作为当前发布或 R0 全阶段 Gate B 证据 | [当前 manifest](docs/course-v2/manifest.json) · [旧 L01 Gate B 与首发记录](docs/course-archive/main-2026-12-14/course-v2/R0-Gate-B.md) |
 | 理解掌握 | 不由发布状态推断，以学习者实际表现记录 | [Learning Plan](docs/refactoring/03-Learning-System-V2-Plan.md) |
 | 个人实现 | 不属于 main 参考实现；在独立分支、fork 或 worktree 中进行 | [ADR-004](docs/architecture/adr/004-stage-baselines.md) |

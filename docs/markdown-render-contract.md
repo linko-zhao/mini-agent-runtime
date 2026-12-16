@@ -2,6 +2,8 @@
 
 **输入版本 `1.0`。** Markdown 是教学正文的唯一来源。构建器只转换表现形式，不能推断课程状态、补写正文或把模拟标为实测。LDS 提供页面与控件；MAR 提供课程知识、固定源码、Scenario 和验收。构建成功不等于内容通过复核或允许发布。
 
+首课的固定输入、离线预览与恢复命令见 [L01 冻结基线](acceptance/L01/README.md)。
+
 ## 作者输入
 
 - 在获批的 `docs/course-v2/<name>-candidate/` 提供 UTF-8 `content.md`及正文引用的本地附件。合成夹具可放在独立临时目录。审查记录与运行状态按[单课生产契约](production/README.md)单独保存，不进入 HTML。无额外正文或 `lesson-source.json`。
