@@ -174,6 +174,25 @@ async function interactive(bench, data, id, width, reduced) {
 
 // Exercise a real compact TOC with native fragment traversal. A normal goBack()
 // round trip through Playwright can miss the frame queued by the Enter key.
+async function navigationFocus(browser) {
+  const page = await browser.newPage({offline:true, viewport:{width:1280,height:900}});
+  try {
+    await page.goto(url);
+    await page.locator('.lds-toc summary').focus();
+    await page.keyboard.press('Tab');
+    assert(await page.locator('.lds-toc a').first().evaluate(el => document.activeElement === el));
+    for (const [width, target, hidden] of [[320,'.lds-compact-nav','.lds-toc'],
+                                           [1280,'.lds-toc summary','.lds-compact-nav']]) {
+      await page.setViewportSize({width,height:900});
+      await page.waitForFunction(selector => document.activeElement.matches(selector), target, {timeout:3000});
+      assert(await page.locator(target).isVisible());
+      assert(await page.locator(hidden).isHidden());
+      assert.equal(await page.locator('.lds-toc').evaluate(el => el.open), width === 1280);
+    }
+    console.log('TOC focus 1280 → 320 → 1280');
+  } finally { await page.close(); }
+}
+
 async function compactHistory(browser, width) {
   const page = await browser.newPage({offline:true, viewport:{width,height:width === 390 ? 844 : 900}});
   page.setDefaultTimeout(5000);
@@ -363,6 +382,7 @@ async function negativeControls(browser) {
 const browser = await chromium.launch({channel:'chromium', executablePath:process.env.MAR_BROWSER_EXECUTABLE});
 try {
   console.log('Chromium', browser.version());
+  await navigationFocus(browser);
   for (const width of [390, 320]) await compactHistory(browser, width);
   await negativeControls(browser);
   for (const width of [320, 390, 768, 1440]) await run(browser, width);

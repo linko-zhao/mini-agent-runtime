@@ -1,4 +1,5 @@
 """MAR-specific production boundaries. Never build or write a real lesson."""
+import hashlib
 import os
 import shutil
 import subprocess
@@ -158,6 +159,21 @@ class SmokeEvidence(unittest.TestCase):
     def test_complete_and_plain_pages(self):
         mar.validate_smoke(self.observations(), self.html)
         mar.validate_smoke(self.observations(False), self.heading + b'<h2 id="one">One</h2></main>')
+
+    def test_historical_header_and_reflow_require_exact_bytes(self):
+        legacy = (self.html.replace(b'<div class="lds-brand">', b'').split(b'</span>')[0]
+                  + b'</span></div></header><main>' + self.html.split(b'<main>')[1])
+        rows = self.observations()
+        reflow = next(row["result"] for row in rows if row["step"] == "reflow")
+        reflow["sizes"][1]["rows"] = 2
+        with patch.object(mar, "_HISTORICAL_L01", {hashlib.sha256(legacy).hexdigest()}):
+            mar.validate_smoke(rows, legacy)
+            with self.assertRaisesRegex(ValueError, "native header"):
+                mar.validate_smoke(rows, legacy + b" ")
+            with self.assertRaisesRegex(ValueError, "reflow"):
+                mar.validate_smoke(rows, self.html)
+            with self.assertRaisesRegex(ValueError, "reflow"):
+                mar.validate_smoke(self.observations(), legacy)
 
     def test_native_header_required(self):
         for html in (self.html[self.html.index(b"<main>"):], self.html.replace(b"lds-page-header", b"other"),

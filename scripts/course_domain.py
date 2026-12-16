@@ -1,5 +1,6 @@
 """MAR adapter for one production run. All file names are repository relative."""
 
+import hashlib
 import json
 import os
 import re
@@ -402,18 +403,31 @@ def _scroll(result, page):
            and offset == result["maxOffset"] <= 1, "scroll geometry")
 
 
+# Frozen S7 cause and L01 header preview. Never select the old rules by markup or report fields.
+_HISTORICAL_L01 = frozenset({
+    "faa1450a250a9457da5c97c6c9af930ff66dbd685900796fcad8206efa900e67",
+    "db6114a7edf67028782b8904b391bbc40baa0f0c5c5d75ef72a43633c29efb7b",
+})
+
+
 def validate_smoke(rows, html):
+    historical = hashlib.sha256(html).hexdigest() in _HISTORICAL_L01
     page = _Preview()
     page.feed(html.decode("utf-8"))
     page.close()
     labels = page.labels
-    expected = ["header", "inner", "brand", "course", "/strong", "lesson", "/span", "/div", "tools"]
-    if page.scenarios:
-        expected.extend(["lab", "/a"])
-    if page.targets:
-        expected.extend(["nav", *(["option", "/option"] * (len(page.targets) + 1)), "/select"])
-    _check(page.header_parts == expected + ["/div", "/div", "/header"]
-           and page.options == ([""] + [target[1:] for target in page.targets] if page.targets else [])
+    if historical:
+        expected = ["header", "inner", "course", "/strong", "lesson", "/span", "/div", "/header"]
+        options = []
+    else:
+        expected = ["header", "inner", "brand", "course", "/strong", "lesson", "/span", "/div", "tools"]
+        if page.scenarios:
+            expected.extend(["lab", "/a"])
+        if page.targets:
+            expected.extend(["nav", *(["option", "/option"] * (len(page.targets) + 1)), "/select"])
+        expected.extend(["/div", "/div", "/header"])
+        options = [""] + [target[1:] for target in page.targets] if page.targets else []
+    _check(page.header_parts == expected and page.options == options
            and labels["course"] == ["MAR"]
            and len(labels["title"]) == 1 and labels["title"][0].strip()
            and labels["title"] == labels["h1"] == labels["lesson"], "native header")
@@ -454,5 +468,6 @@ def validate_smoke(rows, html):
         sizes = result["sizes"]
         _check(result["preserved"] is True and result["widths"] == [1440, 320, 1024, 1440]
                and len(sizes) == 4 and all(s["overflow"] <= 1 for s in sizes)
-               and sizes[0]["width"] > sizes[1]["width"] and all(s["rows"] == 1 for s in sizes),
+               and sizes[0]["width"] > sizes[1]["width"] and (sizes[0]["rows"] < sizes[1]["rows"] if historical
+                    else all(s["rows"] == 1 for s in sizes)),
                "reflow")

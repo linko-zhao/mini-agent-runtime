@@ -101,6 +101,9 @@ def page(lesson, archive):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>{title}</title>
 <style>{css}
+/* Keep focus until the LDS media query listener transfers it. */
+:root[data-lds-compact-nav] .lds-toc:focus-within,
+:root[data-lds-compact-nav] .lds-compact-nav:focus {{ display: block; }}
 .lds-brand {{ flex: 1 1 6rem; min-inline-size: 0; }}
 .mar-lesson-title {{
   min-inline-size: 0;
