@@ -19,6 +19,21 @@
     return target;
   }
 
+  // Traversal can restore scroll while leaving Tab at the previous chapter.
+  window.addEventListener('popstate', () => {
+    const active = document.activeElement;
+    const target = document.getElementById(fragmentId(location.hash));
+    const chapter = '.lds-section > h2[data-n]';
+    if (!active?.matches(chapter) || !target?.matches(chapter) || active === target) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== active || fragmentId(location.hash) !== target.id) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.height && rect.top >= 0 && rect.bottom <= innerHeight) {
+        target.focus({ preventScroll: true });
+      }
+    });
+  });
+
   // Any TOC click queues an LDS realignment. Back can restore the
   // previous entry before that frame runs, with hashchange still pending.
   let pendingLink;
