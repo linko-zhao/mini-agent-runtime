@@ -34,4 +34,4 @@ python3 docs/course-archive/L01/restore.py v030 "$dest"
 
 [v030 原验收说明](v030/README.md#复核)记录的是归档前同级目录布局。当前布局按上方命令恢复。[历史归档索引](../../course-archive/L01/README.md)列出各层的原路径、归档位置、固定提交和恢复命令。
 
-使用归档后恢复的证据，在原构建提交、仓库路径、运行目录和工具环境下执行 `scripts/course.py report --root /workspace/work/runs --run mar39`，返回 S8 Completed、preview delivery，33 份任务报告均通过校验。仓外恢复可直接核对内容，严格 CLI 回放仍需原环境。
+使用归档后恢复的证据，在原构建提交、仓库路径、运行目录和工具环境下执行 `/workspace/work/env/bin/python -B scripts/course.py report --root /workspace/work/runs --run mar39`，返回 S8 Completed、preview delivery，33 份任务报告均通过校验。仓外恢复可直接核对内容，严格 CLI 回放仍需原环境。

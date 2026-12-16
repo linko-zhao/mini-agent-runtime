@@ -66,7 +66,7 @@ preview_dir=$(mktemp -d)
   --source docs/course-v2/example-candidate/content.md --output "$preview_dir/preview.html"
 ```
 
-本次接入使用以下版本和命令，替换[生产示例](production/domain.md#隔离构建)的旧版 ZIP 路径，沿用其余核验步骤。构建和回归均按本仓的版本锁执行。
+下列校验命令与[生产示例](production/domain.md#隔离构建)使用相同的 LDS 0.3.0 ZIP。构建和回归均按本仓的版本锁执行。
 
 ```sh
 vendor=scripts/course_render/vendor
