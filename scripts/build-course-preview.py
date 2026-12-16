@@ -139,7 +139,14 @@ def page(lesson, archive):
   [data-mar-scenario] .lds-workbench-line {{ grid-template-columns: minmax(0,1fr); }}
 }}
 [data-mar-scenario] .mar-input {{ grid-column: auto; }}
-@media (max-width: 22.5rem) {{ [data-mar-scenario] .mar-input {{ grid-column: 1 / -1; }} }}
+@media (max-width: 36rem) {{
+  [data-mar-scenario] > :is(.mar-input, form) {{ grid-column: 1 / -1; }}
+  .lds-figure-header:has(.lds-figure-open) {{ flex-wrap: wrap; }}
+  .lds-figure-header:has(.lds-figure-open) .mar-zoom-hint {{
+    display: block; flex-basis: 100%; color: var(--text-secondary); font-size: 1rem;
+  }}
+}}
+.mar-zoom-hint {{ display: none; }}
 </style>
 </head>
 <body>

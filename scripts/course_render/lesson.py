@@ -363,10 +363,11 @@ def figure(image, alt, title, binding, number, name, description, filename):
                  f'aria-label="{escape(caption)}">{image}</div>')
     else:
         media = f'<div class="lds-figure-media">{image}</div>'
+    hint = '' if binding else '<span class="mar-zoom-hint">点击放大镜，选择“原始尺寸”查看细节。</span>'
     layout = "wide" if binding else "reading"
     return layout, (f'<figure class="lds-figure" aria-labelledby="{name}" aria-describedby="{description}">'
                     f'<header class="lds-figure-header"><p class="lds-figure-number lds-meta">{escape(label)}</p>'
-                    f'<h3 id="{name}">{escape(heading)}</h3></header>{media}'
+                    f'<h3 id="{name}">{escape(heading)}</h3>{hint}</header>{media}'
                     f'<figcaption><p class="lds-figure-caption" id="{description}">{escape(caption)}</p>'
                     '<details class="lds-figure-alternative"><summary>文字说明与来源</summary>'
                     f'<p>{escape(alt)}</p><p class="lds-figure-source">本课附件：{escape(filename)}</p>'

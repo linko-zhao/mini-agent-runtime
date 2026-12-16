@@ -19,7 +19,7 @@
     return target;
   }
 
-  // A compact TOC click queues an LDS realignment. Back can restore the
+  // Any TOC click queues an LDS realignment. Back can restore the
   // previous entry before that frame runs, with hashchange still pending.
   let pendingLink;
   window.addEventListener('popstate', () => {
@@ -42,10 +42,23 @@
     });
   });
 
+  // Native navigation can already have focused the heading. If the reader
+  // returns to the select before LDS repeats that focus, keep the next key there.
+  document.addEventListener('focusin', event => {
+    const nav = event.target;
+    const link = pendingLink;
+    if (!link || !nav.matches('.lds-compact-nav')) return;
+    requestAnimationFrame(() => {
+      if (link.hash === location.hash && document.activeElement.id === fragmentId(link.hash)) {
+        nav.focus({ preventScroll: true });
+      }
+    });
+  });
+
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const link = event.target.closest('a[href^="#"]');
-    if (link?.closest('.lds-toc:not([open])')) {
+    if (link?.closest('.lds-toc')) {
       pendingLink = link;
       requestAnimationFrame(() => { pendingLink = undefined; });
     }
