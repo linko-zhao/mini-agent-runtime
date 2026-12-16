@@ -1,0 +1,300 @@
+{
+  "agentId": "/root/mar_build3",
+  "candidateId": "7c3f49c6458572b47ba173604f403ee63bfa8e39f48d111097b932db4742a7f9",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "build",
+  "round": 1,
+  "runId": "mar-20261214",
+  "taskId": "build-3accf1f4ea45",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "C01",
+      "status": "pass",
+      "reason": "page: preview.html 标题、目录及片段须唯一并可达。实测单 H1、29 个唯一 ID、10 个 H2 中 8 个普通标题依次入目录，页内链接全部命中。中文重复锚点夹具通过，退出 0。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-3accf1f4ea45 --execute && python3 -B /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/evidence/verify.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "evidence": [
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.py",
+          "sha256": "bd34f4895d805648aab965182dbd50a6f39732f11edb158fdc14dd1652f2a2a2"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.log",
+          "sha256": "64e5d0f9a2bb127279a2b74559fc54d6d2dd5f3f4d1ff4ff6e71c1d7e3ad34e3"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/build.json",
+          "sha256": "2b3d8ec63dc07fd492a6c13b0c466b05a59bc61e2e399e66722ccce0ac06b774"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-3.log",
+          "sha256": "8d09007b0e2adc7f1f447e413b9107be4f1f2e6f15ee8ef5801f31de9d93795c"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        }
+      ]
+    },
+    {
+      "checkId": "C02",
+      "status": "pass",
+      "reason": "page: preview.html 应保留原生语义及代码。实见引文、无序列表、图、表各 2 个，64 个 pre。13 段工程摘录逐行与 R0 相符。四类代码、缩进与正文唯一性夹具通过，退出 0。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-3accf1f4ea45 --execute && python3 -B /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/evidence/verify.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "evidence": [
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.py",
+          "sha256": "bd34f4895d805648aab965182dbd50a6f39732f11edb158fdc14dd1652f2a2a2"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.log",
+          "sha256": "64e5d0f9a2bb127279a2b74559fc54d6d2dd5f3f4d1ff4ff6e71c1d7e3ad34e3"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/build.json",
+          "sha256": "2b3d8ec63dc07fd492a6c13b0c466b05a59bc61e2e399e66722ccce0ac06b774"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-3.log",
+          "sha256": "8d09007b0e2adc7f1f447e413b9107be4f1f2e6f15ee8ef5801f31de9d93795c"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-5.log",
+          "sha256": "d08e8960d76022690aed730339cf157f07deb18bf0a392c50882759097e209a6"
+        }
+      ]
+    },
+    {
+      "checkId": "C03",
+      "status": "pass",
+      "reason": "page: preview.html 讲义、答案与 13 个 source-evidence 均默认关闭。Chromium 在 320、390、1440 宽度回归跨折叠历史导航，满足可深链要求，退出 0。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-3accf1f4ea45 --execute && python3 -B /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/evidence/verify.py && node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/artifacts/preview.html",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"} Chromium 151.0.7922.34 / playwright-core 1.62.1 / /workspace/work/mar-domain/browsers/chromium-1234/chrome-linux64/chrome",
+      "evidence": [
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.py",
+          "sha256": "bd34f4895d805648aab965182dbd50a6f39732f11edb158fdc14dd1652f2a2a2"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.log",
+          "sha256": "64e5d0f9a2bb127279a2b74559fc54d6d2dd5f3f4d1ff4ff6e71c1d7e3ad34e3"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/build.json",
+          "sha256": "2b3d8ec63dc07fd492a6c13b0c466b05a59bc61e2e399e66722ccce0ac06b774"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-3.log",
+          "sha256": "8d09007b0e2adc7f1f447e413b9107be4f1f2e6f15ee8ef5801f31de9d93795c"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/presentation.log",
+          "sha256": "d2082d22d00ebc3a21e2d837e4956f7cf9b487c2f807317865fe7d646b73cc9b"
+        }
+      ]
+    },
+    {
+      "checkId": "C04",
+      "status": "pass",
+      "reason": "page: preview.html 内嵌资源应可离线复读。2 个 SVG 与 9 个 JSON 逐字节等于原件，8 个模拟工作台共 33 步静态快照均命中。320 宽关闭脚本测试通过，退出 0。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-3accf1f4ea45 --execute && python3 -B /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/evidence/verify.py && node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/artifacts/preview.html",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"} Chromium 151.0.7922.34 / playwright-core 1.62.1 / /workspace/work/mar-domain/browsers/chromium-1234/chrome-linux64/chrome",
+      "evidence": [
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.py",
+          "sha256": "bd34f4895d805648aab965182dbd50a6f39732f11edb158fdc14dd1652f2a2a2"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.log",
+          "sha256": "64e5d0f9a2bb127279a2b74559fc54d6d2dd5f3f4d1ff4ff6e71c1d7e3ad34e3"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/build.json",
+          "sha256": "2b3d8ec63dc07fd492a6c13b0c466b05a59bc61e2e399e66722ccce0ac06b774"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-3.log",
+          "sha256": "8d09007b0e2adc7f1f447e413b9107be4f1f2e6f15ee8ef5801f31de9d93795c"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-0.log",
+          "sha256": "3ae2de179bc56dd2e0d255fcd26eda4fecfa428b231531960481b63e7a7bb5c0"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-1.log",
+          "sha256": "0b8227ffec1bae8a9e0cd7f8b126d3ac3c6596084ca44c59070f04c1d5de8795"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-2.log",
+          "sha256": "8718dcd54186e50ae949cad33c2774476e23ec32dc0d84361d8d7610de949561"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/presentation.log",
+          "sha256": "d2082d22d00ebc3a21e2d837e4956f7cf9b487c2f807317865fe7d646b73cc9b"
+        }
+      ]
+    },
+    {
+      "checkId": "C05",
+      "status": "pass",
+      "reason": "page: scripts/test_course_render.py 应拒绝坏输入且保留旧输出。缺资源、越界、非法绑定、冲突锚点、异常 Scenario 等 21 个变体及篡改 ZIP 均如期被拒，保留原产物。30 个测试通过，无跳过，套件退出 0。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-3accf1f4ea45 --execute && python3 -B /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/evidence/verify.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "evidence": [
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.py",
+          "sha256": "bd34f4895d805648aab965182dbd50a6f39732f11edb158fdc14dd1652f2a2a2"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.log",
+          "sha256": "64e5d0f9a2bb127279a2b74559fc54d6d2dd5f3f4d1ff4ff6e71c1d7e3ad34e3"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/build.json",
+          "sha256": "2b3d8ec63dc07fd492a6c13b0c466b05a59bc61e2e399e66722ccce0ac06b774"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-3.log",
+          "sha256": "8d09007b0e2adc7f1f447e413b9107be4f1f2e6f15ee8ef5801f31de9d93795c"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-0.log",
+          "sha256": "3ae2de179bc56dd2e0d255fcd26eda4fecfa428b231531960481b63e7a7bb5c0"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-1.log",
+          "sha256": "0b8227ffec1bae8a9e0cd7f8b126d3ac3c6596084ca44c59070f04c1d5de8795"
+        }
+      ]
+    },
+    {
+      "checkId": "C06",
+      "status": "pass",
+      "reason": "page: artifacts/preview.html 与 repeat.html 应完全相同。两次各 236600 字节，cmp 退出 0，SHA-256 均为 6a53af387bd8760494316bc04ee08ab4ecc84e8a5e871ba2c59a0aeb90b2e8a9。拒写正式路径与候选路径夹具通过。受保护路径未变，工作树干净。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-3accf1f4ea45 --execute && python3 -B /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/evidence/verify.py && PYTHONPATH=scripts python3 -B -c 'import json,course_engine as ce; print(ce.workspace(json.load(open(\"/workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/evidence/execute.log\"))))'",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "evidence": [
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.py",
+          "sha256": "bd34f4895d805648aab965182dbd50a6f39732f11edb158fdc14dd1652f2a2a2"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.log",
+          "sha256": "64e5d0f9a2bb127279a2b74559fc54d6d2dd5f3f4d1ff4ff6e71c1d7e3ad34e3"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/build.json",
+          "sha256": "2b3d8ec63dc07fd492a6c13b0c466b05a59bc61e2e399e66722ccce0ac06b774"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-3.log",
+          "sha256": "8d09007b0e2adc7f1f447e413b9107be4f1f2e6f15ee8ef5801f31de9d93795c"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-5.log",
+          "sha256": "d08e8960d76022690aed730339cf157f07deb18bf0a392c50882759097e209a6"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-6.log",
+          "sha256": "42439beb3cfa94089d45f17beeae1760d1c36899aa8ba3c2f746726a15643343"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-8.log",
+          "sha256": "c9269a963fefb03bb364978e44ec75a1302e5eec3184d87945e6c2f7755f205e"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-9.log",
+          "sha256": "0baa7780f515dbc33cfc2449b9b07cc290d67ad5aa443c253ac408f112ab4e10"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-10.log",
+          "sha256": "0a0312130f67b4d2ff72e83ff942a63a0b96131e03ce9f5f56649d0241773623"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/protected.log",
+          "sha256": "fc32e2cab9c331c84e5be0eca98c3b873da33c2c04cadbd787ca174e0fb0506d"
+        }
+      ]
+    },
+    {
+      "checkId": "mar-static",
+      "status": "pass",
+      "reason": "content: docs/course-v2/l01-candidate/content.md 应匹配批准版本与固定工程。复算 Content Ready 候选 26 项、构建 45 项、规范 4 项与 Git 一致。源码绑定匹配 78be98ad43752c007767bf1e66d4d8bd3e09ab59。LDS 0.1.0 ZIP 与锁一致，依赖版本匹配。11 项构建命令均退出 0。正式发布 0，下一课 L01 ready。",
+      "command": "/workspace/work/py/bin/python3 -B scripts/course.py build --root /workspace/work/runs --run mar-20261214 --controller /root --task build-3accf1f4ea45 --execute && python3 -B /workspace/work/runs/mar-20261214/tasks/build-3accf1f4ea45/evidence/verify.py",
+      "environment": "{\"LDS\": \"0.1.0\", \"executable\": \"/workspace/work/py/bin/python3\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "evidence": [
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.py",
+          "sha256": "bd34f4895d805648aab965182dbd50a6f39732f11edb158fdc14dd1652f2a2a2"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/verify.log",
+          "sha256": "64e5d0f9a2bb127279a2b74559fc54d6d2dd5f3f4d1ff4ff6e71c1d7e3ad34e3"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/build.json",
+          "sha256": "2b3d8ec63dc07fd492a6c13b0c466b05a59bc61e2e399e66722ccce0ac06b774"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-3.log",
+          "sha256": "8d09007b0e2adc7f1f447e413b9107be4f1f2e6f15ee8ef5801f31de9d93795c"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-0.log",
+          "sha256": "3ae2de179bc56dd2e0d255fcd26eda4fecfa428b231531960481b63e7a7bb5c0"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-1.log",
+          "sha256": "0b8227ffec1bae8a9e0cd7f8b126d3ac3c6596084ca44c59070f04c1d5de8795"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-2.log",
+          "sha256": "8718dcd54186e50ae949cad33c2774476e23ec32dc0d84361d8d7610de949561"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-9.log",
+          "sha256": "0baa7780f515dbc33cfc2449b9b07cc290d67ad5aa443c253ac408f112ab4e10"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/command-10.log",
+          "sha256": "0a0312130f67b4d2ff72e83ff942a63a0b96131e03ce9f5f56649d0241773623"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/execute.log",
+          "sha256": "83e136af2cf8463564b8f453fba183b895021f5ba86a8512dd08223e2f4d33b4"
+        },
+        {
+          "path": "tasks/build-3accf1f4ea45/evidence/protected.log",
+          "sha256": "fc32e2cab9c331c84e5be0eca98c3b873da33c2c04cadbd787ca174e0fb0506d"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/build-3accf1f4ea45/artifacts/preview.html",
+      "sha256": "6a53af387bd8760494316bc04ee08ab4ecc84e8a5e871ba2c59a0aeb90b2e8a9"
+    },
+    {
+      "path": "tasks/build-3accf1f4ea45/artifacts/repeat.html",
+      "sha256": "6a53af387bd8760494316bc04ee08ab4ecc84e8a5e871ba2c59a0aeb90b2e8a9"
+    },
+    {
+      "path": "tasks/build-3accf1f4ea45/evidence/build.json",
+      "sha256": "2b3d8ec63dc07fd492a6c13b0c466b05a59bc61e2e399e66722ccce0ac06b774"
+    }
+  ],
+  "summary": "S6 重建通过。双构建字节一致，30 项回归及额外 Chromium 呈现测试通过。正式区未变，仅交隔离预览，待 S7 独立双审。"
+}

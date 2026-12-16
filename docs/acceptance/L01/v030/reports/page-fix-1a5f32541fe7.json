@@ -1,0 +1,119 @@
+{
+  "agentId": "/root/mar_history030",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "3704d1825f820502643e07a9c452dfe26768dc27c5874f068b18989e8f9ab717",
+  "role": "page-fix",
+  "round": 2,
+  "runId": "mar39",
+  "taskId": "page-fix-1a5f32541fe7",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "changes",
+      "status": "pass",
+      "command": "git diff --check && git show --format=fuller HEAD，逐项比较候选 SHA-256",
+      "reason": "page:I5/I6/I7 只改适配层三文件，候选摘要全匹配，退出 0。",
+      "environment": "Linux, Python 3.12.14, node v24.22.3, Chromium 151.0.7922.34 offline, LDS 0.3.0",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/changes.log",
+          "sha256": "63a2d6a4697bebc83788d638940a2d2c843dc11423030021a4902e123f6d80bb"
+        }
+      ]
+    },
+    {
+      "checkId": "regression",
+      "status": "pass",
+      "command": "python -B scripts/build-course-preview.py --source docs/course-v2/l01-candidate/content.md --output \"$T/evidence/final/preview.html\"；python -B -m unittest discover -s scripts -p \"test_*.py\" -v；node 分别运行 evidence/keys.cjs 和 evidence/final 下 desk.cjs、mobile.cjs、static.cjs",
+      "reason": "page:I5 210/210 次历史操作符合预期，键盘回焦修正后 30/30。I6 八选项六种视口完整跳转。I7 键盘查看及无脚本说明可用，缩略图字号仍受限。38 项单测通过，最终针对性回归退出 0。200% 使用半宽半高与 DPR 2 等效测试。中间版 smoke 已中断，完整冒烟交独立复审。",
+      "environment": "Linux, Python 3.12.14, node v24.22.3, Chromium 151.0.7922.34 offline, LDS 0.3.0",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/keys.cjs",
+          "sha256": "2911791ec9f58abccc17a37d1d68f675b80fb8a9dc65a3161f223d17a09b9464"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/keys.jsonl",
+          "sha256": "2bc0bd10308315cc015e2973e702b078993018a23e6a0f70dabbcc210044b06b"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/build.log",
+          "sha256": "becb355bb93a6a37223b57bdf7f1bf1f9504154dfe157838a530d7e30fbe7080"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/desk.cjs",
+          "sha256": "7e92c7f482f92e7e394160a5dc952ea4b3b234dab7cf72161d67b34666233f10"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/desk.jsonl",
+          "sha256": "ab1a73384c436353d8cd1c35acbe06ec6bb4141beaf7ad90c7f4195bac337d34"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/figure0.png",
+          "sha256": "25c6039e7576e0a57f738b6904709301508b9ae8a1ab435411645fe793029896"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/figure1.png",
+          "sha256": "304a44e1e5c18cb4ff3587a794a0de6cafe663d435fb0b224a68207be141dc27"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/label320-420.png",
+          "sha256": "b3e5fb498f4d36dad70c7050fa085e12877e7aa4be23feca810fb67baa35d289"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/label320-700.png",
+          "sha256": "afa9cfdf32e9c6bb50ab09b4eb9e8ce4a573fde15d38cebda55c0e07ee112abf"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/label390-844.png",
+          "sha256": "1a0c3994a7c4de555e882c6c114f80d86ab6652cbc4891e306bb901091961d01"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/label576-800.png",
+          "sha256": "a7da5347f3c5b53bb3785f7465538990c7dbcf57cf64572ae382a6448e587549"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/label577-800.png",
+          "sha256": "8c18382e257fec60f1f6daacde9f53f92380193d880cef733363dec53c17a681"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/label640-450.png",
+          "sha256": "17ca8f0919f5093318068a26a5079778848dfabfec5a97ef4613536c906c8e67"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/mobile.cjs",
+          "sha256": "8c116144d5477272540c41704e8dca221965d49075121366179685fc8daa8c91"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/mobile.log",
+          "sha256": "0ded6282ee5886afdfc08690664fc20f112d63a8175de02278b4efb763b781ed"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/static.cjs",
+          "sha256": "4a31e5080347967c1bf1717e6c12895de9cb5439ae349299be869bdc4d526374"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/static.log",
+          "sha256": "f2503e29a2125c3ec0eca0974ee071c01cf6ee2b14981c894a5a270de765c74f"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/status",
+          "sha256": "41ebebd5a43ec0ea67e025c1b90b5dd501555061e68e677215d2eb8d6b4c65ef"
+        },
+        {
+          "path": "tasks/page-fix-1a5f32541fe7/evidence/final/unit.log",
+          "sha256": "29efccb611dfc8e32542819b9ab9461ed35ce4c2b97f809734adf53d32dfd8f7"
+        }
+      ]
+    }
+  ],
+  "result": "pass",
+  "summary": "提交 386dc3e4b87a2765d8d85a4493f2533e7445a271 修正 I5、I6，I7 增加原始尺寸提示，保留手机缩略图字号残留。待独立重建复核。",
+  "artifacts": [
+    {
+      "path": "tasks/page-fix-1a5f32541fe7/artifacts/fixes.json",
+      "sha256": "88b60f06ac14ecdfd698c9bd234e806c6fde77bf82abf97de788c701b509b4db"
+    }
+  ]
+}

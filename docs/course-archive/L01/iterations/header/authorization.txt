@@ -1,0 +1,2 @@
+原会话追加授权，范围沿用 mar39，linko-zhao/mini-agent-runtime，codex/course-production-s4-s8，仅 L01 隔离预览
+按你的建议，在 MAR 通用构建器中默认接入 LDS 原生常驻标题栏，同步更新课程渲染规范和 S7 自动验收规则。沿用之前的主控和独立子 Agent 机制，自主完成整改、L01 重新构建、独立双审及交付验收，提交到原开发分支，不修改 LDS，不正式发布。

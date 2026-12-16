@@ -1,0 +1,104 @@
+{
+  "suites": [
+    {
+      "repo": "mini-agent-runtime",
+      "format": "sha1",
+      "exit": 0,
+      "trace_sha256": "205343ff0dad647e0fba86eb8d4e8246017d0bb0d2ce9611ce7f335dd2476b2f",
+      "lines": 327,
+      "input_sha256": {
+        "scripts/course.py": "c8505caf426f6b138ce97b1569e2d412b11e6fed8cbe3fb7e13f8cca3711e377",
+        "scripts/course_engine.py": "26685e732b378f2189ead5cb0c043c11d0a7e6f17a2fdc09fdc215ce3d56bc6a",
+        "tests/course_fixture.py": "5b7e84634ec160f8163ac8d8be7f6fdf4f408d16f23c9d29c6d65df53728f003",
+        "tests/test_course_cli.py": "a1836db05dd11ee5884c2d070d850f204e9ea379fda20f4e078321f3b60e97ce"
+      },
+      "inputs_unchanged": true
+    },
+    {
+      "repo": "modern-backend-infrastructure",
+      "format": "sha256",
+      "exit": 0,
+      "trace_sha256": "205343ff0dad647e0fba86eb8d4e8246017d0bb0d2ce9611ce7f335dd2476b2f",
+      "lines": 327,
+      "input_sha256": {
+        "scripts/course.py": "c8505caf426f6b138ce97b1569e2d412b11e6fed8cbe3fb7e13f8cca3711e377",
+        "scripts/course_engine.py": "26685e732b378f2189ead5cb0c043c11d0a7e6f17a2fdc09fdc215ce3d56bc6a",
+        "tests/course_fixture.py": "5b7e84634ec160f8163ac8d8be7f6fdf4f408d16f23c9d29c6d65df53728f003",
+        "tests/test_course_cli.py": "a1836db05dd11ee5884c2d070d850f204e9ea379fda20f4e078321f3b60e97ce"
+      },
+      "inputs_unchanged": true
+    }
+  ],
+  "cases": {
+    "test_01_dual_reviews_advance_only_to_authorized_target": {
+      "same": true,
+      "mar": 21,
+      "mbi": 21
+    },
+    "test_02_open_issue_beats_other_seat_pass": {
+      "same": true,
+      "mar": 22,
+      "mbi": 22
+    },
+    "test_03_repair_requires_two_new_reviewers": {
+      "same": true,
+      "mar": 9,
+      "mbi": 9
+    },
+    "test_04_budget_allows_recheck_but_no_new_fix": {
+      "same": true,
+      "mar": 32,
+      "mbi": 32
+    },
+    "test_05_source_change_invalidates_delivery_keeps_history": {
+      "same": true,
+      "mar": 15,
+      "mbi": 15
+    },
+    "test_06_build_input_changes_preserve_content": {
+      "same": true,
+      "mar": 36,
+      "mbi": 36
+    },
+    "test_07_failed_or_nonrepeatable_build_preserves_preview": {
+      "same": true,
+      "mar": 33,
+      "mbi": 33
+    },
+    "test_08_browser_evidence_and_native_zoom_required": {
+      "same": true,
+      "mar": 60,
+      "mbi": 60
+    },
+    "test_09_resume_after_single_review_and_fix_assignment": {
+      "same": true,
+      "mar": 13,
+      "mbi": 13
+    },
+    "test_10_completed_commands_are_idempotent": {
+      "same": true,
+      "mar": 19,
+      "mbi": 19
+    },
+    "test_11_reject_invalid_reports": {
+      "same": true,
+      "mar": 30,
+      "mbi": 30
+    },
+    "test_12_common_transition_contract": {
+      "same": true,
+      "mar": 20,
+      "mbi": 20
+    },
+    "test_13_resource_failure_is_local": {
+      "same": true,
+      "mar": 15,
+      "mbi": 15
+    },
+    "test_14_publish_unsupported_even_when_allowed": {
+      "same": true,
+      "mar": 2,
+      "mbi": 2
+    }
+  }
+}

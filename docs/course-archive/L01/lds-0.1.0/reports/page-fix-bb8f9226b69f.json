@@ -1,0 +1,171 @@
+{
+  "agentId": "/root/mar_pagefix2",
+  "candidateId": "7c3f49c6458572b47ba173604f403ee63bfa8e39f48d111097b932db4742a7f9",
+  "lessonId": "L01",
+  "pageId": "ff110d614cc70fd8aaa925b16e54c180f5d74c4046a0c7b4ebd1166ec228c3c2",
+  "role": "page-fix",
+  "round": 2,
+  "runId": "mar-20261214",
+  "taskId": "page-fix-bb8f9226b69f",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "changes",
+      "status": "pass",
+      "command": "node tests/test_mar_presentation.mjs --html \"$old\"；git diff；python3 \"$E/scope.py\"；核对 I11 截图、LDS 规则和原始页面。",
+      "environment": "Linux，Python 3.12.14，markdown-it-py 4.0.0，Pillow 12.3.0，LDS 0.1.0，Node 24.22.3，Chrome for Testing 151.0.7922.34，Playwright，离线 file://。E 为本任务 evidence，old 为任务包原页，out 为 E/preview.html。",
+      "reason": "page:preview.html:588、754、1075。旧页专项预期复现且退出 1，三类提示均缺失。原候选、页面、LDS 及规则摘要通过。范围检查退出 0，仅 lesson.py 与 mar.py 改变。临时 HTML 去除 15 个新增提示和 15 个关联后的 SHA-256 与原页完全相同。",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/inputs.log",
+          "sha256": "f1466367eef0118bca406cf45ebe01318517b02364c303c17429b14f6d988c85"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/before.log",
+          "sha256": "28a73733f6a3cf9e3c5b1099f884d131b953b0063d33aa1c1c2733cb8ce5c3a3"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/fix.diff",
+          "sha256": "dc50613f0603d3ca1ec1dd6496b7e880bcc0f4f1ca408a430d938185e1c05e20"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/scope.py",
+          "sha256": "abfe9505aa85f7114a8cc53a81f48fd7757a3928b0acf2409cd371acd0a524ee"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/scope.log",
+          "sha256": "097ef7456ac9fd3d3c1f328bd011f27455bf681793d9130452414bfcacba464b"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/recheck.log",
+          "sha256": "5b3cad1469779723642d3d3155d1792b014bb68b2660ffc0314681c18a334c61"
+        }
+      ]
+    },
+    {
+      "checkId": "regression",
+      "status": "pass",
+      "command": "python3 -m unittest discover -s scripts -p \"test_*.py\" -v；python3 scripts/build-course-preview.py --source docs/course-v2/l01-candidate/content.md --output \"$out\"；node tests/test_mar_presentation.mjs --html \"$out\"；node scripts/smoke-mar.mjs --html \"$out\" --source docs/course-v2/l01-candidate/content.md --out \"$E\"；node \"$E/recheck.cjs\"。完整参数与附加命令见原始日志。",
+      "environment": "Linux，Python 3.12.14，markdown-it-py 4.0.0，Pillow 12.3.0，LDS 0.1.0，Node 24.22.3，Chrome for Testing 151.0.7922.34，Playwright，离线 file://。E 为本任务 evidence，old 为任务包原页，out 为 E/preview.html。",
+      "reason": "page:preview.html 的 15 个 pre.lds-local-scroll。30 项静态单测、双构建 cmp、结构检查、课程地图、专项、smoke、最终补测均退出 0。320、390、1440、320 关闭脚本及原生 200% 各有 15 个唯一关联、可见且未裁切的提示。页面未横溢。320 的全部 15 个窗口及其他视口各类溢出样本用右方向键到行尾。首轮探针把 Chrome 选区与 DOM 尾换行混为一谈，第二轮无脚本等待超时，均保留日志。最终用浏览器外轮询和同一 Ctrl+C 操作核对，新旧剪贴板逐项一致，13 个源码片段与原文一致。实验与命令的 DOM 均保留尾换行，Chrome 的选区在新旧页面均省略该换行。",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/static.log",
+          "sha256": "84d66adf22e97720e4ca255940c1d2258d4b7aa9d669b082a27ae7b79d56813b"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/presentation.log",
+          "sha256": "1fa69b7f25d10e0d37f643beee1f57545dc6f6ab7404b943efd75390fd9b9a83"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/smoke.log",
+          "sha256": "d8e920bfc9834b616494ca29aaaf55a214080b1cbb5a97cecf3e810dc145377e"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/browser.json",
+          "sha256": "a0bec2dbd23af3b11b62e1513a770bf5d9837723eba244adb522f260c57d2b13"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/browser.jsonl",
+          "sha256": "7536483e3b079443300c7a458ae98bc815d2f417ca06791bfe4de7080141ee47"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/verify.cjs",
+          "sha256": "cef1a26445ae86ee44542ab235e5b25c50ec7fca5ea545322f4f644927d03d34"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/verify.log",
+          "sha256": "6af386dbe7bcb51023b04909fc20d49e400dccbc8783e011aab583e3a24b7274"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/compare.cjs",
+          "sha256": "4b2437ba7c13d8d5f905ddac35d38c363e477fc989e324483372fb32d793c706"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/compare.log",
+          "sha256": "a3813d9528a077966481f65fdb2689a631a0f2ac6325147f7e27dc79a7372030"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/recheck.cjs",
+          "sha256": "73b1da155af1901b2ac0cfca7bb65e873a10b6904c5b986b2ad2ce147a45a3c0"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/recheck.log",
+          "sha256": "5b3cad1469779723642d3d3155d1792b014bb68b2660ffc0314681c18a334c61"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/preview.html",
+          "sha256": "c81e9064420790195cdb7a8b87846e6f2105d69ade6ca676dfe83f95ccf24aba"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-1440-command.png",
+          "sha256": "b0f90b7781b68ca4667959c13384f7db80abae9a62dc1b7ab51d8a6d360230cc"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-1440-run-data.png",
+          "sha256": "59f3325768973c0965850f440ca9da803400391941c8a88dbe982c55fd118bad"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-1440-source.png",
+          "sha256": "afe10a5f02d0d434b74212a44492fd24cb1c30c711b92a667a646ca7331dd3b0"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-320-command.png",
+          "sha256": "ce6150fe74f09fcc599a16ddf66ab34ae1c4d9112b2d66df1554443cd2ba6c32"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-320-run-data.png",
+          "sha256": "e5cf053b327160606f161fc4aff99e866ea561a84901166a3e6e08162718bfd4"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-320-source.png",
+          "sha256": "3a215f2b16573b66dec856c10c37fe81212871799f3fb60fa699322815ebdbdc"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-390-command.png",
+          "sha256": "03d1884988f2be519de8fdcc607664a82a0164eb8d7ff34c741a38cce5ba08e9"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-390-run-data.png",
+          "sha256": "bfcc841b7021337af39a7628d3c9be2c26a3c4ca83fa2020b9d997ec704345f9"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-390-source.png",
+          "sha256": "5fd89409fcf0dd975539770befe43e5afedf221999076fed429a94977e10e6b5"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-noJS-command.png",
+          "sha256": "e4ac7ba95211a325f6658c022944a402fe075cc6de21590a1370460cabffc2d9"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-noJS-run-data.png",
+          "sha256": "3cdd50d351a2ab98c218573be42378f2f5b801f39964cb6338f10cd8b81b6c44"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-noJS-source.png",
+          "sha256": "3a215f2b16573b66dec856c10c37fe81212871799f3fb60fa699322815ebdbdc"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-zoom200-command.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-zoom200-run-data.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        },
+        {
+          "path": "tasks/page-fix-bb8f9226b69f/evidence/final-zoom200-source.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/page-fix-bb8f9226b69f/artifacts/fixes.json",
+      "sha256": "0343fec07b075d59b13855dc54026eb4b5318c57edc95ee30372d7d45cf47d31"
+    }
+  ],
+  "result": "pass",
+  "summary": "I11 已在两个生成器源文件修复，15 个局部代码窗均带唯一可见提示。临时预览通过回归。未修改教学输入、共享 LDS 或原页，交独立构建与复验。"
+}

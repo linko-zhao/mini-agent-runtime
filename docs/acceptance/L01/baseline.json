@@ -1,0 +1,20 @@
+{
+  "lessonId": "L01",
+  "contentVersion": "1.0.0",
+  "ldsVersion": "0.3.0",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "pageId": "2c46d70fec0a79fea055d521126950579f92f217b530c7624564c7760f8ef06b",
+  "sourceCommit": "6de8d682755b026d9749fa4f762b7df10155c749",
+  "buildCommit": "eb32ab5d4e38d1f2498b688eb4a4ad6fe6a31fac",
+  "sourceSha256": "434d478ac3a3a8af0d0ddc52b73bd532aea18246b6ac33bb431d0b01adc4a022",
+  "htmlSha256": "4cbadc5450d0a7accf9b573a0426648c1df1d3993284007f08f6023df2964c31",
+  "vendorSha256": "e7e5f5b5c726ea00693cc284d4ffe4f92e5750adf648fa392e10f98342e9aa11",
+  "previewPath": "docs/acceptance/L01/v030/MAR-L01-LDS-0.3.0.html",
+  "sourcePath": "docs/course-v2/l01-candidate/content.md",
+  "acceptancePath": "docs/acceptance/L01/v030/run.json",
+  "archiveIndexPath": "docs/course-archive/L01/README.md",
+  "baselineStatus": "Frozen",
+  "publicationStatus": "Unpublished",
+  "vendorLockPath": "scripts/course_render/vendor/vendor-lock.json",
+  "deliveryReportPath": "docs/acceptance/L01/v030/reports/delivery-f45ab94efb03.json"
+}

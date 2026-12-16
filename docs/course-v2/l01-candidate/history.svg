@@ -1,35 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="860" viewBox="0 0 1200 860" role="img" aria-labelledby="title desc">
-  <title id="title">两次 Request 与最终 History</title>
-  <desc id="desc">R0-X01A 正常路径的静态推演。第一次请求的 Messages 只有 U，第二次请求是 U、P、T；两次请求都另带 Tools 定义。P 的调用 ID c1 和 T 的 ToolCallID c1 配对。最终历史为 U、P、T、F，Final 取 F 的文本；脚本把固定前缀和 T 的正文拼接为 F。</desc>
-  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#525252"/></marker></defs>
-  <rect width="1200" height="860" fill="#ffffff"/>
-  <g font-family="system-ui, sans-serif">
-    <text x="38" y="48" fill="#383838" font-size="26" font-weight="700">两次 Request 与最终 History</text>
-    <text x="38" y="78" fill="#525252" font-size="17">同一 Run 的正常路径 · 静态推演，非运行日志</text>
-    <g fill="#383838" font-size="19" font-weight="700"><text x="53" y="133">① 第一次 Request</text><text x="453" y="133">② 第二次 Request</text><text x="853" y="133">③ 最终 History</text></g>
-    <g fill="#ffffff" stroke="#d4d4d4"><rect x="38" y="150" width="310" height="494" rx="8"/><rect x="438" y="150" width="310" height="494" rx="8"/><rect x="838" y="150" width="324" height="494" rx="8"/></g>
-    <g fill="#525252" font-size="16" font-weight="700"><text x="55" y="183">Messages</text><text x="455" y="183">Messages</text><text x="855" y="183">Result.History</text></g>
-    <g fill="#f4f4f4" stroke="#d4d4d4">
-      <rect x="54" y="199" width="278" height="76" rx="7"/><rect x="454" y="199" width="278" height="76" rx="7"/><rect x="854" y="199" width="292" height="76" rx="7"/>
-      <rect x="454" y="288" width="278" height="105" rx="7"/><rect x="854" y="288" width="292" height="105" rx="7"/>
-      <rect x="454" y="406" width="278" height="89" rx="7"/><rect x="854" y="406" width="292" height="89" rx="7"/>
-      <rect x="854" y="508" width="292" height="75" rx="7"/>
-    </g>
-    <g fill="#383838" font-size="16">
-      <text x="69" y="227" font-weight="700">U · user</text><text x="69" y="253">Agent 安全规范要求什么？</text>
-      <text x="469" y="227" font-weight="700">U · user</text><text x="469" y="253">Agent 安全规范要求什么？</text>
-      <text x="869" y="227" font-weight="700">U · user</text><text x="869" y="253">Agent 安全规范要求什么？</text>
-      <text x="469" y="315" font-weight="700">P · assistant：调用提案</text><text x="469" y="342">Call.ID = c1</text><text x="469" y="369">read_document（指定文档）</text>
-      <text x="869" y="315" font-weight="700">P · assistant：调用提案</text><text x="869" y="342">Call.ID = c1</text><text x="869" y="369">read_document（指定文档）</text>
-      <text x="469" y="434" font-weight="700">T · tool：读取结果</text><text x="469" y="461">ToolCallID = c1</text><text x="469" y="484">Content = 文档正文</text>
-      <text x="869" y="434" font-weight="700">T · tool：读取结果</text><text x="869" y="461">ToolCallID = c1</text><text x="869" y="484">Content = 文档正文</text>
-      <text x="869" y="536" font-weight="700">F · assistant：答案</text><text x="869" y="562">Content = 前缀 + T 的正文</text>
-    </g>
-    <g fill="#edf1f4" stroke="#dce3e9"><rect x="54" y="525" width="278" height="81" rx="7"/><rect x="454" y="525" width="278" height="81" rx="7"/></g>
-    <g fill="#383838" font-size="16"><text x="69" y="552" font-weight="700">Tools · 独立请求字段</text><text x="69" y="580">read_document 的定义</text><text x="469" y="552" font-weight="700">Tools · 独立请求字段</text><text x="469" y="580">read_document 的定义</text></g>
-    <g stroke="#525252" stroke-width="2" fill="none" marker-end="url(#arrow)"><line x1="360" y1="235" x2="425" y2="235"/><line x1="760" y1="235" x2="825" y2="235"/></g>
-    <g fill="#525252" font-size="14" text-anchor="middle"><text x="393" y="216">读取并接纳</text><text x="793" y="216">接纳 F</text></g>
-    <line x1="38" y1="671" x2="1162" y2="671" stroke="#e5e5e5"/>
-    <g fill="#383838" font-size="17"><text x="42" y="707">配对：P 的 Call.ID 与 T 的 ToolCallID 同为 c1，标识同一次工具调用。</text><text x="42" y="742">边界：Tools 是请求里的工具定义，不是历史消息；Finish 属于响应，也不进入历史。</text><text x="42" y="777">来源：本脚本以「安全规范要求：」拼接 T.Content 得到 F.Content；Final 只取 F.Content。</text><text x="42" y="812" fill="#525252">U 用户问题 · P assistant 提案 · T tool 结果 · F assistant 答案；文档 ID 为 security-policy。</text></g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="660" viewBox="0 0 560 660" role="img" aria-labelledby="title desc">
+<title id="title">两次请求与最终结果</title>
+<desc id="desc">第一次 Messages 只有问题 U。第二次依次含 U、提案 P 和读取结果 T，P 的 Call.ID 与 T 的 ToolCallID 都是 c1。两次 Tools 都单列工具定义。最终 History 再追加助手答案 F，Final 只取 F 的文字。</desc>
+<rect width="560" height="660" fill="#ffffff"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="10" y="29" font-size="22" fill="#383838" font-weight="700" text-anchor="start">两次请求与最终结果</text>
+<text x="550" y="28" font-size="16" fill="#536979" font-weight="500" text-anchor="end">R0-X01A 教学推演</text>
+<rect x="6" y="48" width="548" height="40" fill="#EDF1F4" rx="6"/>
+<text x="20" y="75" font-size="19" fill="#536979" font-weight="700" text-anchor="start">1    第一次请求</text>
+<text x="20" y="119" font-size="17" fill="#536979" font-weight="700" text-anchor="start">Messages</text>
+<text x="143" y="119" font-size="18" fill="#383838" font-weight="400" text-anchor="start">[U]    用户问「Agent 安全规范要求什么？」</text>
+<text x="20" y="154" font-size="17" fill="#536979" font-weight="700" text-anchor="start">Tools</text>
+<text x="143" y="154" font-size="18" fill="#383838" font-weight="400" text-anchor="start">read_document 的定义，含用途和参数约束</text>
+<rect x="6" y="179" width="548" height="40" fill="#EDF1F4" rx="6"/>
+<text x="20" y="206" font-size="19" fill="#536979" font-weight="700" text-anchor="start">2    第二次请求</text>
+<text x="20" y="250" font-size="17" fill="#536979" font-weight="700" text-anchor="start">Messages</text>
+<text x="143" y="250" font-size="18" fill="#383838" font-weight="400" text-anchor="start">[U, P, T]    按发送顺序展开</text>
+<rect x="143" y="269" width="28" height="30" fill="#EDF1F4" rx="6"/>
+<text x="157" y="291" font-size="18" fill="#536979" font-weight="700" text-anchor="middle">U</text>
+<text x="181" y="291" font-size="17" fill="#383838" font-weight="400" text-anchor="start">用户问题与第一次相同</text>
+<rect x="143" y="310" width="28" height="30" fill="#EDF1F4" rx="6"/>
+<text x="157" y="332" font-size="18" fill="#536979" font-weight="700" text-anchor="middle">P</text>
+<text x="181" y="332" font-size="17" fill="#383838" font-weight="400" text-anchor="start">助手提议查阅文档</text>
+<rect x="143" y="351" width="28" height="30" fill="#EDF1F4" rx="6"/>
+<text x="157" y="373" font-size="18" fill="#536979" font-weight="700" text-anchor="middle">T</text>
+<text x="181" y="373" font-size="17" fill="#383838" font-weight="400" text-anchor="start">工具返回的文档原文</text>
+<rect x="408" y="310" width="136" height="30" fill="#EDF1F4" rx="6"/>
+<text x="476" y="332" font-size="16" fill="#536979" font-weight="700" text-anchor="middle">Call.ID = c1</text>
+<rect x="408" y="351" width="136" height="30" fill="#EDF1F4" rx="6"/>
+<text x="476" y="373" font-size="16" fill="#536979" font-weight="700" text-anchor="middle">ToolCallID = c1</text>
+<text x="20" y="416" font-size="17" fill="#536979" font-weight="700" text-anchor="start">Tools</text>
+<text x="143" y="416" font-size="18" fill="#383838" font-weight="400" text-anchor="start">仍单列 read_document 的定义</text>
+<rect x="6" y="442" width="548" height="40" fill="#EFF2EF" rx="6"/>
+<text x="20" y="469" font-size="19" fill="#536B58" font-weight="700" text-anchor="start">3    Run 成功返回的 Result</text>
+<text x="20" y="516" font-size="17" fill="#536979" font-weight="700" text-anchor="start">History</text>
+<text x="143" y="516" font-size="18" fill="#383838" font-weight="400" text-anchor="start">[U, P, T, F]    最后追加助手答案 F</text>
+<text x="20" y="555" font-size="17" fill="#536979" font-weight="700" text-anchor="start">Final</text>
+<text x="143" y="555" font-size="18" fill="#383838" font-weight="400" text-anchor="start">只取 F 的文字</text>
+<rect x="20" y="574" width="4" height="72" fill="#536B58" rx="1"/>
+<text x="40" y="601" font-size="19" fill="#383838" font-weight="400" text-anchor="start">安全规范要求：发布前必须由人工审核；</text>
+<text x="40" y="633" font-size="19" fill="#383838" font-weight="400" text-anchor="start">工具建议不是执行授权。</text>
+</g>
 </svg>

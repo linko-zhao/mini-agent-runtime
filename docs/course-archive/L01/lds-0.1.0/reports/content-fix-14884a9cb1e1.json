@@ -1,0 +1,63 @@
+{
+  "agentId": "/root/mar_fix1",
+  "candidateId": "9f250136a6de37735c5850a620fd3ff5509fd09a346a4f758fb456e0a4fb969b",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "content-fix",
+  "round": 1,
+  "runId": "mar-20261214",
+  "taskId": "content-fix-14884a9cb1e1",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "changes",
+      "status": "pass",
+      "command": "python3 -B \"$T/evidence/local.py\" before，修订后运行 git diff -- docs/course-v2/l01-candidate/content.md 和 python3 -B \"$T/evidence/local.py\" after",
+      "environment": "Linux x86_64，仓库根目录，/workspace/work/py/bin/python3 3.12.14，markdown-it-py 4.0.0，mdurl 0.1.2，Pillow 12.3.0，lxml 6.1.1，Node v24.22.3，Git 2.56.1。T 为派工目录。",
+      "reason": "content:docs/course-v2/l01-candidate/content.md:102-110 第 104 行引文后直接出现两条源码链接，解释在第 110 行。原版内存检查复现 HTML 826、841 行的两条就近解释错误。 预期仅修订说明，保持引文、源码链接、绑定、其余输入不变。content:docs/course-v2/l01-candidate/content.md:106 第 104 行文档原话之后先解释业务要求和读取行为，说明 document.Read 成功时只把原文作为字符串返回给 Driver。两条链接按原顺序移至 108、110 行，源码范围和地址不变。 修订前后定位脚本均退出 0，26 项候选输入仅正文变化，45 项构建输入未变。",
+      "evidence": [
+        {
+          "path": "tasks/content-fix-14884a9cb1e1/evidence/before.log",
+          "sha256": "563818a66dcbe6b842393382ef56a359adb995b5a883636a2998640314b8e883"
+        },
+        {
+          "path": "tasks/content-fix-14884a9cb1e1/evidence/content.diff",
+          "sha256": "f94a64d0bd876cd56ce3562afe7d1be9a1c8d6dd87e412bd9357a22ceee7f6a0"
+        },
+        {
+          "path": "tasks/content-fix-14884a9cb1e1/evidence/local.py",
+          "sha256": "7144f021413cdd31d6a525867f7d020ff9445154e3500849aae714637ce79adb"
+        },
+        {
+          "path": "tasks/content-fix-14884a9cb1e1/evidence/after.log",
+          "sha256": "7b03be6a059e372cceed4d5b4c817085e4bfe74acd3d6cd0fb4f91acb9402227"
+        }
+      ]
+    },
+    {
+      "checkId": "regression",
+      "status": "pass",
+      "command": "bash \"$T/evidence/regression.sh\"",
+      "environment": "Linux x86_64，仓库根目录，/workspace/work/py/bin/python3 3.12.14，markdown-it-py 4.0.0，mdurl 0.1.2，Pillow 12.3.0，lxml 6.1.1，Node v24.22.3，Git 2.56.1。T 为派工目录。",
+      "reason": "content:docs/course-v2/l01-candidate/content.md:104-110 预期修订后无内容回归。git diff --check、30 项单元测试（含 C01–C06 夹具，无跳过）、候选渲染输入、正式课程结构及知识映射检查全部退出 0，正式清单仍为空，工作树仅正文有差异。",
+      "evidence": [
+        {
+          "path": "tasks/content-fix-14884a9cb1e1/evidence/regression.sh",
+          "sha256": "03c4ce3f14994cbcd08137f2b902f8d91198a19b55ff0cdffd45365b281adfd1"
+        },
+        {
+          "path": "tasks/content-fix-14884a9cb1e1/evidence/regression.log",
+          "sha256": "438b388763d2ddaa3466f75d885bfbbbfae861e9f0256bf7750488d4e295c010"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/content-fix-14884a9cb1e1/artifacts/fixes.json",
+      "sha256": "5a554a6fec41b88bafac06d3bcf50c9575a53b1788a040dd066dd071ba56eb5e"
+    }
+  ],
+  "summary": "I3 的源文修订与内容自检已完成。仅更改 content.md，第 106 行明确区分业务要求与读取行为。未提交、未生成预览，问题待重新冻结、独立双审和构建复验。"
+}

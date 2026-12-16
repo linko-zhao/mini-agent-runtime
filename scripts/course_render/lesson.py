@@ -160,7 +160,13 @@ class Lesson:
             target, kind = binding.get("target"), binding.get("kind")
             if not isinstance(target, str) or not isinstance(kind, str):
                 fail(position, "target and kind must be strings")
-            fields = {"target", "kind", "adapter"} if kind == "workbench" else {"target", "kind"}
+            fields = {"target", "kind"}
+            if kind == "workbench":
+                fields.add("adapter")
+            elif kind == "wide-figure":
+                fields.add("reason")
+                if not isinstance(binding.get("reason"), str) or not binding["reason"].strip():
+                    fail(target, "wide-figure requires a reason to preserve original size")
             if binding.keys() != fields:
                 fail(target, f"expected fields: {', '.join(sorted(fields))}")
             if kind in SECTION_KINDS:
@@ -181,6 +187,8 @@ class Lesson:
             image = ref.token.type == "image"
             if image != (kind == "wide-figure") or (kind != "source" and not ref.target.file):
                 fail(target, f"incompatible resource for {kind}")
+            if kind == "wide-figure" and not (ref.token.attrGet("title") or "").strip():
+                fail(target, "wide-figure requires a Markdown image title for the scroll region")
             if ref.index in bound:
                 fail(target, "multiple bindings on the same block")
             used.add(key)
@@ -189,6 +197,7 @@ class Lesson:
 
     def render(self):
         special = {}
+        number = 0
         for ref in self.references:
             index = ref.index
             token, target = ref.token, ref.target
@@ -198,7 +207,7 @@ class Lesson:
                 if kind == "source":
                     label = self.md.renderer.renderInline(self.tokens[index].children[1:-1], self.md.options, {})
                     html = mar.render_source(self.checker, self.repo_root, self.source_sha, target.url,
-                                             token.attrGet("title"), label, target.file)
+                                             token.attrGet("title"), label, target.file, self.code_cue(index))
                     special[index - 1] = ("reading", html)
                     self.has_code_evidence = True
                 elif token.type == "image":
@@ -208,43 +217,65 @@ class Lesson:
                     token.attrSet("src", embedded_href(target, image=True))
                     if ref.standalone:
                         image = self.md.renderer.renderInline([token], self.md.options, {})
-                        special[index - 1] = figure(image, alt, kind == "wide-figure")
+                        number += 1
+                        special[index - 1] = figure(image, alt, token.attrGet("title"), binding, number,
+                                                    self.unique_id(f"figure-{number}"), self.unique_id(f"caption-{number}"),
+                                                    target.file.name)
                 elif target.file:
                     token.attrSet("href", embedded_href(target))
                     token.attrSet("download", target.file.name)
                     if kind == "workbench":
                         link = self.md.renderer.renderInline(self.tokens[index].children, self.md.options, {})
-                        special[index - 1] = ("workbench", mar.render_workbench(binding["adapter"], target.file, link))
+                        special[index - 1] = ("workbench", mar.render_workbench(binding["adapter"], target.file, link, self.unique_id(f"matrix-{index}")))
             except (ValueError, OSError) as error:
                 self.fail(self.line(index), f"{target.url}: {error}")
 
         body, toc = [], []
+        self.options = []
+        self.lab = None
         starts = [heading.index for heading in self.headings if heading.level == 2]
         sections = {heading.index: heading for heading in self.headings if heading.level == 2}
         for start, end in zip([0, *starts], [*starts, len(self.tokens)]):
             heading = sections.get(start)
             kind = self.sections.get(f"#{heading.anchor}") if heading else None
-            content = self.render_section(start, end, special)
+            if heading and not kind:
+                number = f"{len(toc) + 1:02d}"
+                self.tokens[start].attrSet("data-n", number)
+                label = f"{number} {escape(heading.title)}"
+                toc.append(f'<li><a href="#{heading.anchor}">{label}</a></li>')
+                self.options.append(f'<option value="{heading.anchor}">{label}</option>')
+            if self.lab is None:
+                for index, (layout, _) in special.items():
+                    if start <= index < end and layout == "workbench":
+                        if heading:
+                            self.lab = heading.anchor
+                            break
+                        self.lab = self.unique_id("mar-lab")
+                        special[index] = (layout, f'<div id="{self.lab}" tabindex="-1">{special[index][1]}</div>')
+                        break
+            content = self.render_section(start, end, special, in_reading=bool(kind))
             if kind:
                 label = escape(heading.title)
                 if kind == "handout":
                     content = f'<article class="lds-handout">{content}</article>'
-                body.append(f'<div class="lds-reading"><details class="lds-disclosure" data-kind="'
+                style = "lds-answer" if kind == "answers" else "lds-disclosure"
+                body.append(f'<div class="lds-reading lds-section"><details class="{style}" data-kind="'
                             f'{"answer" if kind == "answers" else "handout"}"><summary>{label}</summary>'
                             f'{content}</details></div>')
             else:
-                if heading:
-                    toc.append(f'<li><a href="#{escape(heading.anchor)}">{escape(heading.title)}</a></li>')
                 body.append(content)
         return "\n".join(toc), "\n".join(body)
 
-    def render_section(self, start, end, special):
+    def render_section(self, start, end, special, *, in_reading):
         body, reading = [], []
 
         def flush_reading():
             if reading:
                 html = self.md.renderer.render(reading, self.md.options, {})
-                body.append(f'<div class="lds-reading source-context">{html}</div>')
+                classes = "source-context" if in_reading else "lds-reading source-context"
+                if not body and not in_reading:
+                    classes += " lds-section" if start else " lds-section lds-intro"
+                body.append(f'<div class="{classes}">{html}</div>')
                 reading.clear()
 
         index = start
@@ -256,9 +287,16 @@ class Lesson:
                     reading.append(raw(html))
                 else:
                     flush_reading()
-                    body.append(html if layout == "workbench" else f'<div class="lds-wide">{html}</div>')
+                    container = "lds-reading" if layout == "workbench" else "lds-wide"
+                    body.append(f'<div class="{container}">{html}</div>')
                 index += 3  # paragraph_open, inline, paragraph_close
                 continue
+            if start == 0 and token.type == "paragraph_open" and token.level == 0:
+                intro = self.tokens[index + 1].content
+                if intro.endswith("先写下你的判断。"):
+                    token.attrSet("class", "lds-guide")
+                elif intro.startswith("读完后，"):
+                    token.attrSet("class", "lds-objectives")
             if token.type in {"fence", "code_block"}:
                 reading.append(raw(self.code(index, token)))
             elif token.type == "table_open":
@@ -278,17 +316,19 @@ class Lesson:
         flush_reading()
         return "\n".join(body)
 
+    def code_cue(self, index):
+        return self.unique_id(f"code-scroll-{self.line(index)}")
+
     def code(self, index, token):
         info = token.info.split()
         if len(info) != 2 or not re.fullmatch(r"[\w.+#-]+", info[0]) or info[1] not in ROLES:
             self.fail(self.line(index), "code needs a fence with 'language role' (command, signature, run-data, pseudocode)")
         language, kind = info
         label = ROLES[kind]
-        block = (f'<pre class="lds-code lds-local-scroll" data-code-kind="{kind}" tabindex="0" role="region"'
-                 f' aria-label="{label}"><code class="language-{escape(language)}">{escape(token.content)}</code></pre>')
+        block = mar.render_code(kind, label, token.content, self.code_cue(index), language)
         if kind == "pseudocode":
             self.has_code_evidence = True
-            return f'<details class="lds-disclosure source-evidence"><summary>{label}</summary>{block}</details>'
+            return f'<details class="lds-source source-evidence"><summary>{label}</summary>{block}</details>'
         return block
 
 
@@ -313,12 +353,22 @@ def embedded_href(target, *, image=False):
     return f"{url}#{quote(target.fragment)}" if target.fragment else url
 
 
-def figure(image, alt, wide):
-    if wide:
-        media = ('<div class="lds-figure-scroll lds-local-scroll" role="region" tabindex="0" '
-                 f'aria-label="宽图：{escape(alt)}">{image}</div>'
-                 '<details class="lds-disclosure lds-figure-alternative"><summary>图的文字说明</summary>'
-                 f'<p>{escape(alt)}</p></details>')
+def figure(image, alt, title, binding, number, name, description, filename):
+    caption = (title or "").strip() or alt
+    # Keep an explicit author number. Alt text belongs in the expandable description.
+    match = re.fullmatch(r"(图\s*\d+)\s*·\s*(.+)", caption)
+    label, heading = match.groups() if match else (f"图 {number}", caption)
+    if binding:
+        media = (f'<div class="lds-figure-scroll" role="region" tabindex="0" '
+                 f'aria-label="{escape(caption)}">{image}</div>')
     else:
         media = f'<div class="lds-figure-media">{image}</div>'
-    return ("wide" if wide else "reading"), f'<figure class="lds-figure">{media}</figure>'
+    hint = '' if binding else '<span class="mar-zoom-hint">点击放大镜，选择“原始尺寸”查看细节。</span>'
+    layout = "wide" if binding else "reading"
+    return layout, (f'<figure class="lds-figure" aria-labelledby="{name}" aria-describedby="{description}">'
+                    f'<header class="lds-figure-header"><p class="lds-figure-number lds-meta">{escape(label)}</p>'
+                    f'<h3 id="{name}">{escape(heading)}</h3>{hint}</header>{media}'
+                    f'<figcaption><p class="lds-figure-caption" id="{description}">{escape(caption)}</p>'
+                    '<details class="lds-figure-alternative"><summary>文字说明与来源</summary>'
+                    f'<p>{escape(alt)}</p><p class="lds-figure-source">本课附件：{escape(filename)}</p>'
+                    '</details></figcaption></figure>')

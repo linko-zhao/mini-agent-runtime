@@ -1,0 +1,3 @@
+5a504ed4860c1f464a99ddefa34e91d6fd01d8981a88f79a9ae16d9e95b2cfd0  scripts/smoke-mar.mjs
+317d1c36a6275c299e97df854196727b3386c119743bab71fef6158451754f2b  tests/test_mar_presentation.mjs
+82bc83429061b49c32a973be80a05534c702e8e5df8ae38e4504bb4f785e0bfe  docs/production/mar-cli.md

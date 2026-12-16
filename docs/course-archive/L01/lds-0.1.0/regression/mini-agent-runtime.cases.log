@@ -1,0 +1,31 @@
+test_cases (__main__.Contract.test_cases) ...
+  test_cases (__main__.Contract.test_cases) (case='prod-C14-old-context') ... skipped 'independent context identifier'
+  test_cases (__main__.Contract.test_cases) (case='prod-C27-no-isolation') ... skipped 'scheduler capacity'
+  test_cases (__main__.Contract.test_cases) (case='prod-C28-shared-context') ... skipped 'independent context identifier'
+  test_cases (__main__.Contract.test_cases) (case='prod-C32-content-context-on-page') ... skipped 'independent context identifier'
+  test_cases (__main__.Contract.test_cases) (case='prod-C36-content-fixer-on-page') ... skipped 'independent context identifier'
+  test_cases (__main__.Contract.test_cases) (case='prod-C40-design') ... skipped 'independent context identifier'
+  test_cases (__main__.Contract.test_cases) (case='prod-G05-conflict') ... skipped 'unresolved arbitration'
+  test_cases (__main__.Contract.test_cases) (case='prod-G18-mandatory-exhausted') ... skipped 'review rejected, no distinct budget outcome'
+  test_cases (__main__.Contract.test_cases) (case='prod-G19-conflicting-evidence') ... skipped 'unresolved arbitration'
+  test_cases (__main__.Contract.test_cases) (case='prod-D05-no-permission') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D06-preview-builder') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D07-transaction') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D08-idempotent') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D09-partial') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D10-readback-failed') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D11-authorized') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D12-absent-failed') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D13-absent-unverified') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D14-absent-pass') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D15-identical-unverified') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D16-unknown-transaction') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D17-incomplete-with-readback') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D18-failed-without-audit') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D19-authorized-without-audit') ... skipped 'publication protocol'
+  test_cases (__main__.Contract.test_cases) (case='prod-D20-absent-null') ... skipped 'publication protocol'
+
+----------------------------------------------------------------------
+Ran 1 test in 106.304s
+
+OK (skipped=25)

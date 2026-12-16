@@ -1,0 +1,38 @@
+[
+  {
+    "findingId": "I4",
+    "before": "page: 预测表单 label 行内排列，320px 下第二个单选钮落在上一项末尾，短项高 22px。",
+    "after": "mar.py 使用 LDS .lds-choice 与独立文本 span。Builder 限定工作台 fieldset 为单列网格，每项首行与单选钮并排。",
+    "regression": "test.log 逐项点击并检查首行与续行。probe.log 三宽和原生 200% 八组用 Space、方向键、Tab、Enter，各行高至少 44px。见 320-choices.png。"
+  },
+  {
+    "findingId": "I5",
+    "before": "page: 未提交、选择后、终点可见提示与可用操作矛盾，减动终点指向禁用的下一步。",
+    "after": "scenario.js 区分初始、已选、提交和显式复位。LDS 每次更新后按当前可用按钮列出动作，并标明减动或末步。",
+    "regression": "actions.log、probe.log、guard.log 覆盖初态、正误选、重试、播放、暂停、末步、复位及运行中减动。提交保留选项，末步只提示上一步和复位。"
+  },
+  {
+    "findingId": "I6",
+    "before": "page: 工作台输入与快照不换行，320px 下首项输入 1790px 对 286px，末步需反复横移。",
+    "after": "仅对模拟 run-data 启用 pre-wrap 和 anywhere，保留原始文本、换行及下载。去除多余滚动焦点，锁定时隐藏当前快照容器。",
+    "regression": "test.log、probe.log 校验三宽互动、320px 无脚本和原生 200% 两种模式，八组输入及全部快照宽度均无横溢。smoke/browser.jsonl 核对原附件。"
+  },
+  {
+    "findingId": "I7",
+    "before": "page: LDS 重启进度会清预测。选择后误报复位，步号和解释不在 live 区。",
+    "after": "scenario.js 区分内部重启与显式复位，前者取消表单清空。mar.py 将状态、步号、解释和操作提示纳入同一原子 status 区。禁用焦点按钮时转至可用步进按钮。",
+    "regression": "actions.log 记录逐步 live 文本、错误与正确提交、复位后停表。probe.log 验证首尾键盘焦点，network.log 记录播放结束和中途减动时的焦点及提示。"
+  },
+  {
+    "findingId": "I8",
+    "before": "page: 讲义至实验答案，刷新后后退再前进，或依次点实验答案和理解验收答案，收起、后退、前进、刷新。折叠打开时仍可能恢复旧滚动偏移。",
+    "after": "fragments.js 对折叠内目标先展开，再等浏览器恢复位置，校验片段与焦点未改变后仅将离屏标题滚入视口并聚焦。普通标题由浏览器恢复。",
+    "regression": "history.log 同一答案组前进和刷新后 top 16.19、16.41、347.08px。cross.log 跨组前进 top 16.47、15.91、15.95px。三宽焦点均为目标，历史长度未增加，普通章节偏移保持。"
+  },
+  {
+    "findingId": "I9",
+    "before": "page: 三宽检查预测按钮仅约 69×25px。",
+    "after": "mar.py 给原生提交按钮应用锁定 LDS 的 .lds-button。",
+    "regression": "probe.log 在 320、390、1440 及原生 200% 下八组提交均为 90×44 CSS px，未溢出。见 zoom-choices.png。"
+  }
+]

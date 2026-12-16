@@ -1,0 +1,1029 @@
+{
+  "agentId": "/root/visual",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "aa16ee6434dc60591cff42a82fec8176b546e02e22c16ac7cc9ee8a254208700",
+  "role": "visual",
+  "round": 0,
+  "runId": "mar39",
+  "taskId": "visual-be741b2ac0c9",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "C07",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "按设计第7节复查断网、手机、宽屏、键盘、静态与浏览器缩放，24个阅读块居中，图和交互没有造成整页横滚。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "C08",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-sect0.png",
+          "sha256": "9a826e0ea1ce158de9527dfc0ac1fd55f9ec4ae6d91bcd11f96fb1f23e851d29"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-sect1.png",
+          "sha256": "d73b90c98c23d1d69b1c3e0e443252d767ec7de89df7e6249e9ab175e9cf7d5e"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-sect2.png",
+          "sha256": "d597c24cc99fb01b64e40cb7f076e28f4904caa80dfc1ffa0e380e51dd581e4b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-sect3.png",
+          "sha256": "0544f45e4dfdda82f7c1cd260a6d88eb5addf332c9d7f98450aecaf0e0181379"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-sect4.png",
+          "sha256": "e2f08daf3c180346f8d858fd8125e048edd2b1d5912ef76d975aa8634833538d"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-sect5.png",
+          "sha256": "539bed2fe1d1b3597993bdb82216c6a93c1a893d100aa689bb4af8ee7698355c"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-sect6.png",
+          "sha256": "d7b9cedbeff708dd7ca627830cfcc85cbd62f596f1ccf6e910000ed71d393ef9"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-sect8.png",
+          "sha256": "8e4e6b3ffd03a63295ff3b7ee324ccf3983165d18353f1c8f22a491a025480ee"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-fig0.png",
+          "sha256": "47dce3158ab331de3ea1d0e4a57b63f89a650d399be77e72abd9992a14017b01"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-fig1.png",
+          "sha256": "2c5c2ca4e9d59e74f37e73cee73de1d765ac94ee70d111697900ea01055448af"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-tocA.png",
+          "sha256": "45cfe3aa9a80f1aa0fe5cd9410cdfc23596c3cfe50a93d1946b47b11ee076ec0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-tocB.png",
+          "sha256": "c14ad5d9c18ad492da6f85e9215102d6823b0aaf146c002589a69a8596e154a4"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-fold.png",
+          "sha256": "96a1b16061a9e9d47651c8c910eeb85f38ab6fba2df5d7edb20d5413f040302b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-code.png",
+          "sha256": "d9dfd1153ce32d8aabb9efc04cccf7dc7113ec7564ea6c429bed1091d01d54f3"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-table.png",
+          "sha256": "58e3b3529370d1daf8c8190cbaf695bd80e6a04e2fcf8066fc3bd9200fbbff3d"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-init.png",
+          "sha256": "7c70fd72434e1f1f4eaac027ff3c925b20474c33219cd4400bd24d5ade6d0e09"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-answer.png",
+          "sha256": "e54ef217941c6e0a2219aeef00d54b5eea5f89187ea1494090b5e14f0cb718ff"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v320-result.png",
+          "sha256": "80e59a4af371b65a28f816bda3436bb2411adc4b497a12d4b2a4cf4bb0913598"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-text0.png",
+          "sha256": "4a4abbb112de4093e403f4f02b1f5f23ac208dbc1ae7d701a94adb119364c8e5"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-text1.png",
+          "sha256": "27ac6127d7133176fd10bd7975aa422cd4e081ce1d7cdaba026e622877fc0802"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-right0.png",
+          "sha256": "abf02bd7edc48f43e7e42b94e04f1c853a1ec0d43e1c0328f2aa4a1d37ab55b4"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-right1.png",
+          "sha256": "58944f9117196b7efe8d8495ffcaa7606b4541a8323a455375abf56f37088667"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-feedback.png",
+          "sha256": "8da8aff3dcffc7e5a38e4ff08e0aecf6b06b29468caa64e0bc7357bb4a4c88ff"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x320-cancel.png",
+          "sha256": "3d39a6b4908904817b3d10c6cf82566490ac97aa0ac2ca681c3b7adb47e34e02"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-sect0.png",
+          "sha256": "265b8fc8245b6eaf6fe7d2ccdea8ef884a923b83435938f5c990e0fed3810751"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-sect1.png",
+          "sha256": "1fe21483adc8e79340564ac7dc9df882842cb9b2ae0762d1d06de431e9c804d1"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-sect2.png",
+          "sha256": "3b5ed8001055ea895bf5a0b6b4f6a431a6eeb1f8d0ba35a7911c999c478307c7"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-sect3.png",
+          "sha256": "a884a407b463af7a127cb5a15d92ce7ac9c3b358b97b56f29d01ad3022603c6b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-sect4.png",
+          "sha256": "c382cc1c34db103e40cfa3cf76662bebf882766bf6a60c26540742725fe75581"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-sect5.png",
+          "sha256": "1ed7e1416416373ad63333772666b204a5db7ab9b23dd1e7b14c5452f1e7abc8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-sect6.png",
+          "sha256": "bf6d2bc2c35e5d103c5f5d4a84f4d13fddc8079481bb4899cc6816e7f82157f7"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-sect8.png",
+          "sha256": "798f5869d74cbab0c1e65538c97d50a12c9ace4d4486f060394e3e2a02ae22c1"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-fig0.png",
+          "sha256": "e124b167fa56cc767f85748bf41ce279d34e75be8ae09906d4e3db1d4243bb7e"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-fig1.png",
+          "sha256": "c0ff0e544b3d59884d0787ab69d9d1d354aa7a1960b4cb480468d81adafe4c9c"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-tocA.png",
+          "sha256": "f61071a5b0823da92caff427597704796170371a6f391873300baaf9ca0748aa"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-tocB.png",
+          "sha256": "c859a2be942099795ce2339da8d3ccfd1b42a800414049bfa8dc926d7ea1b4af"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-fold.png",
+          "sha256": "e8770030fdb335150f6db41ee72218d93810998263b4dcb0ee280476b219ba3a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-code.png",
+          "sha256": "afdd16868b6fc246d3d19eab806c1d95d2a6985a4b8273d07be7bb5e0e4fc694"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-table.png",
+          "sha256": "068655e693afb259a00f6cc59bcf124d24acf9dd574d22eb134a19d66b591eb7"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-init.png",
+          "sha256": "dbe0e3dc3fc4c7d31d36a71095f4a4afced2f2fd381429f1f61749044f0e8ad7"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-answer.png",
+          "sha256": "4357e4048b7861e2b3887688899a5a41bf0426b0d8d23f54eb8d2409a6cf67cd"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v390-result.png",
+          "sha256": "cc1e2f97a8a989e1bdbce2138a89fae11eb14bd5b9bf14cf69b5bf771916f0c6"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-text0.png",
+          "sha256": "8c9085c1b225618dd5d357cf5b52997dccbeac82f818a9c3d5054967cfc97459"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-text1.png",
+          "sha256": "0480d629fb9c0437cc1308c007e6a9fcc326de4c5bad2f61e83a23dc5747827b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-right0.png",
+          "sha256": "d24d8c5bf01f25892cd0c9e46b2d8c19de9befc2ccd956c88159d6f1bb87a1cf"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-right1.png",
+          "sha256": "7d4f875184498a495cca47bf788d06d948ccd4321dc5c82051ecbcd592ee7d6f"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-feedback.png",
+          "sha256": "addb945a88bc4442add7440a79196db11c7f9337bf48fe91b8ae9d94e4b9f402"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x390-cancel.png",
+          "sha256": "0f782fd227c00943474c54b8960b245b5fc15e24d4461cccb98d655b129a5ba2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1440-sect0.png",
+          "sha256": "42e66112755e4e21ad481e471aae9a4b362512a7feffcb9d5a10e7d778884c07"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1440-sect1.png",
+          "sha256": "80204b2bbcd6fd28278bc10a59698d7f98c561e1c362e7c421463cb4c8fe2d12"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1440-sect2.png",
+          "sha256": "1ac596c182d4f518a7c8bda530244428ef20bb30558e4db1301df97d2bcbd8a2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1440-sect3.png",
+          "sha256": "4d895db57187a11be2860961840f5547f9d40db1448dc2cc3be0ecb3f8055603"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1440-sect4.png",
+          "sha256": "85071f245fda1303c6cabaa531f02ea989846cd5bd0bcf19310d907de3f46042"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1440-sect5.png",
+          "sha256": "f44c4813cde02a09871ff413852bd973b38fc9080276378fd2001dfe2e9c7d67"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1440-sect6.png",
+          "sha256": "fd21303fab99d686d3b27f2e8e33a68b22a1ad040465fce9c8047f668a52d1dc"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1440-sect8.png",
+          "sha256": "c4f625fcd72e466db61075b821b77c31ad3b68d190ab94d86338dd1a9f8734fd"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-fig0.png",
+          "sha256": "e2fa449d6e4ae393c65c5b9f567a113787a2ee6b16588331a15b54b6a05c309f"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-fig1.png",
+          "sha256": "617b83998758994fb1dee84c1b113d99972ed0024142dae8f4c9e3ab8d8eb5fd"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-tocA.png",
+          "sha256": "c2b2658026eb8834a4d9f7ab718450dcfee4662b0d4441a3af2464e3b3e9de5f"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-tocB.png",
+          "sha256": "6e43493ca26262254b22a1de8922d7628dc494f8df15a9dcddcba7bb17ecadc6"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-fold.png",
+          "sha256": "e8077255811141199e2701359648abeeacb32e23f263279c3408bce7e3bd475f"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-code.png",
+          "sha256": "4bbdde29baf57fb9bca3c6f30d5cf80214ccf3807690aee0de97ecee656b82e2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-table.png",
+          "sha256": "b59603c7d27fca379e4fddb8a8c9a636c4da602a5a3a866a2a40a6d35287fb22"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-init.png",
+          "sha256": "633c0180e9cf5479efe40f86fcd004b74f3360091554d9d0e4292222964ef2e8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-answer.png",
+          "sha256": "dbf6257ed2897e677ca7873e0c8ca020c263eb7a29382c51bb7a0fa47d9df473"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1440-result.png",
+          "sha256": "728fe4ca5ca53121dd67cf34c21902215ffdcb39e602a77b0e3fbf50c4baa560"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/320.png",
+          "sha256": "be56047330146d0bf3d0146f14d04844bfdca13500165bb1e35057437ceb6e86"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/320-middle.png",
+          "sha256": "ff8a92f9f1996a1cb5980241935994a226a92e0d8d045e93bca99df6182c3af6"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/320-end.png",
+          "sha256": "7a593a7fe1499718e9f396ec44dd95977a86c6bc06b6be31d3ed7d593d3e7a79"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/390x844.png",
+          "sha256": "0623d1993acab794b51fc57a38bbfeffa6b8c4dbd893ffded577f1906d9f1942"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/390-middle.png",
+          "sha256": "23d88e902dd72ac14c149c7a1515e2d60493052edb30d2afd268fd145b58495d"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/390-end.png",
+          "sha256": "5dc301fa039889c600a0a378651ce3524428e785d0e1658497adaa6ea911a8ec"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1280x720.png",
+          "sha256": "bf3f88d59596fb8e8e95df01cb488bd49f34fbb0bb4c0beb3c911d96c9f6242a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1280-middle.png",
+          "sha256": "e74a2308ec6ea0279640489910d04f2666e083f948aeceab4957f9d07e29ddfe"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1280-end.png",
+          "sha256": "9b45eb5c6b251a1722451b6b9d648dc561448d7607d13a50a733a436b0295594"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1920x1080.png",
+          "sha256": "098cfe9634aae73faf8c8b90a273f900ac909cd53d87efefe288bc3f6024b4d8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1920-middle.png",
+          "sha256": "e1048764bf9bb49a3bb8b726429d98554d96d48c4dfeef5ac3c6aa09d90a36c6"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1920-end.png",
+          "sha256": "f278e5621e8e004de2275e8036062fbb6bc24e281ccf0d88ffe5a26eed376f59"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/480.png",
+          "sha256": "5615dcb15f76d18f75528ee1a0b900cc5d3dbbf23f25c4a8aae49b4c7e9d0bbe"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/481.png",
+          "sha256": "37ea9f7e5293966857c1ff306df72a4928760e26956bf85f1aacbbcc1f89fa0b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/767.png",
+          "sha256": "66776340c61aea085e654bef4fc8cd50e84f41ff4c76be57b732036ac66509f0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/768.png",
+          "sha256": "c763c8012361ea3b03db6a391bdcecc02a59b19b0f88a8350fc34c6a384b4c0c"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1199.png",
+          "sha256": "836d89423b1c8e50351108c4acafc5bc87364802dc53f93d12b281cbc836ce47"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1200.png",
+          "sha256": "750166a388a0aadb3bf771417a626580bd310d934920f898c13d1104eb7e4cf1"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1200x639.png",
+          "sha256": "0e1a2f367dbf9e20cc92bc9c0644f0fb4f75ad83e9410ea8a7b623f332b68e91"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1200x640.png",
+          "sha256": "f81c9dbcb3b2e781f63647cf63919012fdd5f89ef8ec474119004bee4e04f94f"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1200x641.png",
+          "sha256": "8b0e2f9d1f827e966627b9c5e4f89d86e5ac1b1e4702e1d0977246e2ff4dda0f"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1200-short.png",
+          "sha256": "8abf981cffa5c4356a82f3ec59af8d9049c6f6964191f4dd29b5da25e5c00336"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x1200-scroll.png",
+          "sha256": "b90e233ec56b501a2bb669a6c22c9b4414fcd00744bbe20da9cdcb3674de825a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1024-tocA.png",
+          "sha256": "973bc47ba77a1b4e02a4c1a154ee71c57e7c8840fc9313606ec5cdbc134bbec4"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/v1024-tocB.png",
+          "sha256": "154dde058b80b1da6315eb83ff570624a2d99acf9cd5e173299c707395c86ce6"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/320-image-0-fit.png",
+          "sha256": "944113884dfbcbcaacb8b3efa067f6420da15b0e114b257eccb60a377f6db09b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/320-image-1-original.png",
+          "sha256": "e05a60f65e009649533b87874cc39fee3887ac82c3ff83f9b47a6a9ddfb861c8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/390-image-0-original.png",
+          "sha256": "3f86a783496e9e45b6f6512d9ac94add5ffe0f3a91b06bf93faf0f2bb207db81"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/390-image-1-fit.png",
+          "sha256": "b0d4d30a105cbc851757945dad158212088ce90122b5f49d2351be4a70a9e517"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1440-image-0-original.png",
+          "sha256": "e631d8ccc35678f044960199a519a3071c5bba3fe31233c4a5a9a7c8673d319a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/1440-image-1-original.png",
+          "sha256": "8013ed96ba7ed1339f3c48b75df591d343460a29a6f45235427fc84c0246a770"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/source-copy.png",
+          "sha256": "23675a5184106eab35c42207d8eaf7d4dd02ecdad4786d05021a47610dfb8de5"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/static.png",
+          "sha256": "be56047330146d0bf3d0146f14d04844bfdca13500165bb1e35057437ceb6e86"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/x321-static.png",
+          "sha256": "be9d1ba8c056945b929797671e168495324c6549ac95844468962007949ed6da"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/mobile-handout.png",
+          "sha256": "fa8306658a1b2fd7803c596997f43ac0360f3d3d3f854a7d0454071fab07f989"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/mobile-answer.png",
+          "sha256": "0abace31f460f516ed370ba91071407e9e35a0db2adfba4b1a5a00d527ca926c"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/390-reduced-0-initial.png",
+          "sha256": "ef9228d88d5cf4fec465b2e0fea5bffd593cf0e538fe744fc184bfb6ff57518f"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/390-reduced-0.png",
+          "sha256": "5e45b6e6886c44c1ebc503573ced5602e64b04d5814eec8856c0025957a2e69f"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/390-reduced-7.png",
+          "sha256": "5b815f82568cd9c2b1f4b74df3685219431c7cb005deb5f495fe499ae9e617ce"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/zoom-200.png",
+          "sha256": "ba007fcf1fd9bbeb61abb6af0636ad91028382d94b17b4904abed04e444aaa2b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/zoom-200-image-0-fit.png",
+          "sha256": "c155dc03c52ec7c07d9c7c4687b12472fc06c3b848cc0f70fe05cac866c0e962"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/zoom-200-image-0-original.png",
+          "sha256": "e7a4ac699d2dccfa8f4a6827ebc8aadf59b5cff43434f314a71deb28a25e3ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/zoom-200-image-1-fit.png",
+          "sha256": "95aec7f3e7ee0ef10fcac47332032014dbbb8be21dcb9415a18460f502437b3d"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/zoom-200-image-1-original.png",
+          "sha256": "0f46c70d1308d0eb650ec3010dd3a1166d1c472edc55810736b95d0f391b0ae6"
+        }
+      ],
+      "reason": "核对任务包 27 个输入与规则、脚本，摘要一致。读两张原 SVG、图后正文及截图，图标明教学推演，实验区标明模拟，实测证据另列。负控识别左移和图越界。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "offline",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "本地预览与输入 SHA 一致，浏览器记录外部请求和页面异常列表均为空，图像可解码。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "width-320",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "320×900 阅读栏288，标题两行，长结果自动换行，复位换到第二排。表格与源码可独立滚至右端578/537px。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "width-390",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "390×844 及补测390×900，正文358，四键单行，长编号可折，讲义和答案标题未互相挤压。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "wide",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "1280至1920首中末段，正文640居中，左栏当前项深竖线跟随八节，外侧空白未造成过长行宽。1440开合不改变正文换行。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "breakpoints",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "480/481、767/768无截字，1199目录上置，1200宽639/640高随文、641高侧栏。520高滚至首节目录退出视窗，无覆盖。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "zoom-200",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "chrome.tabs 原生2倍，640×813到320×406，DPR 1到2，标题重排，双图适屏完整，原始大小保留局部滚动和关闭键。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "keyboard",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "Tab、Enter、Space、Escape，目录、源码、预测和放大器均见焦点框。两图按钮关闭或退出均回到触发点，滚动差0。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "reduced-motion",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "390减少动态效果下8例，初始和终态可见提示，手动步进成功或失败仍可区分。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "no-js",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "320禁脚本仍可读导语，原生展开静态步骤，A1末项可见完整快照，8场景均核对。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "layout",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "两图在1024/1200/1440实宽560，1440左右440–1000，均在阅读栏内。开启目录不推挤；工作台跨宽重排不丢状态，横溢0。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "readability",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "正文16/28.8px、段后16px，对比7.49:1。标题11.23、源码7.10、反馈6.87、提交9.59，均高于4.5。桌面图字最小16；320/390缩略图最小8.23/10.23，图后有完整16px等价说明和原尺寸入口。源码范围在链接，未逐行编号。 测试及补测退出码均为0。"
+    },
+    {
+      "checkId": "states",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/input --out /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/evidence 及 node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html，补测 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/inspect.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9 与 node /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/artifacts/more.cjs /workspace/work/runs/mar39/tasks/visual-be741b2ac0c9，逐图查看 observations.txt 所列 PNG",
+      "environment": "Linux Node v24.22.3 Playwright 1.62.1 Chromium 151.0.7922.34 offline file:///workspace/work/runs/mar39/tasks/visual-be741b2ac0c9/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/browser.json",
+          "sha256": "f3aa42b58264373716c03f549f97926638aca07f23ac22597794d3f15798e446"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/observations.txt",
+          "sha256": "817382a8c49b81be7f7c2efde826fb9378e3ee635df11e427ac52ac7a62a686a"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/measurement.log",
+          "sha256": "6f409426bc1cda13adb91b4164d9a2c128600249fd005cb521dcf0e3782302b8"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/additional.log",
+          "sha256": "5eca109db40cb7b18d5997cd8da981f73975246eebea66b3cb757060cbadec1b"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/pres.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/hashes.log",
+          "sha256": "e7d370e1151c68460b803346496d550093432487699bbe0947e0115af71b6837"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/rules.log",
+          "sha256": "2007992d9d3fa42b6ea24a1644910a0f6aaf1c3229d124603bc3a09d5cfebcb0"
+        },
+        {
+          "path": "tasks/visual-be741b2ac0c9/evidence/smoke.log",
+          "sha256": "f06feecea0d299c3b1b1e263469d6a8621243c63292b229ecb300aa7de1f8afd"
+        }
+      ],
+      "reason": "提交44px，控件间距8px，反馈紧跟按钮。未选禁用、答错解释、成功勾号和失败叉号另附文字，取消保留计数与错误，长结果未截断。 测试及补测退出码均为0。"
+    }
+  ],
+  "findings": [],
+  "result": "pass"
+}

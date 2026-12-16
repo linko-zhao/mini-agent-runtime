@@ -1,0 +1,139 @@
+{
+  "agentId": "/root/technical",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "technical",
+  "round": 0,
+  "runId": "mar39",
+  "taskId": "technical-33cc3c6142d7",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "fixed-source",
+      "status": "pass",
+      "command": "python evidence/check.py，git diff --name-only c2eb890e 78be98ad，逐读 content.md、render.json、固定行段和 Gate A",
+      "environment": "Linux amd64，Go 1.27.4，Bash 与 Python，冻结输入和本地 Git 对象，隔离副本 GOPROXY=off GOWORK=off",
+      "evidence": [
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/audit.md",
+          "sha256": "b354439ffb445ad6dfe1936547b939f4496334303d986663f792000f86dde43a"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/check.py",
+          "sha256": "c4293a55343327ebbbfa3c25f48e72e85b76525ee8baf8be9e12f3f217210978"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/check.log",
+          "sha256": "49f1ffbab9640c7a932212790ea5f4a91aa4be506ce36c0f34fa020681c9cfe5"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/links.log",
+          "sha256": "9abbac58e10e03b132fa149833119799ccda0dfa7d03cea93662201814b38527"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/history.log",
+          "sha256": "a5f289c61cbd4a925bc5dbb562406ee4c4434ff7ca35cf51a7eef2368f3a181b"
+        }
+      ],
+      "reason": "26 个冻结输入、4 项规则摘要及候选 ID 一致。25 个链接按固定 Git 目标逐行核验，来源、符号、摘录和测试相符。历史 CI 与本地验收按固定记录区分，未复验公网可达性。"
+    },
+    {
+      "checkId": "runtime",
+      "status": "pass",
+      "command": "逐读 main.go、driver.go、protocol.go、errors.go、model.go、scripted.go、document.go、integration 测试及两张 SVG 的文字和路径，核对 obs.log",
+      "environment": "Linux amd64，Go 1.27.4，Bash 与 Python，冻结输入和本地 Git 对象，隔离副本 GOPROXY=off GOWORK=off",
+      "evidence": [
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/audit.md",
+          "sha256": "b354439ffb445ad6dfe1936547b939f4496334303d986663f792000f86dde43a"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/links.log",
+          "sha256": "9abbac58e10e03b132fa149833119799ccda0dfa7d03cea93662201814b38527"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/obs.log",
+          "sha256": "eb9e2fca588070e4fbe0dc359ff1237326c3c0e7bfa912503168ce574bf1c5e7"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/all.log",
+          "sha256": "6ad951abe15d46d2fe5858f6c34871538a180c02c584e112f5df7e2d87c25cc0"
+        }
+      ],
+      "reason": "从 CLI 装配沿唯一 Generate 调用点追到 Read 和返回。两图与两轮请求及接纳边界一致。重复 ID 未新增读取，读取内取消已计次但未提交，错误和所有权判断符合实现。"
+    },
+    {
+      "checkId": "scenario",
+      "status": "pass",
+      "command": "逐读八份输入与选项反馈、快照及讲义答案，python evidence/compare.py",
+      "environment": "Linux amd64，Go 1.27.4，Bash 与 Python，冻结输入和本地 Git 对象，隔离副本 GOPROXY=off GOWORK=off",
+      "evidence": [
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/audit.md",
+          "sha256": "b354439ffb445ad6dfe1936547b939f4496334303d986663f792000f86dde43a"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/steps.log",
+          "sha256": "6451da342f26d69b9137fd6a8718e809fe21284a0fb15c1b9071d33021e90516"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/compare.py",
+          "sha256": "1e44c3265dbb410717294bdab632832dc85583a7f1237ff0e9869c7b4ed0f127"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/diff.log",
+          "sha256": "6875e20f78cb34ec27747caf79c30e95ed86c5e3f54e72c4782334b09b00823e"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/obs.log",
+          "sha256": "eb9e2fca588070e4fbe0dc359ff1237326c3c0e7bfa912503168ce574bf1c5e7"
+        }
+      ],
+      "reason": "八组 33 步按在途方向、接纳历史、累计次数和终止核对，24 项选项反馈均对应分支。同步取消与原测试并发触发方式区分正确。内部停顿为源码推演，页面未进入本阶段。"
+    },
+    {
+      "checkId": "reproduction",
+      "status": "pass",
+      "command": "仓库根 TMPDIR 指向本席 evidence，bash -ex 运行 run.sh；副本 go test -count=1 ./...、CGO_ENABLED=1 go test -race -count=1 ./...、go vet ./...；再加入 observe_test.go 执行 GOTOOLCHAIN=go1.27.4 go test -count=1 -v ./integration -run ^TestL01Observe$",
+      "environment": "Linux amd64，Go 1.27.4，Bash 与 Python，冻结输入和本地 Git 对象，隔离副本 GOPROXY=off GOWORK=off",
+      "evidence": [
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/audit.md",
+          "sha256": "b354439ffb445ad6dfe1936547b939f4496334303d986663f792000f86dde43a"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/run.sh",
+          "sha256": "4b672a085241cb6a7b711437e1d3ffd21ba987d763395aea698dc1d4f698e825"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/run.log",
+          "sha256": "f81394f1b1e14e5e7bb63991e87fb2f796834748d6bb1ffb299a9e501f347023"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/all.log",
+          "sha256": "6ad951abe15d46d2fe5858f6c34871538a180c02c584e112f5df7e2d87c25cc0"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/observe_test.go",
+          "sha256": "5a7bc3da8fec60b5ef40cb5638a283695bb2653df9012bb519e408ebb34dea30"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/obs.log",
+          "sha256": "eb9e2fca588070e4fbe0dc359ff1237326c3c0e7bfa912503168ce574bf1c5e7"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/compare.py",
+          "sha256": "1e44c3265dbb410717294bdab632832dc85583a7f1237ff0e9869c7b4ed0f127"
+        },
+        {
+          "path": "tasks/technical-33cc3c6142d7/evidence/diff.log",
+          "sha256": "6875e20f78cb34ec27747caf79c30e95ed86c5e3f54e72c4782334b09b00823e"
+        }
+      ],
+      "reason": "选定测试、CLI、全测、race 与 vet 通过。八组 34 事件、结果及错误匹配 golden，A2 第二请求仅工具正文改变。额外覆盖差一字节、冲突输入和零读取同答，无矛盾。"
+    }
+  ],
+  "findings": [],
+  "result": "pass"
+}

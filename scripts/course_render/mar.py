@@ -52,7 +52,14 @@ def validate_source_link(checker, repo_root, href):
         checker.require_fixed_source(repo_root, sha, path)
 
 
-def render_source(checker, repo_root, source_sha, href, title, label_html, attachment):
+def render_code(kind, label, content, cue, language=None):
+    language_class = f' class="language-{html.escape(language)}"' if language else ""
+    return (f'<p class="lds-scroll-cue" id="{cue}">长行可横向滚动，聚焦后可用左右方向键。</p>'
+            f'<pre class="lds-code lds-local-scroll" data-code-kind="{kind}" tabindex="0" role="region" '
+            f'aria-label="{label}" aria-describedby="{cue}"><code{language_class}>{html.escape(content)}</code></pre>')
+
+
+def render_source(checker, repo_root, source_sha, href, title, label_html, attachment, cue):
     url = href if attachment is None else title
     if not url:
         raise ValueError("source excerpt requires a fixed source URL as its link title")
@@ -74,17 +81,16 @@ def render_source(checker, repo_root, source_sha, href, title, label_html, attac
         anchor = (f'<a href="{data_url("text/plain;charset=utf-8", content)}"'
                   f' download="{esc(attachment.name)}">{label_html}</a> '
                   f'<a href="{esc(url)}">固定源码</a>')
-    return (f'<details class="lds-disclosure source-evidence" data-path="{esc(path, quote=True)}" '
+    return (f'<details class="lds-source source-evidence" data-path="{esc(path, quote=True)}" '
             f'data-start="{start}" data-end="{end}"><summary>源码证据</summary>{anchor}'
-            f'<pre class="lds-code lds-local-scroll" data-code-kind="source" tabindex="0" role="region" '
-            f'aria-label="源码摘录"><code>{esc(excerpt)}</code></pre></details>')
+            f'{render_code("source", "源码摘录", excerpt, cue)}</details>')
 
 
 def _text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def render_workbench(adapter, attachment, link_html):
+def render_workbench(adapter, attachment, link_html, cue):
     if adapter != "mar.scenario":
         raise ValueError(f"unknown workbench adapter: {adapter}")
     if attachment.suffix != ".json":
@@ -114,23 +120,37 @@ def render_workbench(adapter, attachment, link_html):
     esc = html.escape
     data = esc(json.dumps({"answer": prediction["answer"], "feedback": feedback, "steps": steps},
                           ensure_ascii=True, separators=(",", ":")))
-    options = "".join(f'<label><input type="radio" name="prediction" value="{i}" required> {esc(choice)}</label> '
+    options = "".join(f'<label class="lds-choice"><input type="radio" name="prediction" value="{i}" required>'
+                      f'<span>{esc(choice)}</span></label>'
                       for i, choice in enumerate(choices))
-    snapshots = "".join(f'<li><strong>{esc(step["status"])}</strong> — {esc(step["explanation"])}'
-                        f'<pre class="lds-code lds-local-scroll" data-code-kind="run-data" tabindex="0" role="region" aria-label="模拟状态"><code>{esc(step["snapshot"])}</code></pre></li>'
-                        for step in steps)
-    return (f'<section class="lds-workbench lds-workbench-panel" aria-label="模拟回放：{esc(scenario["scenarioId"])}" data-mar-scenario="{data}">'
-            f'<p><strong>模拟回放：{esc(scenario["scenarioId"])}</strong></p><p>模拟，不代表实测。{esc(scenario["evidence"])}</p>'
-            f'<p>{link_html}</p><div class="lds-workbench-section"><p><strong>输入</strong></p>'
-            f'<pre class="lds-code lds-local-scroll" data-code-kind="run-data" tabindex="0" role="region" aria-label="模拟输入"><code>{esc(scenario["input"])}</code></pre></div>'
-            f'<form class="lds-workbench-section lds-workbench-prediction" data-workbench-predictions hidden>'
-            f'<fieldset><legend>{esc(prediction["question"])}</legend>{options}</fieldset>'
-            f'<button type="submit">检查预测</button><p data-mar-prediction-feedback role="status"></p></form>'
-            f'<div data-mar-interactive hidden><div class="lds-workbench-controls">'
-            f'<button type="button" data-workbench-previous>上一步</button><button type="button" data-workbench-next>下一步</button>'
-            f'<button type="button" data-workbench-play>播放</button><button type="button" data-workbench-reset>复位</button></div>'
-            f'<div class="lds-workbench-status"><span data-workbench-status></span><span data-workbench-step></span></div>'
-            f'<p class="lds-workbench-explanation" data-workbench-explanation></p>'
-            f'<pre class="lds-code lds-local-scroll" data-code-kind="run-data" tabindex="0" role="region" aria-label="当前模拟状态"><code data-mar-snapshot></code></pre>'
-            f'<p class="lds-workbench-feedback" data-workbench-feedback role="status"></p></div>'
-            f'<details class="lds-disclosure" data-mar-static><summary>查看全部模拟步骤（无脚本时可用）</summary><ol>{snapshots}</ol></details></section>')
+    nodes = "".join(f'<b class="lds-workbench-node">{i}</b>' for i in range(len(steps)))
+    rows = "".join(
+        f'<tr><th scope="row">{i}</th><td><strong>{esc(step["status"])}</strong></td>'
+        f'<td>{esc(step["explanation"])}</td><td>'
+        f'<pre class="lds-code" data-code-kind="run-data" role="region" aria-label="模拟状态">'
+        f'<code>{esc(step["snapshot"])}</code></pre></td></tr>'
+        for i, step in enumerate(steps))
+    name = esc(scenario["scenarioId"])
+    return f'''<section class="lds-workbench-panel" aria-label="模拟回放：{name}" data-mar-scenario="{data}" tabindex="-1">
+<div class="lds-workbench-observation"><strong>模拟回放：{name}</strong><span data-workbench-step></span></div>
+<div class="lds-workbench-flow" data-workbench-canvas aria-hidden="true">{nodes}</div>
+<div class="lds-workbench-line" role="status" aria-atomic="true" hidden>
+<strong data-workbench-status></strong><div class="mar-stack"><p data-workbench-explanation></p></div></div>
+<pre class="lds-code" data-code-kind="run-data" role="region" aria-label="当前模拟状态" hidden><code class="mar-stack"><span data-mar-snapshot></span></code></pre>
+<div class="lds-workbench-field mar-input"><strong>场景输入</strong><select data-mar-jump aria-label="定位实验场景" hidden></select>
+<pre class="lds-code" data-code-kind="run-data" role="region" aria-label="模拟输入"><code>{esc(scenario["input"])}</code></pre></div>
+<form class="lds-workbench-section" data-workbench-predictions hidden>
+<fieldset><legend>{esc(prediction["question"])}</legend>{options}</fieldset>
+<button class="lds-button" type="submit">检查预测</button></form>
+<div class="lds-workbench-actions" data-mar-interactive hidden>
+<div class="lds-workbench-controls" role="group" aria-label="快照播放控制">
+<button type="button" data-workbench-previous>上一步</button><button type="button" data-workbench-next>下一步</button>
+<button type="button" data-workbench-play>播放</button><button type="button" data-workbench-reset>复位</button></div>
+<p class="lds-workbench-feedback" data-workbench-feedback role="status"></p>
+<p class="lds-workbench-feedback" data-mar-prediction-feedback role="status"></p></div>
+<details class="lds-disclosure" data-mar-static><summary>查看全部模拟步骤（无脚本时可用）</summary>
+<p class="lds-scroll-cue" id="{cue}">表格超出区域时可横向滚动。</p>
+<div class="lds-table-scroll lds-local-scroll" tabindex="0" role="region" aria-label="{name} 步骤对照" aria-describedby="{cue}">
+<table class="lds-workbench-matrix"><thead><tr><th>步骤</th><th>状态</th><th>解释</th><th>快照</th></tr></thead>
+<tbody>{rows}</tbody></table></div></details>
+<div class="lds-meta">模拟，不代表实测。{esc(scenario["evidence"])} {link_html}</div></section>'''

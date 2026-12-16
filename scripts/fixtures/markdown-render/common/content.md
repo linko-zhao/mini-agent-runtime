@@ -34,7 +34,7 @@ func Example() error
   return result
 ```
 
-![示例请求先进入执行阶段，再产生确认。](flow.svg)
+![示例请求先进入执行阶段，再产生确认。](flow.svg "请求执行流程")
 
 ## 重复_标题
 

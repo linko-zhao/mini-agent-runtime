@@ -1,0 +1,48 @@
+Counter({'header': 95, 'interactive': 56, 'offline requests and page errors': 37, 'viewer': 36, 'history': 24, 'initial': 17, 'source and keyboard copy': 13, 'cards': 9, 'Space / Enter disclosures': 9, 'download': 9, 'scroll': 8, 'keyboard Tab to skip and TOC': 8, 'H2 navigation, scroll tracking and folded fragments': 8, 'reduced': 8, 'reflow': 8, 'static': 8, 'inputs': 1, 'offline': 1, '1280-interactive-0': 1, '1280-interactive-1': 1, '1280-interactive-2': 1, '1280-interactive-3': 1, '1280-interactive-4': 1, '1280-interactive-5': 1, '1280-interactive-6': 1, '1280-interactive-7': 1, '390-reduced-0': 1, '390-reduced-1': 1, '390-reduced-2': 1, '390-reduced-3': 1, '390-reduced-4': 1, '390-reduced-5': 1, '390-reduced-6': 1, '390-reduced-7': 1, '320-interactive-0': 1, '320-interactive-1': 1, '320-interactive-2': 1, '320-interactive-3': 1, '320-interactive-4': 1, '320-interactive-5': 1, '320-interactive-6': 1, '320-interactive-7': 1, '1024-interactive-0': 1, '1024-interactive-1': 1, '1024-interactive-2': 1, '1024-interactive-3': 1, '1024-interactive-4': 1, '1024-interactive-5': 1, '1024-interactive-6': 1, '1024-interactive-7': 1, '1366-interactive-0': 1, '1366-interactive-1': 1, '1366-interactive-2': 1, '1366-interactive-3': 1, '1366-interactive-4': 1, '1366-interactive-5': 1, '1366-interactive-6': 1, '1366-interactive-7': 1, '1536-interactive-0': 1, '1536-interactive-1': 1, '1536-interactive-2': 1, '1536-interactive-3': 1, '1536-interactive-4': 1, '1536-interactive-5': 1, '1536-interactive-6': 1, '1536-interactive-7': 1, '1920-interactive-0': 1, '1920-interactive-1': 1, '1920-interactive-2': 1, '1920-interactive-3': 1, '1920-interactive-4': 1, '1920-interactive-5': 1, '1920-interactive-6': 1, '1920-interactive-7': 1, '1440-interactive-0': 1, '1440-interactive-1': 1, '1440-interactive-2': 1, '1440-interactive-3': 1, '1440-interactive-4': 1, '1440-interactive-5': 1, '1440-interactive-6': 1, '1440-interactive-7': 1, 'no-js': 1, '320-static-0': 1, '320-static-1': 1, '320-static-2': 1, '320-static-3': 1, '320-static-4': 1, '320-static-5': 1, '320-static-6': 1, '320-static-7': 1, 'native zoom before': 1, 'native zoom after': 1})
+1280 720 640 None 0 0
+1280 720 False toc sticky #一句话需要什么证据 True 16.109375
+1280 720 False fragment sticky #一句话需要什么证据 True 16.109375
+390 844 676 None 0 0
+390 844 False toc sticky #一句话需要什么证据 True 15.640625
+390 844 False fragment sticky #一句话需要什么证据 True 15.640625
+320 900 692 None 0 0
+320 900 False toc sticky #一句话需要什么证据 True 15.625
+320 900 False fragment sticky #一句话需要什么证据 True 15.625
+1024 768 630 None 0 0
+1024 768 False toc sticky #一句话需要什么证据 True 15.90625
+1024 768 False fragment sticky #一句话需要什么证据 True 15.90625
+1366 768 628 None 0 0
+1366 768 False toc sticky #一句话需要什么证据 True 16.109375
+1366 768 False fragment sticky #一句话需要什么证据 True 16.109375
+1536 864 580 None 0 0
+1536 864 False toc sticky #一句话需要什么证据 True 16.109375
+1536 864 False fragment sticky #一句话需要什么证据 True 16.109375
+1920 1080 574 None 0 0
+1920 1080 False toc sticky #一句话需要什么证据 True 16.109375
+1920 1080 False fragment sticky #一句话需要什么证据 True 16.109375
+1440 900 False toc sticky #一句话需要什么证据 True 16.109375
+1440 900 False fragment sticky #一句话需要什么证据 True 16.109375
+480 900 False toc sticky #一句话需要什么证据 True 16.484375
+480 900 False fragment sticky #一句话需要什么证据 True 16.484375
+481 900 False toc sticky #一句话需要什么证据 True 15.875
+481 900 False fragment sticky #一句话需要什么证据 True 15.875
+767 900 False toc sticky #一句话需要什么证据 True 15.90625
+767 900 False fragment sticky #一句话需要什么证据 True 15.90625
+768 900 False toc sticky #一句话需要什么证据 True 15.90625
+768 900 False fragment sticky #一句话需要什么证据 True 15.90625
+1199 900 False toc sticky #一句话需要什么证据 True 15.90625
+1199 900 False fragment sticky #一句话需要什么证据 True 15.90625
+1200 900 False toc sticky #一句话需要什么证据 True 16.109375
+1200 900 False fragment sticky #一句话需要什么证据 True 16.109375
+1200 639 False toc static #一句话需要什么证据 True 80.90625
+1200 639 False fragment static #一句话需要什么证据 True 80.90625
+1200 640 False toc static #一句话需要什么证据 True 80.90625
+1200 640 False fragment static #一句话需要什么证据 True 80.90625
+1200 641 False toc sticky #一句话需要什么证据 True 16.109375
+1200 641 False fragment sticky #一句话需要什么证据 True 16.109375
+320 900 True toc sticky #一句话需要什么证据 True 14.625
+320 900 True fragment sticky #一句话需要什么证据 True 14.625
+320 406 982 None 0 0
+320 406 False toc static #一句话需要什么证据 True 81.171875
+320 406 False fragment static #一句话需要什么证据 True 81.171875
+validated

@@ -1,0 +1,59 @@
+{
+  "agentId": "/root/mar_tab030",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "cd94d5db0e67ce6f279158255c407a507ada92ead83bce49afc3cca59823336b",
+  "role": "page-fix",
+  "round": 3,
+  "runId": "mar39",
+  "taskId": "page-fix-d3de010b20eb",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "changes",
+      "command": "git diff --check && git show --format=fuller HEAD; git status -sb",
+      "status": "pass",
+      "environment": "Linux x86_64, Node v24.22.3, Chromium 151.0.7922.34 offline 1536×844 100%, Python 3.12",
+      "reason": "page:scripts/course_render/fragments.js 仅修改章节焦点恢复，候选摘要一致，退出 0。",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-d3de010b20eb/evidence/changes.log",
+          "sha256": "bde2c11ea65c453a6e7fc0e7ef817a4179973e4b0e7cd7789248972c65f70e23"
+        }
+      ]
+    },
+    {
+      "checkId": "regression",
+      "command": "node \"$E/tab.cjs\" \"$R/tasks/build-90c0269f771f/artifacts/preview.html\" before && python -B scripts/build-course-preview.py --source docs/course-v2/l01-candidate/content.md --output \"$E/test.html\" && node \"$E/tab.cjs\" \"$E/test.html\"",
+      "status": "pass",
+      "environment": "Linux x86_64, Node v24.22.3, Chromium 151.0.7922.34 offline 1536×844 100%, Python 3.12",
+      "reason": "page:preview.html I8 原页复现末章 Tab，试构建前进后 y=768 焦点首章，Tab 如期进入源码证据，10 轮往返、保留 y=16798 和即时换焦通过，退出 0。E 为本任务 evidence。",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-d3de010b20eb/evidence/tab.cjs",
+          "sha256": "730809d0cc57b3999c66de3456610db744b87a208038be7fc4b32c66c9eb9c5b"
+        },
+        {
+          "path": "tasks/page-fix-d3de010b20eb/evidence/before.log",
+          "sha256": "d2072adaa6b1c506fa250f2df4291af92a533e0797db9918483b8396e30d8841"
+        },
+        {
+          "path": "tasks/page-fix-d3de010b20eb/evidence/check.log",
+          "sha256": "95d15dc13441b35d1a84939bd544f08fad7a70e99c6d6154e96c934fe27747bc"
+        },
+        {
+          "path": "tasks/page-fix-d3de010b20eb/evidence/test.html",
+          "sha256": "4cbadc5450d0a7accf9b573a0426648c1df1d3993284007f08f6023df2964c31"
+        }
+      ]
+    }
+  ],
+  "result": "pass",
+  "artifacts": [
+    {
+      "path": "tasks/page-fix-d3de010b20eb/artifacts/fixes.json",
+      "sha256": "fb8028dd58781ba62e02ef48c5132bdc9300538bcf57669e28986181f0b4813d"
+    }
+  ],
+  "summary": "I8 定向试验通过，未改候选和 LDS，正式重建及独立审查待执行。"
+}

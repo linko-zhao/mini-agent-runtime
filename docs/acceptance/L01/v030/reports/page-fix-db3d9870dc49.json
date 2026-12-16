@@ -1,0 +1,127 @@
+{
+  "agentId": "/root/mar_trial030",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "2c46d70fec0a79fea055d521126950579f92f217b530c7624564c7760f8ef06b",
+  "role": "page-fix",
+  "round": 3,
+  "runId": "mar39",
+  "taskId": "page-fix-db3d9870dc49",
+  "version": "1.0.0",
+  "result": "pass",
+  "summary": "I11 已完成末轮隔离试修。P2 残留，未更改原件。",
+  "artifacts": [
+    {
+      "path": "tasks/page-fix-db3d9870dc49/artifacts/fixes.json",
+      "sha256": "02ab78e350d223cebab2fa06c2b0fbbf6363ffbeb83d5e23c7fdff15d83002a8"
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "changes",
+      "status": "pass",
+      "command": "cd /workspace/work/runs/mar39/tasks/page-fix-db3d9870dc49/evidence && TMPDIR=/proc/$$/cwd node run.cjs > results.log",
+      "environment": "Linux Node 24.22.3 Playwright Chromium 151.0.7922.34 offline file://",
+      "reason": "page:preview.html:1312-1316，禁脚本展开第06章 B 步骤表。320/390 下状态和解释列宽为32/51px，running 断为4行，1440 下列宽为47/77px。矩阵允许任意断词，快照占据大部分表宽。本席 evidence/run.cjs 核验原页与 I11 上游证据摘要，在 sample.html 副本内限定 [data-mar-static]，第二列 nowrap，第三、四列最小宽度为10rem、15rem。预期仅改变样本，原页前后 SHA256 与任务包一致，退出码0。",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/run.cjs",
+          "sha256": "ed590a33e1bd61c024d36dca0056b76c7841147e632b3b8cdbf633af51c0d7a5"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/sample.html",
+          "sha256": "5a80395a131c8a19c67a6346f1c78ae32e608d6433523706049bdd80f1e2f9ff"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/results.log",
+          "sha256": "6f5e3a62fd0213623a3adbc6d5b24ba1d0bc72700a6dc199e287d0bc543bbe35"
+        }
+      ]
+    },
+    {
+      "checkId": "regression",
+      "status": "pass",
+      "command": "cd /workspace/work/runs/mar39/tasks/page-fix-db3d9870dc49/evidence && TMPDIR=/proc/$$/cwd node run.cjs > results.log",
+      "environment": "Linux Node 24.22.3 Playwright Chromium 151.0.7922.34 offline file://",
+      "reason": "预期样本整词显示且不产生整页横溢。仅样本状态和解释列变为66/160px，1440 下为76/162px。八组每个状态均为单行。原页面字节未动，I11 保留为 P2 residual。离线 Chromium 逐组展开静态表，开脚本时先提交预测。320、390、1440及640原生200%分别开关脚本，原页和样本各8个条件。results.log 记录表名、列宽、局部滚距、右缘可达、逐行状态及行数和快照末端可达性。全部页面横溢0，表及快照右端均可达。试样 B 表在320和390下横向滚距从178和108增加至236和166px。320下首屏看不到快照文字，滚到右端又看不到状态，快照变窄使行高增加。退出码0。",
+      "evidence": [
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/results.log",
+          "sha256": "6f5e3a62fd0213623a3adbc6d5b24ba1d0bc72700a6dc199e287d0bc543bbe35"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/1440after.png",
+          "sha256": "ccc967a7e517907ff4f67dfcad3a906e6caca63c6e92f450e687a55c61c47c3f"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/1440afterEnd.png",
+          "sha256": "ccc967a7e517907ff4f67dfcad3a906e6caca63c6e92f450e687a55c61c47c3f"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/1440before.png",
+          "sha256": "59ade2e231eb2a7dc4a68c65ee139ceb307e030562279884d9e1c04928da7e8e"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/1440beforeEnd.png",
+          "sha256": "59ade2e231eb2a7dc4a68c65ee139ceb307e030562279884d9e1c04928da7e8e"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/320after.png",
+          "sha256": "6b393ffc12fb7230cc70e63bd193276ccccf11a0e170c734e06c1d0404d170a3"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/320afterEnd.png",
+          "sha256": "1d4f4bd06dbc6d0645b3ddfa957ad5beecd4204e51865272aeb0f09581e7d3cf"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/320before.png",
+          "sha256": "6a269c88cacb42c6d718c3b6c3b46302071e993694420c39a3dc4ab11c67a763"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/320beforeEnd.png",
+          "sha256": "9fe209c38ce041c67a1835df85ecf78e16d94f15cc6c970b7e739b746ca5b8e7"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/390after.png",
+          "sha256": "0f0b896f53fb50b0e813b46e3d100c0d456308e68750cd0f8379c23ef2f3a1fa"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/390afterEnd.png",
+          "sha256": "ffd2813bbcd516c8588184e6c4aa75dff66a93e872773de0197c7839b2129296"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/390before.png",
+          "sha256": "7f11870522540d645806da2bca13ed04e795d31a0170fae268d06f85878d5899"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/390beforeEnd.png",
+          "sha256": "241eac3ade394540ccd2054531b8068fefc1cd50e461a2c0380d57408a588b46"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/640after.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/640afterEnd.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/640before.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/640beforeEnd.png",
+          "sha256": "08716f63968574a430f89ca2beb0089b4c24a80b69a0fbf3bf4a0f07ff454a41"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/ext/manifest.json",
+          "sha256": "81c06420050113c7681c49facd33df1b32dc37da91bf6e7c9011829f3c0f9e05"
+        },
+        {
+          "path": "tasks/page-fix-db3d9870dc49/evidence/ext/zoom.js",
+          "sha256": "034bce416f4bf5f5099936a41d6e3687ee331a88e714e527abfd798f24e70ba4"
+        }
+      ]
+    }
+  ]
+}

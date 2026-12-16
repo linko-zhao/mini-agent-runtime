@@ -1,0 +1,135 @@
+{
+  "agentId": "/root/mar_teaching",
+  "candidateId": "9f250136a6de37735c5850a620fd3ff5509fd09a346a4f758fb456e0a4fb969b",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "teaching",
+  "round": 0,
+  "runId": "mar-20261214",
+  "taskId": "teaching-ce5c42794ae3",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "knowledge",
+      "status": "pass",
+      "command": "按 records.md 复算 snapshot.json 的候选摘要并核对 packet 输入。读 content.md 1–31、211–227，逐项对照 Learning Plan §2、§4.1、§5–8、knowledge-map.json、TEACHING-GUIDE 和 pipeline §3。",
+      "environment": "Linux 6.18.64 x86_64，Python 3.12.14。本席隔离文件，Markdown 原文与附件，无页面。图由 librsvg 以固有尺寸呈现。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/identity.log",
+          "sha256": "0fbe14f9c945ba3987ee2da0fd8b91cbc4a012e5244f5c9eaded0379563ea93d"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/blind.md",
+          "sha256": "c8fbe769fe676290d5d99c059181df6a453daeedbc0445dcfbc37a456ad9f5b8"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/assessment.md",
+          "sha256": "b90512ae9e2ff8493605881f020cc654d1f6fd472009b3bca97dd96cf6957037"
+        }
+      ],
+      "reason": "候选 26 项同版，pageId 为空。预期从 Go 接口和 JSON 起步，能解释固定文档如何进入回答。K0 控制权、K1 两轮消息、K3 固定派发依次可推，导读四项产出在对应练习中均可观察，详见目标表。X05 用于区分尝试和接纳，无后课能力假设。缺少 run.schema.json 不影响本席 review 校验，未核主控记录。"
+    },
+    {
+      "checkId": "visible-flow",
+      "status": "pass",
+      "command": "首读 content.md 1–210，隔离实现、答案、交互。单独读随身讲义与证据索引。逐图读 SVG 和图注并复看 librsvg 原尺寸导出，记录无辅助复述后对照固定副本。",
+      "environment": "Linux 6.18.64 x86_64，Python 3.12.14。本席隔离文件，Markdown 原文与附件，无页面。图由 librsvg 以固有尺寸呈现。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/identity.log",
+          "sha256": "0fbe14f9c945ba3987ee2da0fd8b91cbc4a012e5244f5c9eaded0379563ea93d"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/blind.md",
+          "sha256": "c8fbe769fe676290d5d99c059181df6a453daeedbc0445dcfbc37a456ad9f5b8"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/assessment.md",
+          "sha256": "b90512ae9e2ff8493605881f020cc654d1f6fd472009b3bca97dd96cf6957037"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/history.png",
+          "sha256": "bb26cd0b2e75c612b68795f47ef5216e1e2cc18f8b2955e0d259128be505eb2b"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/run.png",
+          "sha256": "52bfb5d56a173b4185fc33b005339a6823283fa8075f21f3071029cbc94e79fd"
+        }
+      ],
+      "reason": "预期可脱离实现还原装配、复制、检查、派发、接纳、再次调用和终止。128 图 1 以两处 c1 区分提案与结果，140 图 2 区分读取返回与接纳，顺序和正文一致。31 的 CLI 和 43 的 seen 稍后可解，未导致断链。独立讲义与正文一致。未检查浏览器渲染。"
+    },
+    {
+      "checkId": "experiment",
+      "status": "pass",
+      "command": "先按 content.md 154–198 逐组纸面预测并写入 blind.md，再读 251–287 和八份回放、render.json、golden.json、固定测试及实现。执行 python3 evidence/check.py /workspace/work/seats/mar_teaching。",
+      "environment": "Linux 6.18.64 x86_64，Python 3.12.14。本席隔离文件，Markdown 原文与附件，无页面。图由 librsvg 以固有尺寸呈现。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/identity.log",
+          "sha256": "0fbe14f9c945ba3987ee2da0fd8b91cbc4a012e5244f5c9eaded0379563ea93d"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/blind.md",
+          "sha256": "c8fbe769fe676290d5d99c059181df6a453daeedbc0445dcfbc37a456ad9f5b8"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/assessment.md",
+          "sha256": "b90512ae9e2ff8493605881f020cc654d1f6fd472009b3bca97dd96cf6957037"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/check.py",
+          "sha256": "abf5ccc5d01f04916e52848ff3b66c0581ba3f1dddde52ed560826b864f9d470"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/check.log",
+          "sha256": "115e17fc79fa62b9e11c1920d6ef7beb6bfe259b002ffa2a958c03b498d352ea"
+        }
+      ],
+      "reason": "预期可由题面推演并由反馈定位错误。8 组、33 个教学快照与 34 个边界事件对照，脚本退出 0。A2 只改次轮 T 正文，B 不读，C2 和 D2 都保留首组 2/1，E 取消时已尝试 1/1 却只有 U。反馈指出各处分歧。手推与 273–287 相符。首读已见讲义的替换规则。核验以给定观测和原件为限，未独立执行 Go 或在线外链。"
+    },
+    {
+      "checkId": "transfer",
+      "status": "pass",
+      "command": "遮住答案试答 content.md 200–209，另去掉 E 的取消、迁移到图书馆临时闭馆。再读 289–294 与 driver.go 118–125。",
+      "environment": "Linux 6.18.64 x86_64，Python 3.12.14。本席隔离文件，Markdown 原文与附件，无页面。图由 librsvg 以固有尺寸呈现。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/identity.log",
+          "sha256": "0fbe14f9c945ba3987ee2da0fd8b91cbc4a012e5244f5c9eaded0379563ea93d"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/blind.md",
+          "sha256": "c8fbe769fe676290d5d99c059181df6a453daeedbc0445dcfbc37a456ad9f5b8"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/assessment.md",
+          "sha256": "b90512ae9e2ff8493605881f020cc654d1f6fd472009b3bca97dd96cf6957037"
+        }
+      ],
+      "reason": "预期用因果和新约束判分。实答可区分执行权、三时点、同历史与同计数，能解释库存问题从可选到有据必查应怎样改变。去掉取消后错误变为工具失败，仍为 1/1 且只有 U。图书馆问题需先验证当日公告。新情境属推演，未认定为 R0 功能或个人掌握。"
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "T01",
+      "severity": "P3",
+      "location": "content:docs/course-v2/l01-candidate/content.md:43,94,120",
+      "problem": "第 43 行先初始化 seen，至第 94、120 行才说明记录对象和写入时点。初读可能理解成看过的文档编号，或一收到提案就登记。",
+      "recommendation": "在第 43 行首次出现时注明这是本次运行已接纳的调用 ID 集合。复验时让读者区分 c1 与 security-policy，并指出读刚返回和成组接纳后集合分别为空和含 c1。",
+      "evidence": [
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/blind.md",
+          "sha256": "c8fbe769fe676290d5d99c059181df6a453daeedbc0445dcfbc37a456ad9f5b8"
+        },
+        {
+          "path": "tasks/teaching-ce5c42794ae3/evidence/assessment.md",
+          "sha256": "b90512ae9e2ff8493605881f020cc654d1f6fd472009b3bca97dd96cf6957037"
+        }
+      ],
+      "disposition": "suggestion",
+      "reason": "后文在真正使用前说明了重复检查和登记边界，C2 可正确推导。补充首处释义可减少暂时误读。"
+    }
+  ]
+}

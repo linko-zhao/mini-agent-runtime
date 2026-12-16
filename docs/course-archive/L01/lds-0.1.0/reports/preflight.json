@@ -1,0 +1,153 @@
+{
+  "version": "1.0.0",
+  "runId": "mar-20261214",
+  "lessonId": "L01",
+  "taskId": "preflight",
+  "role": "preflight",
+  "agentId": "/root/mar_preflight",
+  "candidateId": null,
+  "pageId": null,
+  "round": 0,
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "S1-auth",
+      "status": "pass",
+      "command": "cat \"$run/authorization/input.json\" \"$run/authorization/request.txt\" \"$task/dispatch.json\"; sha256sum \"$run/authorization/request.txt\" \"$task/header.json\"",
+      "environment": "Linux-6.18.64-x86_64-with-glibc2.41; Python 3.12.14; git version 2.56.1; Bash; /workspace/mini-agent-runtime; GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-auth.json",
+          "sha256": "03ab0894c5f2b9d87825543b14131a8ad68df2b1a646ea1944b284fbbe18ca03"
+        },
+        {
+          "path": "authorization/initial-main-baseline.superseded.json",
+          "sha256": "78aeb402dacffc524901fa42a82d05961881db142da7a58f41d7b1fab107a82d"
+        },
+        {
+          "path": "authorization/input.json",
+          "sha256": "454a3e9a6bab31fa53a0715a45732c9758377e6a504915dfdf1089c38a6c98e6"
+        },
+        {
+          "path": "authorization/request.txt",
+          "sha256": "b4a82dc0d70fe3a4430bb4a4e3f5e08db19e7205d9368db2589dec3e32ad0699"
+        },
+        {
+          "path": "tasks/preflight/initial-dispatch.json",
+          "sha256": "8171aaf805b911a7a5fede1480c27662ba7e60281ecbacd85e243669f87df9b8"
+        },
+        {
+          "path": "tasks/preflight/dispatch.json",
+          "sha256": "b29bd0819797594d035e09978c764b3266c1fdd6d7d73fae1d16f5b077b94a18"
+        }
+      ],
+      "reason": "核读授权原文和更正后的派工，预期仅本批 L01 隔离预览，实见课号与范围相符、发布与调度关闭。原件和任务头摘要相符。工程 baseline 已由开工 main 更正为 R0，旧输入归档。 各命令退出 0。"
+    },
+    {
+      "checkId": "S1-main",
+      "status": "pass",
+      "command": "git branch --show-current; git rev-parse HEAD main origin/main; git status --porcelain=v1; git diff --exit-code 159ba6fcda64f2e17c89404b90fff258d98acc86 -- docs/course-v2 docs/architecture docs/course-archive cmd integration internal go.mod; git merge-base --is-ancestor 78be98ad43752c007767bf1e66d4d8bd3e09ab59 159ba6fcda64f2e17c89404b90fff258d98acc86",
+      "environment": "Linux-6.18.64-x86_64-with-glibc2.41; Python 3.12.14; git version 2.56.1; Bash; /workspace/mini-agent-runtime; GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-main.json",
+          "sha256": "e96fda861177c5063f4626631a262972d328ce9c894fc573df4d6154e8ad215c"
+        },
+        {
+          "path": "tasks/preflight/evidence/remote.json",
+          "sha256": "16d780a4bfce240e128c605cbb4b989f4fcb04154ff40aff09ab073480d3a723"
+        },
+        {
+          "path": "authorization/main.txt",
+          "sha256": "b4c2de7e5611e085d483e2f48834139d00d81328c01fae1dcd10cea67d19dd9d"
+        }
+      ],
+      "reason": "GitHub compare_commits(main, 159ba6fcda64f2e17c89404b90fff258d98acc86) 与本地 main、origin/main 比对，预期一致。实见 identical，隔离分支 codex/course-production-s4-s8；相关路径无差异，R0 为 main 祖先。 各命令退出 0。"
+    },
+    {
+      "checkId": "S1-progress",
+      "status": "pass",
+      "command": "cat docs/course-v2/{index.html,manifest.json}; grep -nE 'R0 .*Accepted|L01' STATUS.md; ls -a docs/course-v2; head -11 docs/course-v2/l01-candidate/content.md; sha256sum docs/course-v2/l01-candidate/*; cat docs/course-archive/main-2026-12-14/course-v2/manifest.json; sha256sum docs/course-archive/main-2026-12-14/course-v2/{R0-Gate-B.md,l01/index.html}; find \"$run/..\" -maxdepth 2 -name run.json -print; git ls-files '*/run.json'",
+      "environment": "Linux-6.18.64-x86_64-with-glibc2.41; Python 3.12.14; git version 2.56.1; Bash; /workspace/mini-agent-runtime; GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-progress.json",
+          "sha256": "b166a3c5f28ac157520edaf2bba44cb3ebc68ee968936b014979fdde5d790be4"
+        }
+      ],
+      "reason": "预期现行入口和进度一致，无冲突或已有交付。实见新发布数 0，归档 L01 v1.0 仅为历史。提供的记录根未见其他可恢复 MAR 运行。仅见 L01 旧候选，开工 SHA 49936e2… 已过时，须在 S3 重新冻结前更新，保留旧设计与复核文件。 各命令退出 0。"
+    },
+    {
+      "checkId": "S1-map",
+      "status": "pass",
+      "command": "python3 docs/course-v2/course_map.py check",
+      "environment": "Linux-6.18.64-x86_64-with-glibc2.41; Python 3.12.14; git version 2.56.1; Bash; /workspace/mini-agent-runtime; GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-map.json",
+          "sha256": "9d0637fb20cfbc9737b9d57dbcbd22bccaf4aaea98a31e2cb452b84a2e3971a3"
+        }
+      ],
+      "reason": "预期现行知识与课程关系有效。实见 ok，15 个主题、空发布清单，仅 R0 Accepted。 各命令退出 0。"
+    },
+    {
+      "checkId": "S1-next",
+      "status": "pass",
+      "command": "python3 docs/course-v2/course_map.py next",
+      "environment": "Linux-6.18.64-x86_64-with-glibc2.41; Python 3.12.14; git version 2.56.1; Bash; /workspace/mini-agent-runtime; GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-next.json",
+          "sha256": "e8efae2f7711673b445cfb0a46ff2c1bca49038a80224515c56ac4c7060430ff"
+        }
+      ],
+      "reason": "预期首个未发布单元与授权匹配。实见 ready、L01、R0，sourceSha 与更正后工程基线相同，单元前置为空。 各命令退出 0。"
+    },
+    {
+      "checkId": "S1-deps",
+      "status": "pass",
+      "command": "sed -n '30,70p;95,125p;155,177p' docs/refactoring/03-Learning-System-V2-Plan.md; head -n 36 docs/course-v2/knowledge-map.json",
+      "environment": "Linux-6.18.64-x86_64-with-glibc2.41; Python 3.12.14; git version 2.56.1; Bash; /workspace/mini-agent-runtime; GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-deps.json",
+          "sha256": "176930624e5c1a7e0f5ae790981f32cbd2225520bf5af5d182832305a0aa113f"
+        }
+      ],
+      "reason": "预期 K0→K1→K3 入门均有当前阶段证据。实见 K0 对应 X01A/B，K1 对应 X01A/B、X02、X03，K3 对应 X02–05，均为 R0。K3 后续 Registry、批量预检能力未纳入本课。 各命令退出 0。"
+    },
+    {
+      "checkId": "S1-handoff",
+      "status": "pass",
+      "command": "python3 docs/architecture/engineering/check_handoff.py check docs/architecture/engineering/examples/r0-accepted.json",
+      "environment": "Linux-6.18.64-x86_64-with-glibc2.41; Python 3.12.14; git version 2.56.1; Bash; /workspace/mini-agent-runtime; GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-handoff.json",
+          "sha256": "b6449d653d7ba1d3ca4eac75a3c71bc5744edd309f365503260eaabb9a6b99f9"
+        }
+      ],
+      "reason": "预期 R0 验收交接有效。实见 R0-minimal-agent ready，blockers 为空。 各命令退出 0。"
+    },
+    {
+      "checkId": "S1-gate",
+      "status": "pass",
+      "command": "cat docs/architecture/adr/004-stage-baselines.md docs/architecture/engineering/examples/r0-accepted.json docs/architecture/stages/R0-Acceptance.md; git cat-file -t 78be98ad43752c007767bf1e66d4d8bd3e09ab59; git ls-tree -r 78be98ad43752c007767bf1e66d4d8bd3e09ab59 -- cmd internal integration go.mod; git diff --exit-code 78be98ad43752c007767bf1e66d4d8bd3e09ab59 159ba6fcda64f2e17c89404b90fff258d98acc86 -- cmd internal integration go.mod; git grep -nE '^func (TestR0|.*Generate|.*Run\\(|.*Read\\()' 78be98ad43752c007767bf1e66d4d8bd3e09ab59 -- integration internal",
+      "environment": "Linux-6.18.64-x86_64-with-glibc2.41; Python 3.12.14; git version 2.56.1; Bash; /workspace/mini-agent-runtime; GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1",
+      "evidence": [
+        {
+          "path": "tasks/preflight/evidence/S1-gate.json",
+          "sha256": "ee608575ab49fcc8351d587c76dcdfb1460d0298e840d10a4e6162b2be8bc1b4"
+        }
+      ],
+      "reason": "核读 ADR-004、Gate A 和工程交接，预期固定提交与 Scenario 可定位。实见固定代码、测试均在，R0 与 main 工程目录一致。历史 CI 为 78be98a…，历史本地实测为 c2eb890…，本次仅查证据，Go 复跑属 S2。 各命令退出 0。"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/preflight/artifacts/matrix.json",
+      "sha256": "3930af370aec88c8da2a0fa26b5d3e134bc0c378785151b0ffaaa3556c6d3a16"
+    }
+  ],
+  "summary": "L01 是当前唯一符合授权、课序与 R0 基线的可选项。无单元前置。旧候选须重做 S2 研究设计，S3 更新 baseSha 并冻结；旧复核不继承。仅供主控选课，未执行构建、发布或调度。"
+}

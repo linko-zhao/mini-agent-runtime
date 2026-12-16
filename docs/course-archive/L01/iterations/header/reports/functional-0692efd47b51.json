@@ -1,0 +1,493 @@
+{
+  "agentId": "/root/header_functional",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "1820dcedffebe42a903fe6c1a6eff347de0ce80a4a561652e3a1f02b80a048fa",
+  "role": "functional",
+  "round": 0,
+  "runId": "mar39",
+  "taskId": "functional-0692efd47b51",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "C07",
+      "status": "fail",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/repeat.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/attempt1/browser.jsonl",
+          "sha256": "e8658e86ff734a60745b2316ab89054d0e5fac9b7b4e13bf1c96f4544d56233e"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/attempt1/failure.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/repeat.cjs",
+          "sha256": "f89835584ffb4c25d282a7ba372926cf94738e8532f29f45aa22ea92d8216544"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/repeat.log",
+          "sha256": "347f878dc1a9b1b5c058c0f77931c69b388beafeb6cb7b4a37916e65eb9b9ce8"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/back13.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/back14.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/history.log",
+          "sha256": "5a1ec6a364f3a38f35efbf96216d24ea230deb2fa3e21a19cf508d662095e81f"
+        }
+      ],
+      "reason": "覆盖离线多尺寸、键盘、无脚本、缩放与交互。首跑历史后退超时，原样重跑虽通过，320 快速操作独立重现两次，不能签通过。"
+    },
+    {
+      "checkId": "C08",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\"；读取 packet.json、content.md、render.json 和 preview.html，并运行 node tests/test_mar_presentation.mjs --html \"$TASK/page/preview.html\" 与 node scripts/course_render/vendor/verify-vendor.mjs scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.2.0.zip",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/identity.log",
+          "sha256": "ab41a7d7659e1e0980e6516a7688f350b6ea175c7f3627b2e95b00e63c0cfb12"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/cli.log",
+          "sha256": "5e2b4bde733e47312051417559ec52b65e14ba0eca0311ee00b567e499e94d48"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/protocol.log",
+          "sha256": "ab9e4e075b5dc29bff1ebf4efdc5d66992976a56ed92c5b52e818041ab1f42ff"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/presentation.log",
+          "sha256": "b191b5f7a344a023a66c426eec79ecafad91bd66293cfb68feeed0177f6c3d02"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        }
+      ],
+      "reason": "逐项重算 27 个输入、脚本与规则，HTML 独立存放。按包头绑定候选和页面。校验锁定 LDS 0.2.0 ZIP 及内嵌壳、图、工作台各一份。阅读源稿、原始事件、CLI 与截图，区分模拟和实测。包未发构建提交及完整构建清单，未独立重算复合 ID。"
+    },
+    {
+      "checkId": "offline",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/extra2.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/anchors.log",
+          "sha256": "7472b2456cdba1b7aaf7181cdc1218ab1b630d8a6c99b8adcda352650eb0d30c"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.jsonl",
+          "sha256": "71743182f2c2ef9298d089bd6fc60047cca03b40a3c74b414489fabc4b7e8abb"
+        }
+      ],
+      "reason": "在仅含 HTML 的目录断网加载。CSP 默认拒绝，图片走 data，外链只作查证。页面请求、异常、控制台及 CSP 违规监听未见外部依赖或报错。"
+    },
+    {
+      "checkId": "width-320",
+      "status": "fail",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/repeat.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/320-toc.png",
+          "sha256": "0dc03cddb8b5b278ea8245e541a81ff42693a84a9a68a939a1a9bd4c03a09ea7"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/attempt1/browser.jsonl",
+          "sha256": "e8658e86ff734a60745b2316ab89054d0e5fac9b7b4e13bf1c96f4544d56233e"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/attempt1/failure.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/repeat.cjs",
+          "sha256": "f89835584ffb4c25d282a7ba372926cf94738e8532f29f45aa22ea92d8216544"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/repeat.log",
+          "sha256": "347f878dc1a9b1b5c058c0f77931c69b388beafeb6cb7b4a37916e65eb9b9ce8"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/back13.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/back14.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/history.log",
+          "sha256": "5a1ec6a364f3a38f35efbf96216d24ea230deb2fa3e21a19cf508d662095e81f"
+        }
+      ],
+      "reason": "320×900 中题名折为两行，目录八项清晰，标题落在栏下，整体无横滚。但连续跳转后立即后退偶发显示错误章节，详见 F-HISTORY-320。"
+    },
+    {
+      "checkId": "width-390",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/390x844.png",
+          "sha256": "36e19240ce1a231866fc17dd1a98243fecb17c847a87bc009719b1b352d03b6f"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/390-reduced-7.png",
+          "sha256": "ed76566d7bad56956d70f09231f0ee340362787c22bd97b01399cac4143aeb38"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/presentation.log",
+          "sha256": "b191b5f7a344a023a66c426eec79ecafad91bd66293cfb68feeed0177f6c3d02"
+        }
+      ],
+      "reason": "390×844 初始目录收起，课名完整。取消案例正确反馈、焦点、失败状态与快照都在列内，手动步进至 3/3。"
+    },
+    {
+      "checkId": "wide",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/1280-middle.png",
+          "sha256": "dd5261abc3c32d7c403563182183465617fca2a20ae8c21d1cb660c39c54bf29"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.jsonl",
+          "sha256": "71743182f2c2ef9298d089bd6fc60047cca03b40a3c74b414489fabc4b7e8abb"
+        }
+      ],
+      "reason": "1024、1280、1366、1440、1536、1920 宽检查居中及侧栏。1280 中段正文中轴 640，预测实验高亮，标题固定，正文与图未越界。"
+    },
+    {
+      "checkId": "breakpoints",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/extra2.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/resize640.png",
+          "sha256": "e5d4085496e568f5e29e3fb3374e9ece8cd0cedde20dda2330412aef5878cd37"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/resize641.png",
+          "sha256": "9bba14772992242a29e1940877597aad46a25e7a8d8cdcf6ad5e73d566946659"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.jsonl",
+          "sha256": "71743182f2c2ef9298d089bd6fc60047cca03b40a3c74b414489fabc4b7e8abb"
+        }
+      ],
+      "reason": "按 480/481、767/768、1199/1200 检查布局和目录。1200 宽滚到 4500 后将高度 641→640→639→641，页眉由吸顶切为静态并恢复，短屏无覆盖。"
+    },
+    {
+      "checkId": "zoom-200",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/zoom-200.png",
+          "sha256": "0659660de868d57f1623c23804a1730bcc312a806bad0d23515510699da32e0e"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.jsonl",
+          "sha256": "71743182f2c2ef9298d089bd6fc60047cca03b40a3c74b414489fabc4b7e8abb"
+        }
+      ],
+      "reason": "使用 chrome.tabs.setZoom 实际缩放到 2，读取倍率并确认 DPR 翻倍、CSS 宽度减半。检查目录、两图原始尺寸与适屏、标题及中文锚点，未见整页横滚或遮挡。"
+    },
+    {
+      "checkId": "keyboard",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/keys.cjs\" && node \"$TASK/evidence/anchors.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/keys.log",
+          "sha256": "b47ce5e97b096f151df436614113f714548e0758324292d1d0aa40db85896e8f"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/anchors.log",
+          "sha256": "7472b2456cdba1b7aaf7181cdc1218ab1b630d8a6c99b8adcda352650eb0d30c"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/presentation.log",
+          "sha256": "b191b5f7a344a023a66c426eec79ecafad91bd66293cfb68feeed0177f6c3d02"
+        }
+      ],
+      "reason": "Tab 到跳转和目录，Enter 逐一激活八项。仅键盘从正文经源码、图、附件到首个预测，Space 选择，提交、步进至末端、复位后可 Tab 离开。反馈有 status，图窗 Escape 返回，窄屏源码方向键局部移动 40px，页面横移 0。"
+    },
+    {
+      "checkId": "reduced-motion",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/extra2.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/390-reduced-7.png",
+          "sha256": "ed76566d7bad56956d70f09231f0ee340362787c22bd97b01399cac4143aeb38"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/presentation.log",
+          "sha256": "b191b5f7a344a023a66c426eec79ecafad91bd66293cfb68feeed0177f6c3d02"
+        }
+      ],
+      "reason": "390 下从初始减少动画到手动终态，播放禁用。另在播放到 1/4 时打开源码，状态保持；切换减少动画后停在 1/4，提示可用操作。"
+    },
+    {
+      "checkId": "no-js",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/extra2.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/trace.png",
+          "sha256": "6e5a10287468f37b6004d8feb42ea58c3e3bca3e6fc8794f83cb85dbf690bad6"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/presentation.log",
+          "sha256": "b191b5f7a344a023a66c426eec79ecafad91bd66293cfb68feeed0177f6c3d02"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.jsonl",
+          "sha256": "71743182f2c2ef9298d089bd6fc60047cca03b40a3c74b414489fabc4b7e8abb"
+        }
+      ],
+      "reason": "禁 JS 单独重载，阅读开篇与随身讲义，手动展开 main.go、参考答案及静态轨迹。八组输入与逐步快照、解释、状态一致，动态控件隐藏，目录原生定位可用。"
+    },
+    {
+      "checkId": "navigation",
+      "status": "fail",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/repeat.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/attempt1/browser.jsonl",
+          "sha256": "e8658e86ff734a60745b2316ab89054d0e5fac9b7b4e13bf1c96f4544d56233e"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/attempt1/failure.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/repeat.cjs",
+          "sha256": "f89835584ffb4c25d282a7ba372926cf94738e8532f29f45aa22ea92d8216544"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/repeat.log",
+          "sha256": "347f878dc1a9b1b5c058c0f77931c69b388beafeb6cb7b4a37916e65eb9b9ce8"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/back13.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/back14.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/history.log",
+          "sha256": "5a1ec6a364f3a38f35efbf96216d24ea230deb2fa3e21a19cf508d662095e81f"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/keys.log",
+          "sha256": "b47ce5e97b096f151df436614113f714548e0758324292d1d0aa40db85896e8f"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/anchors.log",
+          "sha256": "7472b2456cdba1b7aaf7181cdc1218ab1b630d8a6c99b8adcda352650eb0d30c"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        }
+      ],
+      "reason": "普通目录八项与非折叠 H2 一致。25 个子标题及章节深链均可见，答案两处链接回车及刷新可展开。快速后退 24 次中 2 次地址、当前项与可见内容不同步，正常间隔成功不能消除该缺陷。"
+    },
+    {
+      "checkId": "scenario",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\"；在 input 运行 go test -count=1 -v ./internal/runtime ./integration 和 go run ./cmd/runtime \"Agent 安全规范要求什么？\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/presentation.log",
+          "sha256": "b191b5f7a344a023a66c426eec79ecafad91bd66293cfb68feeed0177f6c3d02"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/protocol.log",
+          "sha256": "ab9e4e075b5dc29bff1ebf4efdc5d66992976a56ed92c5b52e818041ab1f42ff"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/cli.log",
+          "sha256": "5e2b4bde733e47312051417559ec52b65e14ba0eca0311ee00b567e499e94d48"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.jsonl",
+          "sha256": "71743182f2c2ef9298d089bd6fc60047cca03b40a3c74b414489fabc4b7e8abb"
+        }
+      ],
+      "reason": "八组模拟逐项核对预测、反馈、暂停、末步与复位。空提交回到必选项，播放改选 1.1 秒后仍清空，重试反馈更新。原文与改文均 2/1，直答 1/0，非法工具和模型预算均未读，重复 ID 与工具预算保留首组，取消 1/1 仅 U。Go 协议与集成测试通过。"
+    },
+    {
+      "checkId": "fidelity",
+      "status": "pass",
+      "command": "node scripts/smoke-mar.mjs --html \"$TASK/page/preview.html\" --source \"$TASK/input/docs/course-v2/l01-candidate/content.md\" --engineering \"$TASK/input\" --out \"$TASK/evidence\" && node \"$TASK/evidence/extra2.cjs\"",
+      "environment": "Chromium 151.0.7922.34 · Linux x86_64 · Playwright 1.62.1 · file:// offline · TASK=/workspace/work/runs/mar39/tasks/functional-0692efd47b51",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.json",
+          "sha256": "3e8f3a15aa557f902816660bb74221555e24b366c05743c48b51e23d69b7ee53"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/source-copy.png",
+          "sha256": "1c2a6d548fe6c69763cf552d257bb76304b1b9aa95e4d28409e3f19c97f19800"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/extra2.log",
+          "sha256": "05552d718e4a5b40483bf5d1e76f0bb37ce5f4844433f942f99d2108aea357c5"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/anchors.log",
+          "sha256": "7472b2456cdba1b7aaf7181cdc1218ab1b630d8a6c99b8adcda352650eb0d30c"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/browser.jsonl",
+          "sha256": "71743182f2c2ef9298d089bd6fc60047cca03b40a3c74b414489fabc4b7e8abb"
+        }
+      ],
+      "reason": "依次比对 26 处标题、25 个外链、两图字节、讲义和答案绑定、13 处源码及 8 个工作台。1440 展开源码按固定行范围比较并复制，9 个下载逐一与候选文件核对字节。"
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "F-HISTORY-320",
+      "severity": "P1",
+      "location": "page:preview.html:1361-1395 目录“来源与附件”→“一句话需要什么证据”→立即后退",
+      "problem": "320×900 下键盘连续跳转并立即后退，地址恢复到 #来源与附件，屏幕与当前项却停在首章。首次 smoke 等待 8 秒仍失败。",
+      "recommendation": "在获准的页面集成层排查连续片段跳转的待处理滚动，历史切换后取消过期定位，保留原版 LDS 和正常手动滚动恢复。按 repeat.cjs 至少重复 24 次并重跑完整 smoke，核验前进、后退、刷新后地址、目录项和可见目标一致且无遮挡。",
+      "evidence": [
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/attempt1/browser.jsonl",
+          "sha256": "e8658e86ff734a60745b2316ab89054d0e5fac9b7b4e13bf1c96f4544d56233e"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/attempt1/failure.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/repeat.cjs",
+          "sha256": "f89835584ffb4c25d282a7ba372926cf94738e8532f29f45aa22ea92d8216544"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/repeat.log",
+          "sha256": "347f878dc1a9b1b5c058c0f77931c69b388beafeb6cb7b4a37916e65eb9b9ce8"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/back13.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/back14.png",
+          "sha256": "173df9d3eaaf7a82bc59277b94acb0e2e5d76ebff55d2949b3b5c46bce400457"
+        },
+        {
+          "path": "tasks/functional-0692efd47b51/evidence/history.log",
+          "sha256": "5a1ec6a364f3a38f35efbf96216d24ea230deb2fa3e21a19cf508d662095e81f"
+        }
+      ],
+      "disposition": "open",
+      "reason": "独立复现第 13、14 号记录，目标曾到 y=80.69 后退回 y=23332.69，scrollY=1194。常规间隔与重跑成功，故为间歇性。必检历史导航仍会误导阅读位置。"
+    }
+  ],
+  "result": "fail"
+}

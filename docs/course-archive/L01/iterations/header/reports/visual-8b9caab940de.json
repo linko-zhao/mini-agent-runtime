@@ -1,0 +1,559 @@
+{
+  "agentId": "/root/header_visual2",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "a6daf30a7f29a4c51cfa8f19a281b9ca1417bd45417a307e4d3532b91f05b55c",
+  "role": "visual",
+  "round": 1,
+  "runId": "mar39",
+  "taskId": "visual-8b9caab940de",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "C07",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 browser.jsonl presentation.log sums metrics.txt",
+      "reason": "复算 27 个输入含 HTML，另核规则与 smoke。两 ID 与独立目录 page-inputs 一致。离线从目录到附件全程没有页面横溢或遮住目标，缩放、静态阅读和历史导航均完成。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.jsonl",
+          "sha256": "7be24a33d52cf8a105271196092316bb733155b695eeaad7452d7b4239666264"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/presentation.log",
+          "sha256": "4800ef813e5bc59af3ce60c696dd4030e7b2bc1a559aedfb2a4ffa3c04b06d9a"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/sums",
+          "sha256": "3277d6276a608093c61b0f388cb1067b763035193624f2a19f9c254ba6968012"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/metrics.txt",
+          "sha256": "12e7402f26b642f20602631ce57f7bb233a5310f6d0392b1c53b5218c1d7431f"
+        }
+      ]
+    },
+    {
+      "checkId": "C08",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 look.log extras.log metrics.py metrics.txt HD1440-diagram.png HD1440-lab.png",
+      "reason": "按 DESIGN §7 和渲染契约对照 SVG、原文 128–152 行和 224 张截图。图一以 c1 对齐 P/T，图二以实虚线区分调用返回，工作台有模拟和来源标识，未将模拟当实测。窄屏图字优化见 V3。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/look.log",
+          "sha256": "76dbb36411a4274a2a5b7e467aefe35c4905067df0dc35166b064353cea21ded"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/extras.log",
+          "sha256": "b768eb986530a4723471351d4e708c76c881d7f4090c73d1a7e967a4fb3f1e4a"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/metrics.py",
+          "sha256": "fa3314dd8212d31a3e22be678eb9ee56f2fdd470f972f9174067f1552c3325cc"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/metrics.txt",
+          "sha256": "12e7402f26b642f20602631ce57f7bb233a5310f6d0392b1c53b5218c1d7431f"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD1440-diagram.png",
+          "sha256": "5146a6bd63988b986269a35ae15e059840293c6da24c100f7c0dfa5754a4fdf9"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD1440-lab.png",
+          "sha256": "866e11830c9110a5d5922a7cf91a56d077761bfdfe98a4a85c3e500f57dacdb5"
+        }
+      ]
+    },
+    {
+      "checkId": "offline",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 browser.jsonl smoke.log",
+      "reason": "打开封存的本地预览，离线请求与页面错误记录为空，两图、源码和所有回放均能在本地读取。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.jsonl",
+          "sha256": "7be24a33d52cf8a105271196092316bb733155b695eeaad7452d7b4239666264"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/smoke.log",
+          "sha256": "1d9ad1a864460d3be8e23496143897f01cebe0e89ade24c03e315e0ac4fa4a17"
+        }
+      ]
+    },
+    {
+      "checkId": "width-320",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 HD320-top.png HD320-codeopen.png HD320-table.png HD320-step.png",
+      "reason": "320×900 下 MAR 独立，课名 14/21px 两行完整，滚动后保持 65px 页眉。代码、表格各有提示，长行只需在局部横移。复位换行未盖住状态。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD320-top.png",
+          "sha256": "f97543d1216d5fc6db86ad3c939074f75babfd862585a01cc1bf96362be7b919"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD320-codeopen.png",
+          "sha256": "53ff32c19bfe8249d76a35118898e9f9e933dadba3aec964c1822da26153375a"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD320-table.png",
+          "sha256": "d837091b5da2e731dde6031dc552cc1def530f919a2661ae5842d69e6c05f07e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD320-step.png",
+          "sha256": "7f400581be29c3294bbdee66b30c489c491bb4c47f471d706a646924f6c30ba7"
+        }
+      ]
+    },
+    {
+      "checkId": "width-390",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 HD390-top.png HD390-diagram.png HD390-step.png HD390-end.png",
+      "reason": "390×844 课名单行，主标题两行。滚过图、快照及末章页眉仍清楚，四键同排，长字符串在 358px 栏内折行。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD390-top.png",
+          "sha256": "0a0e75f6d4e7091b402ea4ef14545f26c18f6229be4dccb17a004e0cd4feb001"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD390-diagram.png",
+          "sha256": "0cfaee17dc8dc4ba405d5d8c1e65e32b6cca8399f51f0d681fa1460eebd52c56"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD390-step.png",
+          "sha256": "f38ec729e4e222df968e5c4f4d1fa9015d6b8c30f6d208671dbff736a63657f6"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD390-end.png",
+          "sha256": "4e96d07402cae062b1ba758b37f4407db5b5c2146c51ac2a109c5d6d1c071638"
+        }
+      ]
+    },
+    {
+      "checkId": "wide",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 HD1440-top.png HD1440-diagram.png HD1440-step.png 1920x1080.png",
+      "reason": "1024 至 1920 逐宽核对，正文最大 640px。1440 中轴 720，侧栏不挤正文。滚动后 MAR 与课名保留白底，图文不透出。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD1440-top.png",
+          "sha256": "be69d06e0fe2ecdc8e608d8ffab476e1d450d2b12a9558223cdf3f19cab9d4c1"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD1440-diagram.png",
+          "sha256": "5146a6bd63988b986269a35ae15e059840293c6da24c100f7c0dfa5754a4fdf9"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD1440-step.png",
+          "sha256": "f82ee47380eac4dc6da91c6110651465b9a2c4e6dcded49e3d357fca455cf548"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/1920x1080.png",
+          "sha256": "5a5a615276467012d517a9672dd23f1fcf4d6dd3463f37ef296d7088fda876a1"
+        }
+      ]
+    },
+    {
+      "checkId": "breakpoints",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 1200x639.png more640x1200-target.png more641x1200-target.png extras.log",
+      "reason": "480/481、767/768、1199/1200 无横溢。1200 宽下 639/640 高目录回流，640 高定位后页眉滚出，641 高双栏吸顶，标题均在 y≈81 完整显示。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/1200x639.png",
+          "sha256": "e68149eb503024e7d28fd45e4ba56ade2b585210905ecf6ca7793af0f3ca1f22"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more640x1200-target.png",
+          "sha256": "8b3cb094563bded957400eac070ba6cb23f06e2de07d7e0a55be88b3cb40f94a"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more641x1200-target.png",
+          "sha256": "d699214d0a6e08321756671594dcc78722a977fa02cdd22a6d14284e6ec629d8"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/extras.log",
+          "sha256": "b768eb986530a4723471351d4e708c76c881d7f4090c73d1a7e967a4fb3f1e4a"
+        }
+      ]
+    },
+    {
+      "checkId": "zoom-200",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 zoom-200.png zoom-200-image-1-original.png browser.jsonl",
+      "reason": "原生标签页 200%，640×813 变 320×406，DPR 从 1 到 2。标题能折行，滚动时释放页眉。原图只在弹窗内滚动，关闭后焦点与位置恢复。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/zoom-200.png",
+          "sha256": "0659660de868d57f1623c23804a1730bcc312a806bad0d23515510699da32e0e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/zoom-200-image-1-original.png",
+          "sha256": "f15fd8c4473acb3b75839c35bb2528331757f22b94a032e6abbda99498b70cf3"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.jsonl",
+          "sha256": "7be24a33d52cf8a105271196092316bb733155b695eeaad7452d7b4239666264"
+        }
+      ]
+    },
+    {
+      "checkId": "keyboard",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 repeat.log repeat.cjs presentation.log HD320-wrong.png",
+      "reason": "Enter 展开目录及源码、空格选项、提交和切步焦点可见，Esc 可返回。另测同帧后退及 48 轮历史往返，144 次落点都与当前章同步。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/repeat.log",
+          "sha256": "bac9c38f939885157b6ca025f19bf58989263504f4369a48d04acb0ffd644648"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/repeat.cjs",
+          "sha256": "51b0e0dc2b9c0ea845b2541d6348b4c834809fe624a32542e26bc4b5d04519bf"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/presentation.log",
+          "sha256": "4800ef813e5bc59af3ce60c696dd4030e7b2bc1a559aedfb2a4ffa3c04b06d9a"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD320-wrong.png",
+          "sha256": "ba5b3af4a866da73d5571da42ce2db77e16b8c3e6df952154b3227a051e8522b"
+        }
+      ]
+    },
+    {
+      "checkId": "reduced-motion",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 390-reduced-0.png 390-reduced-7.png presentation.log",
+      "reason": "390 下模拟减少动态效果，八例手动操作均有步数和文字，终态明确提示已启用减少动态效果。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/390-reduced-0.png",
+          "sha256": "18d432bf1dcf58915366cff6fc7594fc381682bdd2860dc6696654d7fbf54f4e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/390-reduced-7.png",
+          "sha256": "ed76566d7bad56956d70f09231f0ee340362787c22bd97b01399cac4143aeb38"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/presentation.log",
+          "sha256": "4800ef813e5bc59af3ce60c696dd4030e7b2bc1a559aedfb2a4ffa3c04b06d9a"
+        }
+      ]
+    },
+    {
+      "checkId": "no-js",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 more900x320-static.png more844x390-image1.png 320-static-3.png",
+      "reason": "禁用脚本后目录与原生折叠可键盘打开，静态列表保留编号、解释和快照。无放大按钮，图后文字列全各次调用与计数。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more900x320-static.png",
+          "sha256": "7e0675a5a4646b8d81f8aca228719aee6b4bf0b6f8ddc9740767391b9e9713df"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more844x390-image1.png",
+          "sha256": "6879a75feed5729221532409fd4985fa39287c6b44c008959bbacf59e53f90a3"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/320-static-3.png",
+          "sha256": "0114aa66bccf115d17afd9838d5d1ef60fbe3345a7478802ca849b22ad458e50"
+        }
+      ]
+    },
+    {
+      "checkId": "layout",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 more900x1440-before.png more900x1440-closed.png more900x1440-target.png metrics.txt",
+      "reason": "1440×900 收放目录，主标题始终 x400 宽640，第二次往返定位顶边81.39，比页眉下缘低16.39。短屏只改变纵向排列，横轴不偏。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more900x1440-before.png",
+          "sha256": "0ed7eb680de2c0b51977434cfd65e797017bf1105694dac97254a671c957bc62"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more900x1440-closed.png",
+          "sha256": "a98691c0382f2077e9e113e61dfa000bd511b184d9e95424ca8dd7a9a51c5c80"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more900x1440-target.png",
+          "sha256": "4a64b67f8e049b9adc54e0bed448c1e4188e9da4c9077b691615ac00f4b789b3"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/metrics.txt",
+          "sha256": "12e7402f26b642f20602631ce57f7bb233a5310f6d0392b1c53b5218c1d7431f"
+        }
+      ]
+    },
+    {
+      "checkId": "readability",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 HD1440-codeopen.png HD320-end.png metrics.txt look.log",
+      "reason": "正文 16/28.8px，首段引文与正文错开，小标题和折叠分段便于回查。源码显示行范围，保留缩进。品牌、课名、正文对比各 11.73、7.81、7.49 比 1。窄屏插图字小，图后正文可独立读懂。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD1440-codeopen.png",
+          "sha256": "648b0ad35713f2af50aab0a0a0691f5b029109ea80e8f64dca21eb995b0dadde"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD320-end.png",
+          "sha256": "d3f1bcacb9f9da6c28a42e043ac59806d1539a39ebee9bb9a03177ce2841b767"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/metrics.txt",
+          "sha256": "12e7402f26b642f20602631ce57f7bb233a5310f6d0392b1c53b5218c1d7431f"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/look.log",
+          "sha256": "76dbb36411a4274a2a5b7e467aefe35c4905067df0dc35166b064353cea21ded"
+        }
+      ]
+    },
+    {
+      "checkId": "states",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux 离线 file://，Playwright 1.62.1，LDS 0.2.0，视口见 index.tsv",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html --source /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/visual-8b9caab940de/input --out /workspace/work/runs/mar39/tasks/visual-8b9caab940de/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/visual-8b9caab940de/page/preview.html；在本席 evidence 下运行 node look.cjs、node extras.cjs、node repeat.cjs，逐图对照 HD320-wrong.png HD320-step.png 320-interactive-3.png HD1440-lab.png look.log",
+      "reason": "初态淡化不可用项，提交后错误原因紧邻按钮，反馈对比 6.87 比 1。切步按钮 76×44、间距 8、焦点线 2px，播放反白对比 9.59 比 1。终态有符号和文字，重排未丢长快照。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.json",
+          "sha256": "8642008f2b22a18ecd08ea0b335a6b20a8765296f2ea34d7f73bfaa3297c820e"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/index.tsv",
+          "sha256": "e2eef15f0452e35518a728c38353a15ea0121e9c8314d7179c7b07bf4d30707d"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD320-wrong.png",
+          "sha256": "ba5b3af4a866da73d5571da42ce2db77e16b8c3e6df952154b3227a051e8522b"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD320-step.png",
+          "sha256": "7f400581be29c3294bbdee66b30c489c491bb4c47f471d706a646924f6c30ba7"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/320-interactive-3.png",
+          "sha256": "c30e567b88d17ed59caa0cb33f56369b4cca04def5e47878f6e6bcf3f3f74c02"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/HD1440-lab.png",
+          "sha256": "866e11830c9110a5d5922a7cf91a56d077761bfdfe98a4a85c3e500f57dacdb5"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/look.log",
+          "sha256": "76dbb36411a4274a2a5b7e467aefe35c4905067df0dc35166b064353cea21ded"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "I1",
+      "location": "page:preview.html:1361-1395 目录“来源与附件”→“一句话需要什么证据”→立即后退",
+      "problem": "320×900 下键盘连续跳转并立即后退，地址恢复到 #来源与附件，屏幕与当前项却停在首章。首次 smoke 等待 8 秒仍失败。",
+      "recommendation": "在获准的页面集成层排查连续片段跳转的待处理滚动，历史切换后取消过期定位，保留原版 LDS 和正常手动滚动恢复。按 repeat.cjs 至少重复 24 次并重跑完整 smoke，核验前进、后退、刷新后地址、目录项和可见目标一致且无遮挡。",
+      "severity": "P1",
+      "disposition": "fixed",
+      "reason": "320px 目录末项到首项，立即和停顿260ms后退各12次，再前进、刷新。72次在140ms等待后地址、当前项和屏内标题一致，标题顶边80.625–80.688px，高于页眉底边的数值65px，未遮挡。另有同帧事件与焦点复验通过。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/repeat.log",
+          "sha256": "bac9c38f939885157b6ca025f19bf58989263504f4369a48d04acb0ffd644648"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/repeat.cjs",
+          "sha256": "51b0e0dc2b9c0ea845b2541d6348b4c834809fe624a32542e26bc4b5d04519bf"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/presentation.log",
+          "sha256": "4800ef813e5bc59af3ce60c696dd4030e7b2bc1a559aedfb2a4ffa3c04b06d9a"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/metrics.txt",
+          "sha256": "12e7402f26b642f20602631ce57f7bb233a5310f6d0392b1c53b5218c1d7431f"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.jsonl",
+          "sha256": "7be24a33d52cf8a105271196092316bb733155b695eeaad7452d7b4239666264"
+        }
+      ]
+    },
+    {
+      "findingId": "I2",
+      "location": "page:preview.html#来源与附件，390×844，目录末项→首项→后退",
+      "problem": "首次 history 等待8秒仍停在 y=1050，地址为来源与附件，截图却显示一句话需要什么证据，读者会丢失返回位置。",
+      "recommendation": "复核浏览器原生历史位置保存与目录开合的时序，记录 popstate、滚动和焦点，再区分测试竞态与页面行为。相同视口反复快速及停顿操作，后退、前进、刷新均应让目标完整落在页眉下且目录指向同章。",
+      "severity": "P1",
+      "disposition": "fixed",
+      "reason": "390px 目录末项到首项，立即和停顿260ms后退各12次，再前进、刷新。72次在140ms等待后地址、当前项和屏内标题一致，标题顶边80.641–81.188px，高于页眉底边的数值65px，未遮挡。另有同帧事件与焦点复验通过。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/repeat.log",
+          "sha256": "bac9c38f939885157b6ca025f19bf58989263504f4369a48d04acb0ffd644648"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/repeat.cjs",
+          "sha256": "51b0e0dc2b9c0ea845b2541d6348b4c834809fe624a32542e26bc4b5d04519bf"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/presentation.log",
+          "sha256": "4800ef813e5bc59af3ce60c696dd4030e7b2bc1a559aedfb2a4ffa3c04b06d9a"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/metrics.txt",
+          "sha256": "12e7402f26b642f20602631ce57f7bb233a5310f6d0392b1c53b5218c1d7431f"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/browser.jsonl",
+          "sha256": "7be24a33d52cf8a105271196092316bb733155b695eeaad7452d7b4239666264"
+        }
+      ]
+    },
+    {
+      "findingId": "V3",
+      "severity": "P3",
+      "disposition": "suggestion",
+      "location": "page:preview.html:993,1042 第二次往返两幅普通图",
+      "problem": "320/390 下 560px 图缩至约288/358px，16px 图例仅8.23/10.23px，低于14px目标，直接辨认箭头图例和编号费力。",
+      "recommendation": "后续重排图内分组或拆分时序，按两种宽度复验最小标注达到14px且无节点碰撞，保留完整等价正文。",
+      "reason": "普通图提供概览，图后正文逐一列明 c1 配对、方向、计数、接纳时点，无脚本也能完成阅读。原始尺寸视图可辅助查细节。",
+      "evidence": [
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/metrics.txt",
+          "sha256": "12e7402f26b642f20602631ce57f7bb233a5310f6d0392b1c53b5218c1d7431f"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more900x320-image1.png",
+          "sha256": "06fe9dc4be3c5a38a6e7eb7a8fb9352966403588609a0c5c1102a6490539cdd9"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/more844x390-image0.png",
+          "sha256": "520e325d5148eca3a3ef84fba058472f7ad5d6ca8d76eee27ef0f31c1c6d0313"
+        },
+        {
+          "path": "tasks/visual-8b9caab940de/evidence/320-image-1-original.png",
+          "sha256": "fe55e1ae442b52349f6065f9aebbab8d739ff98aed56d2e8e1ade9e305cd2015"
+        }
+      ]
+    }
+  ]
+}

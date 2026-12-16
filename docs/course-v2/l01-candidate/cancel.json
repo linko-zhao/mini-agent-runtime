@@ -1,7 +1,7 @@
 {
   "scenarioId": "R0-X05",
-  "input": "每次独立 Run；问题为「Agent 安全规范要求什么？」；默认模型/工具次数上限 4/2；工具定义是 read_document，参数 document_id 必须为 security-policy。模型提案 c1；读函数内部取消上下文，随即返回文本 discarded 和错误 also discarded。",
-  "evidence": "simulation：教学快照由固定源码 78be98ad43752c007767bf1e66d4d8bd3e09ab59 的控制流推导；同输入的 Go 边界观测见 golden.json；非生产日志或模型思维。",
+  "input": "每次独立 Run；问题为「Agent 安全规范要求什么？」；默认模型/工具次数上限 4/2；工具定义是 read_document，参数 document_id 必须为 security-policy。模型提案 c1；读函数替身在内部同步调用 cancel()，随即返回文本 discarded 和错误 also discarded。",
+  "evidence": "simulation：教学快照由固定源码 78be98ad43752c007767bf1e66d4d8bd3e09ab59 的控制流推导；同输入的 Go 边界观测见 golden.json；原 X05 由另一协程取消，本次观测由读函数替身同步取消。只比较返回后的检查和结果。",
   "prediction": {
     "question": "读取返回时上下文已取消。Driver 报告什么，接纳的历史里有什么？",
     "choices": [
@@ -29,8 +29,8 @@
     },
     {
       "status": "paused",
-      "explanation": "读取内部取消上下文并返回；结果还未接纳。",
-      "snapshot": "方向：Driver → Read → Driver；在途：read(security-policy) 返回文本 discarded 和错误 also discarded，ctx 已取消。H=[U]；M/T=1/1；Final 为空；下一步先检查取消。"
+      "explanation": "读函数替身同步取消上下文并返回；结果还未接纳。",
+      "snapshot": "方向：Driver → 读函数替身 → Driver；在途：read(security-policy) 返回文本 discarded 和错误 also discarded，ctx 已取消。H=[U]；M/T=1/1；Final 为空；下一步先检查取消。"
     },
     {
       "status": "error",

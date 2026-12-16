@@ -50,20 +50,12 @@
       "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L118-L141"
     },
     {
-      "kind": "wide-figure",
-      "target": "history.svg"
-    },
-    {
       "kind": "source",
       "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/model/scripted.go#L9-L42"
     },
     {
       "kind": "source",
       "target": "https://github.com/linko-zhao/mini-agent-runtime/blob/78be98ad43752c007767bf1e66d4d8bd3e09ab59/internal/runtime/driver.go#L91-L102"
-    },
-    {
-      "kind": "wide-figure",
-      "target": "run.svg"
     },
     {
       "kind": "source",

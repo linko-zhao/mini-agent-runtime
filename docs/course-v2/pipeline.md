@@ -2,6 +2,8 @@
 
 [单课生产契约](../production/README.md)是生命周期与决策的唯一入口。[MAR 领域规则](../production/domain.md)把下列检查交给对应角色。本文件不授予制作、发布、Runtime 实现、标签或调度权限。生产使用仓内工具，不安装 Learning Toolkit，不启动 Worker 或 Reviewer CLI。
 
+已交付的首课隔离预览与证据见 [L01 冻结基线](../acceptance/L01/README.md)。
+
 ## 1. 一次只准备一个单元
 
 每次生产只处理一个有明确知识依赖的单元。先核对授权范围。前置核证席从仓库根运行只读选择器，保留完整 JSON 与退出码。

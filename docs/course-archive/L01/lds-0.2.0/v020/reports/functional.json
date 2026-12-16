@@ -1,0 +1,393 @@
+{
+  "agentId": "/root/functional",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": "aa16ee6434dc60591cff42a82fec8176b546e02e22c16ac7cc9ee8a254208700",
+  "role": "functional",
+  "round": 0,
+  "runId": "mar39",
+  "taskId": "functional-47df4dfcbb18",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "C07",
+      "reason": "实开所派页面，八个完整视口及临界尺寸均未见页面横溢。核看 320 目录、390 终态、宽屏和真缩放截图，正文、工作台及可用按钮在视口内，静态路径可读。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/presentation.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/320-toc.png",
+          "sha256": "c14ad5d9c18ad492da6f85e9215102d6823b0aaf146c002589a69a8596e154a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/390-reduced-0.png",
+          "sha256": "731eacc720b08851b7f62a38f503dddb90e6b56979cbb2d21183cfd1617277ca"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/1280x720.png",
+          "sha256": "bf3f88d59596fb8e8e95df01cb488bd49f34fbb0bb4c0beb3c911d96c9f6242a"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/zoom-200.png",
+          "sha256": "ba007fcf1fd9bbeb61abb6af0636ad91028382d94b17b4904abed04e444aaa2b"
+        }
+      ]
+    },
+    {
+      "checkId": "C08",
+      "reason": "核读讲义、答案、图及 Driver 的接纳顺序。用已校验的输入副本在 Go 1.27.4 离线复跑课内九项集成测试，全部通过。重复 ID 在第二次读取前拒绝，取消保留 U，CLI 输出人工审核及授权限制，符合 A1。页面明示模拟，未把教学快照当作 Go 实测。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence；在 protocol 副本按 content.md 261–277 行执行 go test 与 go run，完整参数见 protocol.log",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/protocol.log",
+          "sha256": "ad90b302f2cf973d69319831a08ec2a4850812e00a6cd53b73dc1e9213b07528"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/mobile-handout.png",
+          "sha256": "fa8306658a1b2fd7803c596997f43ac0360f3d3d3f854a7d0454071fab07f989"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/mobile-answer.png",
+          "sha256": "0abace31f460f516ed370ba91071407e9e35a0db2adfba4b1a5a00d527ca926c"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/fidelity.log",
+          "sha256": "a6fb169d932a47c943b1779b6c42070b292cb8453c7b5ee47b48f369626dce28"
+        }
+      ]
+    },
+    {
+      "checkId": "offline",
+      "reason": "仅有 preview.html。默认加载时无非预期请求或页面错误，两张图离线解码成功。补测主动请求 example.invalid 时由 default-src 拦截，extra.log 末两条控制台报错来自该负例。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence；node /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence/extra.cjs /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.log",
+          "sha256": "66c1da403c999c8e271c2164388fb73508bbc45a15410431da7d9301360aef44"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.cjs",
+          "sha256": "1f36901828c1e07f4eea980c4c05bc466d1e798e4ed531bdeb78ae4ffb3360ed"
+        }
+      ]
+    },
+    {
+      "checkId": "width-320",
+      "reason": "320×900 文档宽 320，目录可展开，标题换行。E 终态复位按钮另起一行，取消快照完整，焦点留在上一步。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/320.png",
+          "sha256": "be56047330146d0bf3d0146f14d04844bfdca13500165bb1e35057437ceb6e86"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/320-interactive-7.png",
+          "sha256": "8f77f3e559921fb776c2cfcb5d68a18828a548a6e4bfb50a14750d454f60f98a"
+        }
+      ]
+    },
+    {
+      "checkId": "width-390",
+      "reason": "390×844 目录初始收拢，图 2 适屏、原始尺寸及关闭均可用。A1 终态显示 4/4、快照及减少动效提示，无横向溢出。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/390-reduced-0.png",
+          "sha256": "731eacc720b08851b7f62a38f503dddb90e6b56979cbb2d21183cfd1617277ca"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/390-image-1-fit.png",
+          "sha256": "b0d4d30a105cbc851757945dad158212088ce90122b5f49d2351be4a70a9e517"
+        }
+      ]
+    },
+    {
+      "checkId": "wide",
+      "reason": "1280、1366、1440、1536、1920 的正文轴线偏移均为 0，左侧目录独立。1280 首屏目录与正文互不遮挡。负向测试中的人为目录偏移被正确检出。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/1280x720.png",
+          "sha256": "bf3f88d59596fb8e8e95df01cb488bd49f34fbb0bb4c0beb3c911d96c9f6242a"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/presentation.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        }
+      ]
+    },
+    {
+      "checkId": "breakpoints",
+      "reason": "在 480/481、767/768、1199/1200 及高 639/640/641 逐个打开。目录在 1200 起展开，超过 640 高才粘附。1440→320→1024→1440 八组终态和预测均保持。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        }
+      ]
+    },
+    {
+      "checkId": "zoom-200",
+      "reason": "扩展调用 chrome.tabs.setZoom 后回读 2，DPR 翻倍，CSS 宽减半。滚动追踪、目录与两图放大及关闭均通过，核看缩放首屏无横向裁切。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/zoom-200.png",
+          "sha256": "ba007fcf1fd9bbeb61abb6af0636ad91028382d94b17b4904abed04e444aaa2b"
+        }
+      ]
+    },
+    {
+      "checkId": "keyboard",
+      "reason": "Tab 先跳转链接后目录，焦点框清晰，Escape 收回并归还焦点。Space 选预测、Enter 提交及步进，终态可回退。每组有两个状态播报区域。图查看器支持关闭归焦。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html；node /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence/extra.cjs /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/320-toc.png",
+          "sha256": "c14ad5d9c18ad492da6f85e9215102d6823b0aaf146c002589a69a8596e154a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/presentation.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.log",
+          "sha256": "66c1da403c999c8e271c2164388fb73508bbc45a15410431da7d9301360aef44"
+        }
+      ]
+    },
+    {
+      "checkId": "reduced-motion",
+      "reason": "390 开启 prefers-reduced-motion，八组禁止自动播放，预测、手动步进、回退和复位均可用。A1 终态播放置灰并解释原因。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/390-reduced-0.png",
+          "sha256": "731eacc720b08851b7f62a38f503dddb90e6b56979cbb2d21183cfd1617277ca"
+        }
+      ]
+    },
+    {
+      "checkId": "no-js",
+      "reason": "320 禁脚本重新打开，展开原生目录、讲义、源码、答案及八个静态列表。无交互预测干扰，状态、解释、快照逐步与附件相同。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/320-static-0.png",
+          "sha256": "035632f7444514e7de47859c4923b38214e135285e5934f4e05badf60f82c9d2"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/static.png",
+          "sha256": "be56047330146d0bf3d0146f14d04844bfdca13500165bb1e35057437ceb6e86"
+        }
+      ]
+    },
+    {
+      "checkId": "navigation",
+      "reason": "逐个 Enter 激活 11 个内部链接，刷新、后退、前进均回到预期位置，两个中文答案深链自动展开。目录仅收八个普通 H2，滚动时当前项与所在章节一致。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence；node /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence/extra.cjs /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.log",
+          "sha256": "66c1da403c999c8e271c2164388fb73508bbc45a15410431da7d9301360aef44"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.cjs",
+          "sha256": "1f36901828c1e07f4eea980c4c05bc466d1e798e4ed531bdeb78ae4ffb3360ed"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/presentation.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        }
+      ]
+    },
+    {
+      "checkId": "scenario",
+      "reason": "八个独立回放。空选提交不解锁，错选、正选反馈和各步快照相符。暂停、继续、终态禁用、上一步和重试可用。播放中改选后再提交、开合静态步骤及播放中复位，等 1700ms 仍在第 0 步，复位后勾选数 0。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence；node /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence/extra.cjs /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18；node tests/test_mar_presentation.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.cjs",
+          "sha256": "1f36901828c1e07f4eea980c4c05bc466d1e798e4ed531bdeb78ae4ffb3360ed"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.log",
+          "sha256": "66c1da403c999c8e271c2164388fb73508bbc45a15410431da7d9301360aef44"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/presentation.log",
+          "sha256": "1147fa462c30854c030e0edbe2ef1cfd60ccc4db8d04ebee9c0e84c3421f9ac2"
+        }
+      ]
+    },
+    {
+      "checkId": "fidelity",
+      "reason": "复算 packet 输入、规则和脚本摘要，核对构建清单标识、可用构建文件、锁和正式 ZIP。页面壳、图及工作台脚本各一份。640 个正文文本及代码片段、标题顺序、两图字节、23 个绑定和固定链接位置吻合。源码复制、下载逐项核验。完整构建清单身份复算由交付环节负责。",
+      "status": "pass",
+      "environment": "Chromium 151.0.7922.34 Linux amd64 离线 file:// 单文件，Playwright 1.62.1，LDS 0.2.0",
+      "command": "node scripts/smoke-mar.mjs --html /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/page/preview.html --source /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input/docs/course-v2/l01-candidate/content.md --engineering /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/input --out /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence；node /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence/extra.cjs /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18；python /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18/evidence/check.py /workspace/work/runs/mar39/tasks/functional-47df4dfcbb18；node scripts/course_render/vendor/verify-vendor.mjs scripts/course_render/vendor/vendor-lock.json scripts/course_render/vendor/learning-design-system-0.2.0.zip",
+      "evidence": [
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.json",
+          "sha256": "8e865b82f3ac0bc0825b16d3a881421d88cf79e051cd390634892d765ca42a02"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/browser.jsonl",
+          "sha256": "834feb222ae211a4d7862d37a7a94f26e1aa127260d8e7d8aa4585becbf295a4"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.cjs",
+          "sha256": "1f36901828c1e07f4eea980c4c05bc466d1e798e4ed531bdeb78ae4ffb3360ed"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/extra.log",
+          "sha256": "66c1da403c999c8e271c2164388fb73508bbc45a15410431da7d9301360aef44"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/vendor.log",
+          "sha256": "bbf2f701e7dd620d5fccd411c85e53409ebccd57ca89b7f176acd3234a5a3ed9"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/check.py",
+          "sha256": "3f6213786be8ab222d7f2a3e768eeb9744c7f33f95359ffc039156f7b8a484da"
+        },
+        {
+          "path": "tasks/functional-47df4dfcbb18/evidence/fidelity.log",
+          "sha256": "a6fb169d932a47c943b1779b6c42070b292cb8453c7b5ee47b48f369626dce28"
+        }
+      ]
+    }
+  ],
+  "findings": []
+}

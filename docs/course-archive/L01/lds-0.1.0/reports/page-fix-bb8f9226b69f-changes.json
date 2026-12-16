@@ -1,0 +1,8 @@
+[
+  {
+    "findingId": "I11",
+    "before": "page:preview.html:588、754、1075 等。断网打开原页，展开 13 个源码折叠区，另检查实验数据和实践命令。320、390 下 15 个 pre 全部横溢，1440 下有 13 个横溢。原生成器仅设置局部滚动和焦点，未提供提示与关联。",
+    "after": "page:scripts/course_render/lesson.py、scripts/course_render/mar.py。用既有 unique_id 生成代码行对应的唯一提示 ID。源码和围栏共用渲染函数，在每个局部滚动 pre 前提供一个可见 .lds-scroll-cue，通过 aria-describedby 关联。源码提示随证据折叠，文本、出处、就近解释、表格和模拟区保持不变。",
+    "regression": "旧页专项复现 3 类失败。临时预览重复构建逐字节一致，30 项单测、结构与地图、专项、smoke 和 recheck.cjs 均通过。320、390、1440、320 无脚本与原生 200% 检查提示、ID 和方向键行尾。320 的 15 个代码框逐个比较新旧 Ctrl+C 与文本摘要。保留浏览器选区对两段围栏末尾换行的处理。待独立重建和页面复验。"
+  }
+]

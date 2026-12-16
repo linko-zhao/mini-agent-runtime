@@ -1,0 +1,116 @@
+[
+  {
+    "file": "lds/showcase/index.html",
+    "width": 1920,
+    "count": 5,
+    "types": [
+      "checkbox",
+      "radio"
+    ],
+    "maxDeviation": 0.006249999999999645
+  },
+  {
+    "file": "lds/showcase/index.html",
+    "width": 1440,
+    "count": 5,
+    "types": [
+      "checkbox",
+      "radio"
+    ],
+    "maxDeviation": 0.006249999999999645
+  },
+  {
+    "file": "lds/showcase/index.html",
+    "width": 1366,
+    "count": 5,
+    "types": [
+      "checkbox",
+      "radio"
+    ],
+    "maxDeviation": 0.006249999999999645
+  },
+  {
+    "file": "lds/showcase/index.html",
+    "width": 768,
+    "count": 5,
+    "types": [
+      "checkbox",
+      "radio"
+    ],
+    "maxDeviation": 0.006249999999999645
+  },
+  {
+    "file": "lds/showcase/index.html",
+    "width": 390,
+    "count": 5,
+    "types": [
+      "checkbox",
+      "radio"
+    ],
+    "maxDeviation": 0.006249999999999645
+  },
+  {
+    "file": "lds/showcase/index.html",
+    "width": 320,
+    "count": 5,
+    "types": [
+      "checkbox",
+      "radio"
+    ],
+    "maxDeviation": 0.006249999999999645
+  },
+  {
+    "file": "/workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html",
+    "width": 1920,
+    "count": 24,
+    "types": [
+      "radio"
+    ],
+    "maxDeviation": 0.0031250000000007105
+  },
+  {
+    "file": "/workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html",
+    "width": 1440,
+    "count": 24,
+    "types": [
+      "radio"
+    ],
+    "maxDeviation": 0.0031250000000007105
+  },
+  {
+    "file": "/workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html",
+    "width": 1366,
+    "count": 24,
+    "types": [
+      "radio"
+    ],
+    "maxDeviation": 0.0031250000000007105
+  },
+  {
+    "file": "/workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html",
+    "width": 768,
+    "count": 24,
+    "types": [
+      "radio"
+    ],
+    "maxDeviation": 0.0031250000000007105
+  },
+  {
+    "file": "/workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html",
+    "width": 390,
+    "count": 24,
+    "types": [
+      "radio"
+    ],
+    "maxDeviation": 0.0031250000000007105
+  },
+  {
+    "file": "/workspace/work/runs/mar39/tasks/build-3e7cb7647fed/artifacts/preview.html",
+    "width": 320,
+    "count": 24,
+    "types": [
+      "radio"
+    ],
+    "maxDeviation": 0.0031250000000007105
+  }
+]

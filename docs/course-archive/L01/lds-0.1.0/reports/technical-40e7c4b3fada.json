@@ -1,0 +1,155 @@
+{
+  "agentId": "/root/mar_technical",
+  "candidateId": "9f250136a6de37735c5850a620fd3ff5509fd09a346a4f758fb456e0a4fb969b",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "technical",
+  "round": 0,
+  "runId": "mar-20261214",
+  "taskId": "technical-40e7c4b3fada",
+  "version": "1.0.0",
+  "result": "pass",
+  "checks": [
+    {
+      "checkId": "fixed-source",
+      "status": "pass",
+      "command": "逐行阅读 content.md、render.json、固定 Go 与 Gate A，git show <SHA>:<path> 校核行段及 .github/workflows/r0.yml，python3 \"$e/source_check.py\" \"$t\"",
+      "environment": "Linux amd64，Python 3.12.14，Go 1.27.4，Git 本地固定对象，mar_technical 隔离席位。Go 运行设 GOWORK=off、GOPROXY=off、GOTOOLCHAIN=local。",
+      "evidence": [
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/claims.md",
+          "sha256": "4480e584e99c4c438b3f13b3b9111f1a98cc1b0acb495b9f581777b1bb37df2d"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/source_check.py",
+          "sha256": "e45622c547d2f4c9bb8edb43649ed147c240e6a0f8c874f16eac5fb9de87d5b7"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/sources.log",
+          "sha256": "ab7f57f5dc34f571d23df6a1dae59ea44d5336739bdd437b5330386beb5d6b05"
+        }
+      ],
+      "reason": "正文 7–11、41–150、231–247。预期冻结身份和固定原件一致。实核 26 项、25 个固定链接、25 绑定与声明相符，脚本退出 0。工程输入与历史本地提交相同，工作流指定 Ubuntu 24.04、Go 1.27.4。历史通过按固定验收记录归因，未重查远端作业。"
+    },
+    {
+      "checkId": "runtime",
+      "status": "pass",
+      "command": "按 cmd/runtime/main.go:15–39 → internal/runtime/driver.go:22–142 和 protocol.go、errors.go、model、document 逐行追踪，对照两张 SVG、讲义、答案和 integration 测试。独立探针 go run ./probe.go",
+      "environment": "Linux amd64，Python 3.12.14，Go 1.27.4，Git 本地固定对象，mar_technical 隔离席位。Go 运行设 GOWORK=off、GOPROXY=off、GOTOOLCHAIN=local。",
+      "evidence": [
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/claims.md",
+          "sha256": "4480e584e99c4c438b3f13b3b9111f1a98cc1b0acb495b9f581777b1bb37df2d"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/probe.go",
+          "sha256": "a5cc848bdb16a448432cf55af46fa2e199850566d02e567d0acc36c5c38c5345"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/probe.log",
+          "sha256": "a10960fbda99c55fd091380d647601dc2a754157618ce292f4de705f3cb86e58"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/observed.json",
+          "sha256": "f535c46468b6d5fa190e9a83991467258c1d5ba5e865a4c05ec7e848a6eb274c"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/reproduce.log",
+          "sha256": "6e45f3f074038860a0b369eb35647211b34c250a8e15f5e92f225f0d9a0eb218"
+        }
+      ],
+      "reason": "预计唯一生产调用点、先尝试后成组接纳。实见 driver:84 两次执行，119 一次读取，139–140 接纳后再问，99–101 追加 final。重复 ID 零新增读取，读中取消 1/1 仅 U，预算与依赖反例符合顺序，探针及测试退出 0。技术范围止于固定同步脚本。"
+    },
+    {
+      "checkId": "scenario",
+      "status": "pass",
+      "command": "逐组阅读八个 JSON 的 input、choices、feedback、steps，对照 content.md:154–209、269–294、golden.json 与独立观测。python3 \"$e/scenarios.py\" \"$e\"",
+      "environment": "Linux amd64，Python 3.12.14，Go 1.27.4，Git 本地固定对象，mar_technical 隔离席位。Go 运行设 GOWORK=off、GOPROXY=off、GOTOOLCHAIN=local。",
+      "evidence": [
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/claims.md",
+          "sha256": "4480e584e99c4c438b3f13b3b9111f1a98cc1b0acb495b9f581777b1bb37df2d"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/scenarios.py",
+          "sha256": "98f2db5131a38224d373a62b33dccdd74773cb23e962829ddc6c25deaf348096"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/delta.log",
+          "sha256": "816ab00166b0364db582eeb1c7341366c9d8f4a3e0c82a94eceb84e0fc8e1631"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/probe.go",
+          "sha256": "a5cc848bdb16a448432cf55af46fa2e199850566d02e567d0acc36c5c38c5345"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/observed.json",
+          "sha256": "f535c46468b6d5fa190e9a83991467258c1d5ba5e865a4c05ec7e848a6eb274c"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/probe.log",
+          "sha256": "a10960fbda99c55fd091380d647601dc2a754157618ce292f4de705f3cb86e58"
+        }
+      ],
+      "reason": "八例全部观测预期逐字段等同，实测差异为零。12 次模型与 5 次读函数进入对应 34 个双向事件，含 1 次替身。核对 24 项选择反馈与 33 个快照，脚本退出 0。接纳位置由原件推导。只比较 X05 两种取消方式返回后的判定，无浏览器实测。"
+    },
+    {
+      "checkId": "reproduction",
+      "status": "pass",
+      "command": "隔离副本按 content.md:264–265 实跑，另跑 go test -count=1 -v ./integration、go test -count=1 -v ./...、CGO_ENABLED=1 go test -race -count=1 ./...、go vet ./...、构建与 strace。参数见日志。",
+      "environment": "Linux amd64，Python 3.12.14，Go 1.27.4，Git 本地固定对象，mar_technical 隔离席位。Go 运行设 GOWORK=off、GOPROXY=off、GOTOOLCHAIN=local。",
+      "evidence": [
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/claims.md",
+          "sha256": "4480e584e99c4c438b3f13b3b9111f1a98cc1b0acb495b9f581777b1bb37df2d"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/reproduce.log",
+          "sha256": "6e45f3f074038860a0b369eb35647211b34c250a8e15f5e92f225f0d9a0eb218"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/cli.log",
+          "sha256": "13d60a3bbf62f9a122d7f3f06e09eade66635d5e30f3da419627639293413a38"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/sources.log",
+          "sha256": "ab7f57f5dc34f571d23df6a1dae59ea44d5336739bdd437b5330386beb5d6b05"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/probe.log",
+          "sha256": "a10960fbda99c55fd091380d647601dc2a754157618ce292f4de705f3cb86e58"
+        }
+      ],
+      "reason": "预期所选测试、完整套件、race、vet、构建与 A1 均退出 0，实测相符且无跳过。空串和缺参分别退出 1 和 2，正常 CLI 空环境网络跟踪为 0 字节。复位后 A1 与原结果相同。使用逐文件比对 Git 对象的席位副本，未执行第 260–261 行归档解包。"
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "MAR-TECH-01",
+      "severity": "P3",
+      "location": "content:docs/course-v2/l01-candidate/content.md:148",
+      "problem": "同时出现工具名错误和响应超限时，单读错误分类段可能以为总先报 ErrProtocol。把 other 的 MaxResponseBytes 设为 28，实际先报 ErrBudget。",
+      "recommendation": "可补一句多项检查不通过时取最先触发的错误。复验同一 other 在默认和 28 字节上限下分别为 ErrProtocol、ErrBudget，均 1/0 且只有 U。",
+      "evidence": [
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/probe.go",
+          "sha256": "a5cc848bdb16a448432cf55af46fa2e199850566d02e567d0acc36c5c38c5345"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/probe.log",
+          "sha256": "a10960fbda99c55fd091380d647601dc2a754157618ce292f4de705f3cb86e58"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/observed.json",
+          "sha256": "f535c46468b6d5fa190e9a83991467258c1d5ba5e865a4c05ec7e848a6eb274c"
+        },
+        {
+          "path": "tasks/technical-40e7c4b3fada/evidence/claims.md",
+          "sha256": "4480e584e99c4c438b3f13b3b9111f1a98cc1b0acb495b9f581777b1bb37df2d"
+        }
+      ],
+      "disposition": "suggestion",
+      "reason": "第 92 行已有大小检查顺序，实际实验使用默认上限且结论正确，属于多重异常说明建议。"
+    }
+  ]
+}

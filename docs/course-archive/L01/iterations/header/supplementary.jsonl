@@ -1,0 +1,13 @@
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_builder"}, "assignment": "通用标题栏与渲染规范", "recordedAt": "2026-12-15T09:00:57.830692+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_smoke"}, "assignment": "浏览器标题栏验收", "recordedAt": "2026-12-15T09:00:57.830812+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_gate"}, "assignment": "生产收件校验", "recordedAt": "2026-12-15T09:00:57.830883+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_index"}, "assignment": "状态及历史证据入口", "recordedAt": "2026-12-15T09:01:09.884298+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_engineering"}, "assignment": "工程独立审查", "recordedAt": "2026-12-15T09:04:12.037404+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_fix"}, "assignment": "标题透明及身份与内层唯一性检测整改", "recordedAt": "2026-12-15T09:06:04.124867+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_recheck"}, "assignment": "最终工程复核", "recordedAt": "2026-12-15T09:08:03.463560+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_archive"}, "assignment": "工程证据整理", "recordedAt": "2026-12-15T09:08:45.732053+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_diagnosis"}, "assignment": "紧凑目录历史回退根因核证", "recordedAt": "2026-12-15T09:13:16.874672+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_history_test"}, "assignment": "键盘快速回退回归", "recordedAt": "2026-12-15T09:15:24.714646+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_history_archive"}, "assignment": "故障轨迹整理", "recordedAt": "2026-12-15T09:17:54.798751+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_fix_review"}, "assignment": "历史回退修复工程复核", "recordedAt": "2026-12-15T09:19:05.459905+00:00"}
+{"tool": "collaboration.spawn_agent", "fork_turns": "none", "response": {"task_name": "/root/header_package"}, "assignment": "交付档案封装", "recordedAt": "2026-12-15T09:32:15.511744+00:00"}

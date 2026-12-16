@@ -1,0 +1,18 @@
+test_c01_headings_anchors_and_neutral_unbound_content (test_course_render.CourseRenderCliTest.test_c01_headings_anchors_and_neutral_unbound_content) ... ok
+test_c02_c03_semantic_elements_and_closed_bindings (test_course_render.CourseRenderCliTest.test_c02_c03_semantic_elements_and_closed_bindings) ... ok
+test_c04_embedded_resources_and_static_simulation (test_course_render.CourseRenderCliTest.test_c04_embedded_resources_and_static_simulation) ... ok
+test_c05_bad_vendor_digest_does_not_overwrite (test_course_render.CourseRenderCliTest.test_c05_bad_vendor_digest_does_not_overwrite) ... ok
+test_c05_invalid_inputs_do_not_overwrite (test_course_render.CourseRenderCliTest.test_c05_invalid_inputs_do_not_overwrite) ... ok
+test_c06_repeatable_and_protected_outputs_rejected (test_course_render.CourseRenderCliTest.test_c06_repeatable_and_protected_outputs_rejected) ... ok
+test_fixed_document_anchor_and_code_example_preserve_source_evidence (test_course_render.CourseRenderCliTest.test_fixed_document_anchor_and_code_example_preserve_source_evidence) ... ok
+test_header_uses_plain_escaped_lesson_title_and_preserves_body_heading (test_course_render.CourseRenderCliTest.test_header_uses_plain_escaped_lesson_title_and_preserves_body_heading) ... ok
+test_local_excerpt_is_linked_and_checked_against_single_fixed_line (test_course_render.CourseRenderCliTest.test_local_excerpt_is_linked_and_checked_against_single_fixed_line) ... ok
+test_native_lds_shell_and_figure_assets_once_in_order (test_course_render.CourseRenderCliTest.test_native_lds_shell_and_figure_assets_once_in_order) ... ok
+test_ordinary_images_in_body_and_disclosure_share_one_reading_per_image (test_course_render.CourseRenderCliTest.test_ordinary_images_in_body_and_disclosure_share_one_reading_per_image) ... ok
+test_raster_requires_decodable_content (test_course_render.CourseRenderCliTest.test_raster_requires_decodable_content) ... ok
+test_symlink_outside_candidate_is_not_embedded (test_course_render.CourseRenderCliTest.test_symlink_outside_candidate_is_not_embedded) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 8.892s
+
+OK

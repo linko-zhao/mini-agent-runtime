@@ -1,0 +1,180 @@
+{
+  "agentId": "/root/header_rebuild",
+  "candidateId": "e2b6f2e17b91550d06b3bc26f41b0961e2f26d92d3105572e7b76b78381f34d2",
+  "lessonId": "L01",
+  "pageId": null,
+  "role": "build",
+  "round": 1,
+  "runId": "mar39",
+  "taskId": "build-4a4731c5eb31",
+  "version": "1.0.0",
+  "checks": [
+    {
+      "checkId": "C01",
+      "status": "pass",
+      "command": "python scripts/course.py build --controller /root --root /workspace/work/runs --run mar39 --task build-4a4731c5eb31 --execute",
+      "environment": "{\"LDS\": \"0.2.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "目录、中文与重复锚点及未绑定内容测试通过",
+      "evidence": [
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-3.log",
+          "sha256": "ed87b6fe820601b036ae8b421daeedc770585f94c1ff40c09edc5090b6ecb28a"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        }
+      ]
+    },
+    {
+      "checkId": "C02",
+      "status": "pass",
+      "command": "python scripts/course.py build --controller /root --root /workspace/work/runs --run mar39 --task build-4a4731c5eb31 --execute",
+      "environment": "{\"LDS\": \"0.2.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "语义元素、标题转义与固定行代码保真回归通过",
+      "evidence": [
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-3.log",
+          "sha256": "ed87b6fe820601b036ae8b421daeedc770585f94c1ff40c09edc5090b6ecb28a"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        }
+      ]
+    },
+    {
+      "checkId": "C03",
+      "status": "pass",
+      "command": "python scripts/course.py build --controller /root --root /workspace/work/runs --run mar39 --task build-4a4731c5eb31 --execute",
+      "environment": "{\"LDS\": \"0.2.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "折叠绑定及源码出处检查通过，拒绝默认展开或无分类实现",
+      "evidence": [
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-3.log",
+          "sha256": "ed87b6fe820601b036ae8b421daeedc770585f94c1ff40c09edc5090b6ecb28a"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-5.log",
+          "sha256": "04c8077079cc76126f14ed8474e6af63d5ed5fcfe1e0369aa05b2a0e073a4be1"
+        }
+      ]
+    },
+    {
+      "checkId": "C04",
+      "status": "pass",
+      "command": "python scripts/course.py build --controller /root --root /workspace/work/runs --run mar39 --task build-4a4731c5eb31 --execute",
+      "environment": "{\"LDS\": \"0.2.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "内嵌资源、静态模拟及本地附件通过，远程或缺失资源被拒",
+      "evidence": [
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-3.log",
+          "sha256": "ed87b6fe820601b036ae8b421daeedc770585f94c1ff40c09edc5090b6ecb28a"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-5.log",
+          "sha256": "04c8077079cc76126f14ed8474e6af63d5ed5fcfe1e0369aa05b2a0e073a4be1"
+        }
+      ]
+    },
+    {
+      "checkId": "C05",
+      "status": "pass",
+      "command": "python scripts/course.py build --controller /root --root /workspace/work/runs --run mar39 --task build-4a4731c5eb31 --execute",
+      "environment": "{\"LDS\": \"0.2.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "错误摘要与非法输入均未覆盖旧产物",
+      "evidence": [
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-3.log",
+          "sha256": "ed87b6fe820601b036ae8b421daeedc770585f94c1ff40c09edc5090b6ecb28a"
+        }
+      ]
+    },
+    {
+      "checkId": "C06",
+      "status": "pass",
+      "command": "python scripts/course.py build --controller /root --root /workspace/work/runs --run mar39 --task build-4a4731c5eb31 --execute && python /workspace/work/runs/mar39/tasks/build-4a4731c5eb31/evidence/clean.py",
+      "environment": "{\"LDS\": \"0.2.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "双构建及两次干净检出重建逐字节一致，受保护输出拒写，工作区保持干净",
+      "evidence": [
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-5.log",
+          "sha256": "04c8077079cc76126f14ed8474e6af63d5ed5fcfe1e0369aa05b2a0e073a4be1"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-6.log",
+          "sha256": "5390c73d50c9f12d5789575e10b269e7d3a7dfec56c17544b0cf909bfaa46392"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-7.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-8.log",
+          "sha256": "db7654a6bd291c82cf4d6c342d37a4de9e91fdc35c3b285ae8df7b2082a39fae"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/clean.py",
+          "sha256": "349d9912d2bb4e03017aa4bd95fbeacc50a77952d1cade0ec446c7beef978989"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/clean.log",
+          "sha256": "bff6880a4a6b1db6d37c7c3c59e9cca8cc19f9886d53c0a8c53554cdaa888f2f"
+        }
+      ]
+    },
+    {
+      "checkId": "mar-static",
+      "status": "pass",
+      "command": "python scripts/course.py build --controller /root --root /workspace/work/runs --run mar39 --task build-4a4731c5eb31 --execute",
+      "environment": "{\"LDS\": \"0.2.0\", \"executable\": \"/workspace/work/env/bin/python\", \"git\": \"git version 2.56.1\", \"markdown-it-py\": \"4.0.0\", \"mdurl\": \"0.1.2\", \"node\": \"v24.22.3\", \"npm\": \"11.19.1\", \"pillow\": \"12.3.0\", \"python\": \"3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]\", \"system\": \"Linux-6.18.64-x86_64-with-glibc2.41\"}",
+      "reason": "LDS 0.2.0 ZIP 与锁匹配，37 项测试无跳过，Markdown、课程结构和选课均通过，已发布零课",
+      "evidence": [
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-0.log",
+          "sha256": "bbf2f701e7dd620d5fccd411c85e53409ebccd57ca89b7f176acd3234a5a3ed9"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-1.log",
+          "sha256": "79c05664f6808ec20e686485818182d7720b255cf203cddacaf88ea45f3aac74"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-2.log",
+          "sha256": "8718dcd54186e50ae949cad33c2774476e23ec32dc0d84361d8d7610de949561"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-3.log",
+          "sha256": "ed87b6fe820601b036ae8b421daeedc770585f94c1ff40c09edc5090b6ecb28a"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-4.log",
+          "sha256": "62d5af0b1d152d0249001ba67e2fe171448394aba68eb1e443cb60726f8185af"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-9.log",
+          "sha256": "0baa7780f515dbc33cfc2449b9b07cc290d67ad5aa443c253ac408f112ab4e10"
+        },
+        {
+          "path": "tasks/build-4a4731c5eb31/evidence/command-10.log",
+          "sha256": "0a0312130f67b4d2ff72e83ff942a63a0b96131e03ce9f5f56649d0241773623"
+        }
+      ]
+    }
+  ],
+  "result": "pass",
+  "artifacts": [
+    {
+      "path": "tasks/build-4a4731c5eb31/artifacts/preview.html",
+      "sha256": "db6114a7edf67028782b8904b391bbc40baa0f0c5c5d75ef72a43633c29efb7b"
+    },
+    {
+      "path": "tasks/build-4a4731c5eb31/artifacts/repeat.html",
+      "sha256": "db6114a7edf67028782b8904b391bbc40baa0f0c5c5d75ef72a43633c29efb7b"
+    },
+    {
+      "path": "tasks/build-4a4731c5eb31/evidence/build.json",
+      "sha256": "4926c1df9b6bd2e7c723d60e7d558b495103d1d71b2a7e87a773f7871b19067c"
+    }
+  ],
+  "summary": "S6 重建通过。两次独立检出分别核实冻结候选、规则和构建输入，四份输出一致。仅隔离预览，待 S7 双审。"
+}

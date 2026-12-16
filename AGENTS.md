@@ -7,7 +7,7 @@
 - 历史档案 archive/legacy-course-day34-2026-12-04，SHA e3feaadaa0d013dc5e2785ab384a87a526ff6c8e。
 - 首次清理快照 archive/pre-greenfield-reset-2026-12-04，SHA 63ae49f8d2ad2ea8ad74bfae35f6630ad496d972。
 - 两份归档分支不得被后续自动化更新、删除或覆盖；既有 main 课件的本地副本、原路径与外部隔离记录统一从 [课件归档索引](docs/course-archive/README.md) 进入。
-- 新一轮课程从 L01 开始，发布只查现行 [manifest](docs/course-v2/manifest.json)。归档状态不进入新进度。
+- 新一轮课程从 L01 开始。首课隔离预览与历史回读从 [L01 冻结基线](docs/acceptance/L01/README.md)进入，发布只查现行 [manifest](docs/course-v2/manifest.json)。归档状态不进入新进度。
 - 原「Agent Runtime 56 天学习」自动化保持暂停；未经授权不得修改、删除、恢复或触发。
 
 ## 规范与事实优先级
@@ -36,4 +36,4 @@
 
 生产生命周期、判定与回退只按单课生产契约。每项实质任务、每次整改和每席复审均派全新空白上下文的独立子 Agent。脚本由相应子 Agent 实跑，主控不得代审。按[教学规范](TEACHING-GUIDE.md)核对专业门禁，预授权内自动推进，无需逐课人工确认。资源、权限或证据不足时按契约保留断点和阻断原因。
 
-按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md)分别核对制作、发布和调度授权。默认只交付隔离预览。课程生产不写 Runtime、个人工作区、归档或调度。无发布授权不写正式路径。生产 CLI 和全自动执行器待实现，现有构建器不能执行生产决策。共享工具链接入变更另按 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 执行。
+按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md)分别核对制作、发布和调度授权。默认只交付隔离预览。课程生产不写 Runtime、个人工作区、归档或调度。无发布授权不写正式路径。按[主控执行手册](docs/production/controller.md)使用本地 CLI，独立派工需 Codex 主控。共享工具链接入变更另按 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 执行。

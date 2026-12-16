@@ -77,16 +77,17 @@ def page(lesson, archive):
     from html import escape
 
     toc, body = lesson.render()
+    tools = f'<a class="lds-header-lab" href="#{lesson.lab}">去实验 ↓</a>' if lesson.lab else ""
+    if lesson.options:
+        tools += ('<select class="lds-compact-nav" aria-label="章节定位" disabled><option value="">目录</option>'
+                  + "".join(lesson.options) + "</select>")
+    title = escape(lesson.headings[0].title)
     try:
         with ZipFile(archive) as assets:
             css = "\n".join(assets.read(name).decode("utf-8") for name in STYLES)
-            shell = assets.read("runtime/page-shell.js").decode("utf-8")
-            # v0.1.0 compares encoded URL hashes with DOM IDs. Decode at its two lookup sites.
-            for expression in ("link.hash.slice(1)", "location.hash.slice(1)"):
-                if shell.count(expression) != 1:
-                    raise ValueError("LDS page-shell hash adapter needs review for this release")
-                shell = shell.replace(expression, f"fragmentId({expression.removesuffix('.slice(1)')})")
-            script = (SCRIPTS / "course_render/fragments.js").read_text(encoding="utf-8") + "\n" + shell
+            script = (SCRIPTS / "course_render/fragments.js").read_text(encoding="utf-8")
+            for name in ("runtime/page-shell.js", "runtime/figure.js"):
+                script += "\n" + assets.read(name).decode("utf-8")
             if lesson.has_workbench:
                 script += "\n" + assets.read("workbench/workbench.js").decode("utf-8")
                 script += "\n" + (SCRIPTS / "course_render/scenario.js").read_text(encoding="utf-8")
@@ -98,16 +99,65 @@ def page(lesson, archive):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>{escape(lesson.headings[0].title)}</title>
+<title>{title}</title>
 <style>{css}
-:root {{ --lds-header-height: 0px; }}
-.lds-page-content img {{ max-inline-size: 100%; height: auto; }}
-.lds-figure-scroll > img {{ max-inline-size: none; }}
-.lds-workbench [hidden] {{ display: none !important; }}
+/* Keep focus until the LDS media query listener transfers it. */
+:root[data-lds-compact-nav] .lds-toc:focus-within,
+:root[data-lds-compact-nav] .lds-compact-nav:focus {{ display: block; }}
+.lds-brand {{ flex: 1 1 6rem; min-inline-size: 0; }}
+.mar-lesson-title {{
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}}
+.lds-page-content img:not(.lds-figure img) {{ max-inline-size: 100%; height: auto; }}
+[data-mar-scenario] [hidden] {{ display: none !important; }}
+[data-workbench-predictions] fieldset {{
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  margin: 0 0 var(--space-3);
+  overflow-wrap: anywhere;
+}}
+[data-workbench-predictions] legend {{ padding: 0; max-inline-size: 100%; font-weight: var(--font-weight-medium); }}
+[data-mar-scenario] [data-code-kind="run-data"] {{ white-space: break-spaces; overflow-wrap: anywhere; }}
+[data-workbench-canvas] {{ flex-wrap: wrap; }}
+[data-workbench-canvas] .lds-workbench-node {{ flex-basis: 2rem; }}
+[data-mar-scenario] {{ scroll-margin-block-start: calc(var(--lds-header-height) + var(--space-4)); }}
+[data-mar-scenario] .lds-workbench-line {{ display: grid; grid-template-columns: 10rem minmax(0,1fr); }}
+[data-mar-scenario] [data-workbench-status] {{ min-block-size: 2lh; max-inline-size: 100%; }}
+[data-mar-scenario] .mar-stack {{ display: grid; grid-template-columns: minmax(0,1fr); }}
+.mar-stack > * {{ grid-area: 1 / 1; }}
+.mar-stack > [aria-hidden] {{ visibility: hidden; }}
+@media (max-width: 32rem) {{
+  [data-mar-scenario] .lds-workbench-line {{ grid-template-columns: minmax(0,1fr); }}
+}}
+[data-mar-scenario] .mar-input {{ grid-column: auto; }}
+@media (max-width: 36rem) {{
+  [data-mar-scenario] > :is(.mar-input, form) {{ grid-column: 1 / -1; }}
+  .lds-figure-header:has(.lds-figure-open) {{ flex-wrap: wrap; }}
+  .lds-figure-header:has(.lds-figure-open) .mar-zoom-hint {{
+    display: block; flex-basis: 100%; color: var(--text-secondary); font-size: 1rem;
+  }}
+}}
+.mar-zoom-hint {{ display: none; }}
 </style>
 </head>
 <body>
 <a class="lds-skip-link" href="#{lesson.main_id}">跳到正文</a>
+<header class="lds-page-header">
+  <div class="lds-header-inner">
+    <div class="lds-brand"><strong class="mar-course-name" title="Mini Agent Runtime">MAR</strong>
+    <span class="mar-lesson-title">{title}</span></div>
+    <div class="lds-header-tools">{tools}</div>
+  </div>
+</header>
 <div class="lds-page-shell">
 <details class="lds-toc"><summary>目录</summary><nav aria-label="目录"><ul>{toc}</ul></nav></details>
 <main class="lds-page-content" id="{lesson.main_id}" tabindex="-1">

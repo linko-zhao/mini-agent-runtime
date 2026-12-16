@@ -1,0 +1,55 @@
+missing MAR {
+  width: 1280,
+  height: 720,
+  y: 0,
+  header: [ 0, 0, 1280, 65 ],
+  position: 'sticky',
+  title: 'L01 模型如何通过工具回答文档问题',
+  visible: true,
+  error: null,
+  phase: 'start'
+}
+transparent text {
+  width: 1280,
+  height: 720,
+  y: 0,
+  header: [ 0, 0, 1280, 65 ],
+  position: 'sticky',
+  title: 'L01 模型如何通过工具回答文档问题',
+  visible: true,
+  error: null,
+  phase: 'start'
+}
+duplicate inner {
+  width: 1280,
+  height: 720,
+  y: 0,
+  header: [ 0, 0, 1280, 129 ],
+  position: 'sticky',
+  title: 'L01 模型如何通过工具回答文档问题',
+  visible: true,
+  error: null,
+  phase: 'start'
+}
+bad title {
+  width: 1280,
+  height: 720,
+  y: 0,
+  header: [ 0, 0, 1280, 65 ],
+  position: 'sticky',
+  title: 'bad',
+  visible: true,
+  error: 'page header title',
+  phase: 'start'
+}
+hidden {
+  width: 1280,
+  height: 720,
+  y: 0,
+  header: [ 0, 0, 1280, 65 ],
+  position: 'sticky',
+  title: '',
+  visible: false,
+  error: 'page header title',
+  phase: 'start'
+}
