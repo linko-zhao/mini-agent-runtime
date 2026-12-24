@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/linko-zhao/mini-agent-runtime",
+  "commit": "2be7ae3bcd87a1a87241938233193d371c57e796",
+  "candidateId": "e6a0d7346bb9aa3c54434eeec73a47e9117c8d247c414ac79f9fcd4da1674ad8",
+  "resourceRoot": "docs/course-v2/l02-candidate",
+  "markdown": "docs/course-v2/l02-candidate/content.md",
+  "optionalRender": "docs/course-v2/l02-candidate/render.json",
+  "sha256": "SHA256SUMS",
+  "toolkit": {
+    "repository": "https://github.com/linko-zhao/learning-toolkit",
+    "commit": "ef1cd1b9b98465d050451ad2f1ec91ba2d6fdd9e3e3961125fd7b404382e4fb3",
+    "authoring": {
+      "path": "docs/authoring.md",
+      "sha256": "7ee0b18ff44751eaed32ad922f3a17415518b1590e939f92708bb4f2cbb125f5"
+    }
+  },
+  "expectations": "README.md",
+  "limitations": "README.md",
+  "revisions": "README.md"
+}

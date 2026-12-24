@@ -1,0 +1,15 @@
+{
+  "preview": [
+    {"resource": "./snippets/testdata/model.go"},
+    {"resource": "./snippets/testdata/scripted.go"},
+    {"resource": "./snippets/testdata/document.go"},
+    {"resource": "./snippets/testdata/driver.go"},
+    {"resource": "./snippets/testdata/protocol.go"},
+    {"resource": "./snippets/testdata/protocol_test.go"},
+    {"resource": "./snippets/testdata/runtime_test.go"}
+  ],
+  "collapse": [{"section": ["参考答案"]}],
+  "workbench": [
+    {"section": ["配对实验"], "script": "./workbench/pair.js", "style": "./workbench/pair.css"}
+  ]
+}

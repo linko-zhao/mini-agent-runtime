@@ -1,0 +1,58 @@
+section {
+  --line: color-mix(in srgb, currentColor 24%, transparent);
+  --wash: color-mix(in srgb, currentColor 5%, transparent);
+  padding: clamp(.75rem, 3vw, 1.4rem);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  font: 1rem/1.65 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+[hidden] { display: none !important }
+header, label, .controls, .predict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+header { justify-content: space-between }
+header strong { font-size: 1.15rem }
+p { margin: .55rem 0 }
+ol { padding: 0; margin: 1rem 0; border-top: 1px solid var(--line) }
+li {
+  display: flex;
+  flex-wrap: wrap;
+  padding: .75rem .25rem;
+  border-bottom: 1px solid var(--line);
+  gap: .25rem .75rem;
+}
+li b { flex: 0 1 6rem }
+li span { flex: 1 1 15rem }
+code, li b {
+  font: 600 .95rem/1.65 ui-monospace, monospace;
+  letter-spacing: 0;
+}
+code { background: var(--wash); padding: .15rem .3rem }
+button, select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .4rem .8rem;
+  border: 1px solid currentColor;
+  border-radius: .45rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+option { background: Canvas; color: CanvasText }
+button:disabled { opacity: .46; cursor: default }
+button:enabled:hover, select:hover { background: var(--wash) }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
+.predict strong { margin-right: auto }
+.step {
+  background: var(--wash);
+  border-inline-start: 3px solid currentColor;
+  padding: .8rem 1rem;
+  margin-block: 1rem;
+}
+.step p:last-child { font-size: .92rem; margin-bottom: 0 }
+.controls button:last-child { margin-left: auto }
