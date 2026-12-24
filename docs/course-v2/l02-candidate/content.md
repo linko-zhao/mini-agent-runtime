@@ -15,7 +15,7 @@
 |T · Driver 封装读取结果|tool|发布前必须由人工审核；工具建议不是执行授权。|无|c1|
 |F · 模型|assistant|安全规范要求：发布前必须由人工审核；工具建议不是执行授权。|无|无|
 
-**第一次交接，模型把想做的事交给 Driver。** P 的 `Call.Name` 选动作，`Call.Arguments` 里的 `document_id` 选材料，`Call.ID` 给这次申请取号。即使连续两次读同一份规范，动作和材料都相同，两次申请也得分得开。
+**第一次交接，模型把想做的事交给 Driver。** P 的 `Call.Name` 选动作，`Call.Arguments` 里的 `document_id` 选材料，`Call.ID` 给这次申请取号，Driver 要求这个编号非空。即使连续两次读同一份规范，动作和材料都相同，两次申请也得分得开。
 
 **第二次交接，Driver 把读到的内容送回模型。** 读取函数只收到上下文和文档编号，交回字符串和错误。它连 `c1` 都没收到。知道这段文字答复了哪次申请的是 Driver，所以由它把 P 的 `Call.ID` 写到 T 的 `ToolCallID`。说「核对 CallID」，就是跨这两个位置比较。相邻的 P 和 T 合起来才是一组完整的工具消息。
 
@@ -127,6 +127,8 @@ Driver 验证响应，复制消息，再查上下文，追加 F 后返回。此�
 结束取决于收到什么响应。R0-X01B 换用首轮直接返回合法 `final` 的模型，得到 [U, F] 和 1/0。R0-X02 首轮若给出 `length`，即使代码里定义了这个名称，Driver 也不支持这种结束方式，返回 `ErrProtocol`、[U] 和 1/0。
 
 分开查两个判断点。[internal/model/scripted.go](./snippets/testdata/scripted.go) 第 16–42 行 Scripted.Generate 决定脚本返回什么。[internal/runtime/driver.go](./snippets/testdata/driver.go) 第 13–46 行 Limits、Result、Driver、New 和第 47–142 行 Driver.Run 说明宿主怎样处理返回值，其中第 118–140 行区分了读取、暂存和接纳。
+
+按源码推断，若只把第二轮副本中的 `P.Call.ID` 和 `T.ToolCallID` 都改成空字符串，脚本在三条消息的分支里仍会判定两者相等并作答（`scripted.go` 第 32–38 行），但真实 Driver 在首轮就会以 `ErrProtocol` 拒绝空编号提案，根本不会读取文档（`driver.go` 第 91–93 行，`protocol.go` 第 74–78 行）。
 
 ## 如果只差一个字节
 
