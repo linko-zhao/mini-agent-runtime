@@ -1,0 +1,11 @@
+a6ce9481f65c5e29ae1bbfd2f12bdd1fb1122a6579fbdc0cef6be33a73f9632a  docs/course-v2/l02-candidate/content.md
+29e4c6602b2a2f37e73c5306d178e12abcc99675e9b03610d051d9db02f9a7d6  docs/course-v2/l02-candidate/render.json
+3ba4f79b5f043bad38458d8f73bcfe09d68c951a2bb34592f2b8a8246f7fe6eb  docs/course-v2/l02-candidate/snippets/testdata/document.go
+eef9c906af81461a7e90d5c31be270ede585d881933dd2cc267a0f690e35593c  docs/course-v2/l02-candidate/snippets/testdata/driver.go
+bcd0f91cac766dc16f23ad53fe34392109631a0ac1ee2d59a482c569fadb76c0  docs/course-v2/l02-candidate/snippets/testdata/model.go
+0c593dc6c3f965a33c8a997c2e5e2c05caa8ef0a7a555fc144d5a4cf3de495c1  docs/course-v2/l02-candidate/snippets/testdata/protocol.go
+3e93fbc5999151634f64327c68957a7b6f4c57a0de1eefbb2e76acc42d79f768  docs/course-v2/l02-candidate/snippets/testdata/protocol_test.go
+d5b631fd992c16a853255306ab81bf4092928f40bffa928cbb32055a9c5766d1  docs/course-v2/l02-candidate/snippets/testdata/runtime_test.go
+90c09a5f1e25752029ad409fde7ba6d6f1b7acf4df1aaea7dd1702255268913d  docs/course-v2/l02-candidate/snippets/testdata/scripted.go
+390bc0afa436fdb43ece938224de09e9a2d00620a3a8a8f64e55f9133c570a89  docs/course-v2/l02-candidate/workbench/pair.css
+67b29e8071f877bda024165380213cf8924f79f7c9d6ee39eef05f147dd236b4  docs/course-v2/l02-candidate/workbench/pair.js
