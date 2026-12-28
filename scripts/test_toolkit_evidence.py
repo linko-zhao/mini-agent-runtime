@@ -326,6 +326,42 @@ class EvidenceTest(unittest.TestCase):
                                 self.assertEqual(row['diagnostics'], [] if report else None)
                                 self.assertIs(row['success'], True if report else None)
 
+    def test_declared_attempts_without_logs(self):
+        def damaged(repo, r, req):
+            call = self.fixture(repo, r, req)
+            folder = r / 'evidence/commands'
+            if missing == '004':
+                for path in folder.glob('004.*'):
+                    path.unlink()
+            else:
+                shutil.rmtree(folder)
+                if missing == 'empty':
+                    folder.mkdir()
+            if lost:
+                (r / 'control' / lost).unlink()
+            return call
+
+        with patch.object(evidence, 'invoke', damaged):
+            for missing in ('directory', 'empty', '004'):
+                for lost in (None, 'result.json', 'adapter.stdout'):
+                    with self.subTest(missing=missing, lost=lost):
+                        _, rows = self.execute(2)
+                        self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
+                        for name in ('check', 'build'):
+                            row = rows[name]
+                            if missing == '004' and name == 'check':
+                                self.assertEqual(row['status'], 'pass')
+                                self.assertEqual(row['exit'], 0)
+                                continue
+                            self.assertEqual(row['status'], 'fail')
+                            self.assertEqual(row['errorSource'], 'evidence')
+                            for field in ('command', 'exit', 'success', 'diagnostics', 'bytes', 'output'):
+                                self.assertIsNone(row[field])
+            self.fault, missing, lost = 'syntax', 'directory', 'result.json'
+            _, rows = self.execute(2)
+            self.assertEqual(rows['check']['status'], 'fail')
+            self.assertEqual(rows['build']['status'], 'skipped')
+
     def test_command_after_failure(self):
         def inconsistent(repo, r, req):
             call = self.fixture(repo, r, req)

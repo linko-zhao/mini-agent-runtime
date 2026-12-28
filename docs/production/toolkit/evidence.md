@@ -44,6 +44,6 @@ python3 -B scripts/toolkit_evidence.py verify --run "$second"
 
 - 两个仓外根均须避开当前仓登记的所有工作树、独立 Git 目录和公共 Git 目录。Git 对象号按本仓对象格式核对完整长度。
 - 只有省略 `--peer` 才是首跑。空串、非规范 UUIDv4、本次 UUID 或非 build 动作指定 peer 均阻断。
-- 回执缺失、外层 stdout 不符或任一命令日志不全时，逐阶段核验到最后有凭据的命令。中间整组缺失或回执列出但未留日志的阶段按缺证拒收，不补造退出码。stderr 缺损仍保留已核验的 stdout 诊断，其他完整阶段照实记录。成功回执不能留有 stage，含失效链接。CLI 原码与适配器归因不同时，另核适配器 stderr 的异常信息。无依据的错配按证据失败处理。
+- 回执缺失、外层 stdout 不符或任一命令日志不全时，逐阶段核验到最后有凭据的命令。先从 result.json 与 adapter.stdout 分别识别已声明的命令，再按磁盘日志核实结果。中间整组缺失或任一方列出但未留日志的阶段按缺证拒收，即使 commands 目录整体缺失也记 fail，不补造退出码。stderr 缺损仍保留已核验的 stdout 诊断，其他完整阶段照实记录。成功回执不能留有 stage，含失效链接。CLI 原码与适配器归因不同时，另核适配器 stderr 的异常信息。无依据的错配按证据失败处理。
 - 两路外层日志分别封存。写失败时保留调用结果与另一流，尽力把原始流和 failure.json 写往外层失败根，运行内不封存 handoff.json。外层也无法写入时从调用端 stderr 核对失败信息。
 - 信号沿用 Python 标准名。SIGRTMIN 与 SIGRTMAX 之间的实时信号用 SIGRTMIN+十进制偏移表示，例如 SIGRTMIN+1。范围内无标准名的其他信号用 SIG 加编号。信号中止时 exit 与 launchError 均为 null，保留已捕获的原始流。

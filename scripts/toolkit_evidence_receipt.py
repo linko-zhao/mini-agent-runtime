@@ -197,6 +197,10 @@ def outcome(r, req, name, row, meta, data):
 def logs(repo, r, req, rows, declared=()):
     # A receipt can flag a missing attempt, never supply a command or its outcome.
     plan = [(f'{i:03}', name, args) for i, (name, args) in enumerate(commands(repo, req), 1)]
+    for stem, name, _ in plan:
+        path = f'evidence/commands/{stem}.json'
+        if name in rows and path in declared:
+            status(rows[name], 'fail', f'missing {path}', 'evidence')
     directory = r / 'evidence/commands'
     io._directory(directory)
     present = {entry.name for entry in directory.iterdir()}
@@ -269,16 +273,25 @@ def product(r, req, rows, files):
 
 def receipt(repo, r, req, after, rows, call):
     # Waiting for the adapter can be interrupted after it has written command logs.
-    declared = ()
-    try:
-        result = load(r / 'control/result.json')
-        if isinstance(result, dict) and isinstance(result.get('commands'), list):
-            declared = result['commands']
-    finally:
-        paths, expected = logs(repo, r, req, rows, declared)
+    # Either copy can identify an attempt even when the other copy is lost.
+    copies, declared, errors = {}, set(), []
+    for filename in ('result.json', 'adapter.stdout'):
+        path = r / 'control' / filename
+        try:
+            data = io.read(path)
+            obj = copies[filename] = io.decode(data)
+            if isinstance(obj, dict) and isinstance(obj.get('commands'), list):
+                declared.update(item for item in obj['commands'] if isinstance(item, str))
+            if filename == 'result.json':
+                require(io.encode(obj) == data, f'noncanonical {path}')
+        except Exception as exc:
+            errors.append(f'{filename} {exc!r}')
+    paths, expected = logs(repo, r, req, rows, declared)
+    require(not errors, ' / '.join(errors))
+    result = copies['result.json']
     require(call, 'missing adapter invocation record')
     require(call['argv'] == adapter_args(repo, req) and call['cwd'] == str(r), 'adapter invocation')
-    same(io.decode(io.read(r / 'control/adapter.stdout')), result, 'adapter stdout')
+    same(copies['adapter.stdout'], result, 'adapter stdout')
     stderr = io.read(r / 'control/adapter.stderr')
     for k in ('schema', 'runId', 'action'):
         same(req[k], result[k], k)
