@@ -297,6 +297,91 @@ class EvidenceTest(unittest.TestCase):
                     self.assertFalse((r / 'control/result.json').exists())
                     self.assertEqual(audit.load(r / 'control/call.json')['call']['signal'], 'SIGKILL')
 
+    def test_independent_command_evidence(self):
+        def damaged(repo, r, req):
+            call = self.fixture(repo, r, req)
+            for ext in (('json', 'stdout', 'stderr') if part == 'all' else (part,)):
+                path = r / f'evidence/commands/{stem}.{ext}'
+                path.unlink()
+                if corrupt:
+                    data.write(path, b'broken')
+            return call
+
+        with patch.object(evidence, 'invoke', damaged):
+            for stem in ('001', '002', '003', '004'):
+                for part in ('json', 'stdout', 'stderr', 'all'):
+                    for corrupt in ((False,) if part == 'all' else (False, True)):
+                        with self.subTest(stem=stem, part=part, corrupt=corrupt):
+                            _, rows = self.execute(2)
+                            self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
+                            for name, number in (('check', '003'), ('build', '004')):
+                                row = rows[name]
+                                damaged_stage = stem == number
+                                meta = not damaged_stage or part in ('stdout', 'stderr')
+                                report = not damaged_stage or part == 'stderr'
+                                self.assertEqual(row['status'], 'fail' if damaged_stage else 'pass')
+                                self.assertEqual(row['errorSource'], 'evidence' if damaged_stage else None)
+                                self.assertEqual(row['command'], f'evidence/commands/{number}.json' if meta else None)
+                                self.assertEqual(row['exit'], 0 if meta else None)
+                                self.assertEqual(row['diagnostics'], [] if report else None)
+                                self.assertIs(row['success'], True if report else None)
+
+    def test_command_after_failure(self):
+        def inconsistent(repo, r, req):
+            call = self.fixture(repo, r, req)
+            path = r / 'evidence/commands/003.json'
+            meta = audit.load(path)
+            path.unlink()
+            data.write(path, data.encode(dict(meta, exit=None, signal='SIGINT')))
+            return call
+
+        with patch.object(evidence, 'invoke', inconsistent):
+            r, rows = self.execute(2)
+        self.assertIn('after failure', rows['reproducibility']['reason'])
+        self.assertEqual(rows['check']['status'], 'interrupted')
+        self.assertEqual(rows['build']['status'], 'pass')
+        # A matching inventory cannot legitimize the old false "skipped" row.
+        build = rows['build']
+        build.update(command=None, exit=None, success=None, diagnostics=None, output=None, bytes=None)
+        audit.status(build, 'skipped', 'not executed')
+        path = r / 'evidence/build.json'
+        path.unlink()
+        data.write(path, data.encode(build))
+        (r / 'handoff.json').unlink()
+        data.write(r / 'handoff.json', data.encode(evidence.handoff(r)))
+        with self.assertRaisesRegex(ValueError, 'build'):
+            evidence.verify(self.repo, r)
+
+    def test_recover_abnormal_commands(self):
+        def damaged(repo, r, req):
+            call = self.fixture(repo, r, req)
+            (r / 'evidence/commands/001.stderr').unlink()
+            if self.fault in ('syntax', 'launch'):
+                (r / 'evidence/commands/003.stderr').unlink()
+            if self.fault == 'signal':
+                (r / 'control/result.json').unlink()
+                for ext in ('json', 'stdout', 'stderr'):
+                    (r / f'evidence/commands/003.{ext}').unlink()
+            return call
+
+        with patch.object(evidence, 'invoke', damaged):
+            self.fault = 'syntax'
+            _, rows = self.execute(2)
+            self.assertEqual(rows['check']['diagnostics'], [ERROR])
+            self.assertEqual(rows['check']['exit'], 1)
+            self.assertEqual(rows['check']['errorSource'], 'evidence')
+            self.assertEqual(rows['build']['status'], 'skipped')
+            self.fault = 'launch'
+            _, rows = self.execute(2)
+            self.assertIn('missing CLI', rows['check']['reason'])
+            self.assertEqual(rows['build']['status'], 'skipped')
+            self.fault = 'signal'
+            self.stop_signal = 'SIGKILL'
+            _, rows = self.execute(2)
+            self.assertEqual(rows['check']['status'], 'fail')
+            self.assertEqual(rows['build']['status'], 'interrupted')
+            self.assertEqual(rows['build']['reason'], 'SIGKILL')
+
     def test_interrupted_wait(self):
         def interrupted(repo, r, req):
             self.fixture(repo, r, req)

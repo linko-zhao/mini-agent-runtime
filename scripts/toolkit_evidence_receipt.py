@@ -136,11 +136,10 @@ def command_meta(r, path, name, args):
     return meta
 
 
-def command_streams(r, path, meta):
-    for stream in ('stderr', 'stdout'):
-        rel = path[:-4] + stream
-        data = io.read(r / rel)
-        same(meta[stream], io.file_info(rel, data), rel)
+def command_stream(r, path, meta, stream):
+    rel = path[:-4] + stream
+    data = io.read(r / rel)
+    same(meta[stream], io.file_info(rel, data), rel)
     return data
 
 
@@ -173,54 +172,73 @@ def report(r, req, name, row, data):
     row.update(success=ok, diagnostics=parsed['diagnostics'], bytes=size, output=output)
 
 
-def logs(repo, r, req, rows):
-    # Derive the attempted prefix from disk, independently of result.json.
-    plan = list(commands(repo, req))
+def outcome(r, req, name, row, meta, data):
+    code = meta['exit']
+    if name in ('version', 'help'):
+        good = (data.strip() == b'1.0.0' if name == 'version' else
+                all(t in data.decode() for t in ('Learning Toolkit 1.0.0 · LDS 0.3.0',
+                                                 'learning-toolkit check', 'learning-toolkit build')))
+        return None if code == 0 and good else ('adapter', 2)
+    reason = meta['signal'] or meta['launchError'] or f'{name} exit {code}'
+    if code not in (0, 1, 2):
+        status(row, 'interrupted' if meta['signal'] else 'fail', reason, 'adapter')
+        return 'adapter', 2
+    try:
+        report(r, req, name, row, data)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        status(row, 'fail', 'invalid CLI JSON or output', 'adapter')
+        return 'adapter', 2
+    if code:
+        status(row, 'fail', reason, 'toolkit')
+        return 'toolkit', code
+    status(row, 'pass')
+
+
+def logs(repo, r, req, rows, declared=()):
+    # A receipt can flag a missing attempt, never supply a command or its outcome.
+    plan = [(f'{i:03}', name, args) for i, (name, args) in enumerate(commands(repo, req), 1)]
     directory = r / 'evidence/commands'
     io._directory(directory)
-    paths, files = [], set()
+    present = {entry.name for entry in directory.iterdir()}
+    extensions = ('.json', '.stdout', '.stderr')
+    # Audit every slot through the last observed attempt, including whole gaps.
+    last = max((i for i, (stem, _, _) in enumerate(plan, 1)
+                if any(stem + ext in present for ext in extensions)
+                or f'evidence/commands/{stem}.json' in declared), default=0)
+    paths, files, errors = [], set(), []
     failure = None
-    for index, (name, args) in enumerate(plan, 1):
-        stem = f'{index:03}'
-        if not any(os.path.lexists(directory / (stem + ext))
-                   for ext in ('.json', '.stdout', '.stderr')):
-            break
-        require(not failure, 'command after failure')
+    for stem, name, args in plan[:last]:
         path = f'evidence/commands/{stem}.json'
+        if failure:
+            errors.append(f'{path} after failure')
         paths.append(path)
-        files.update(stem + ext for ext in ('.json', '.stdout', '.stderr'))
+        files.update(stem + ext for ext in extensions)
         row = rows.get(name)
-        if row is not None:
-            status(row, 'fail', 'incomplete command evidence', 'evidence')
-        m = command_meta(r, path, name, args)
-        code = m['exit']
-        if row is not None:
-            row.update(command=path, exit=code)
-        data = command_streams(r, path, m)
-        reason = m['signal'] or m['launchError'] or f'{name} exit {code}'
-        if name in ('version', 'help'):
-            good = (data.strip() == b'1.0.0' if name == 'version' else
-                    all(t in data.decode() for t in ('Learning Toolkit 1.0.0 · LDS 0.3.0',
-                                                     'learning-toolkit check', 'learning-toolkit build')))
-            if code != 0 or not good:
-                failure = ('adapter', 2)
-            continue
-        status(row, 'interrupted' if m['signal'] else 'fail', reason, 'adapter')
-        if code not in (0, 1, 2):
-            failure = ('adapter', 2)
-            continue
+        problems = []
+        interruption = None
         try:
-            report(r, req, name, row, data)
-        except (KeyError, TypeError, ValueError, AttributeError):
-            failure = ('adapter', 2)
-            status(row, 'fail', 'invalid CLI JSON or output', 'adapter')
-            continue
-        if code:
-            failure = ('toolkit', code)
-            status(row, 'fail', reason, 'toolkit')
-        else:
-            status(row, 'pass')
-    require(files == {f['path'] for f in io.inventory(directory)}, 'command inventory')
+            meta = command_meta(r, path, name, args)
+            if row is not None:
+                row.update(command=path, exit=meta['exit'])
+                interruption = meta['signal'] or meta['launchError']
+            try:
+                command_stream(r, path, meta, 'stderr')
+            except Exception as exc:
+                problems.append(f'{stem}.stderr {exc!r}')
+            data = command_stream(r, path, meta, 'stdout')
+            current = outcome(r, req, name, row, meta, data)
+            failure = failure or current
+        except Exception as exc:
+            problems.append(f'{path} {exc!r}')
+        if problems:
+            errors.extend(problems)
+            if row is not None:
+                if interruption:
+                    problems.insert(0, interruption)
+                status(row, 'fail', ' / '.join(problems), 'evidence')
+    if files != {f['path'] for f in io.inventory(directory)}:
+        errors.append('command inventory')
+    require(not errors, ' / '.join(errors))
     if len(paths) < len(plan) and not failure:
         failure = ('adapter', 2)
     return paths, failure or (None, 0)
@@ -251,10 +269,15 @@ def product(r, req, rows, files):
 
 def receipt(repo, r, req, after, rows, call):
     # Waiting for the adapter can be interrupted after it has written command logs.
-    paths, expected = logs(repo, r, req, rows)
+    declared = ()
+    try:
+        result = load(r / 'control/result.json')
+        if isinstance(result, dict) and isinstance(result.get('commands'), list):
+            declared = result['commands']
+    finally:
+        paths, expected = logs(repo, r, req, rows, declared)
     require(call, 'missing adapter invocation record')
     require(call['argv'] == adapter_args(repo, req) and call['cwd'] == str(r), 'adapter invocation')
-    result = load(r / 'control/result.json')
     same(io.decode(io.read(r / 'control/adapter.stdout')), result, 'adapter stdout')
     stderr = io.read(r / 'control/adapter.stderr')
     for k in ('schema', 'runId', 'action'):
