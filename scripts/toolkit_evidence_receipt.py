@@ -1,6 +1,6 @@
 """Independent C04 receipt and CLI stream checks. Never import the adapter."""
 from datetime import datetime
-from pathlib import Path
+import os
 import re
 import signal
 import sys
@@ -121,11 +121,15 @@ def command_meta(r, path, name, args):
         require(isinstance(error, str) and error, path)
     else:
         require(type(code) is int and code >= 0, path)
+    return meta
+
+
+def command_streams(r, path, meta):
     for stream in ('stderr', 'stdout'):
         rel = path[:-4] + stream
         data = io.read(r / rel)
         same(meta[stream], io.file_info(rel, data), rel)
-    return meta, data
+    return data
 
 
 def report(r, req, name, row, data):
@@ -133,6 +137,23 @@ def report(r, req, name, row, data):
     ok = row['exit'] == 0
     require(parsed['success'] is ok and isinstance(parsed['diagnostics'], list)
             and all(isinstance(x, dict) for x in parsed['diagnostics']), name)
+    fields = {'success', 'diagnostics'}
+    if ok:
+        fields.add('bytes')
+        if name == 'build':
+            fields.add('output')
+    require(set(parsed) == fields, 'CLI report fields')
+    diagnostics = parsed['diagnostics']
+    for item in diagnostics:
+        require(item['severity'] in ('error', 'warning')
+                and isinstance(item['file'], str)
+                and all(isinstance(item[k], str) and item[k] for k in ('code', 'message'))
+                and ('line' in item) == ('column' in item)
+                and ('line' in item or 'target' in item)
+                and all(isinstance(item[k], str) for k in ('target', 'hint') if k in item)
+                and all(type(item[k]) is int and item[k] > 0
+                        for k in ('line', 'column') if k in item), 'diagnostic fields')
+    require(any(d['severity'] == 'error' for d in diagnostics) == (not ok), 'diagnostic severity')
     size = parsed.get('bytes')
     require((type(size) is int and size >= 0) if ok else size is None, 'bytes')
     output = stage(req) if ok and name == 'build' else None
@@ -140,18 +161,30 @@ def report(r, req, name, row, data):
     row.update(success=ok, diagnostics=parsed['diagnostics'], bytes=size, output=output)
 
 
-def logs(repo, r, req, rows, paths):
+def logs(repo, r, req, rows):
+    # Derive the attempted prefix from disk, independently of result.json.
     plan = list(commands(repo, req))
     directory = r / 'evidence/commands'
-    expected = [f'evidence/commands/{i:03}.json' for i in range(1, len(paths) + 1)]
-    require(paths == expected and len(paths) <= len(plan), 'command order')
-    files = {Path(p).stem + ext for p in paths for ext in ('.json', '.stdout', '.stderr')}
-    require(files == {f['path'] for f in io.inventory(directory)}, 'command inventory')
+    io._directory(directory)
+    paths, files = [], set()
     failure = None
-    for path, (name, args) in zip(paths, plan):
+    for index, (name, args) in enumerate(plan, 1):
+        stem = f'{index:03}'
+        if not any(os.path.lexists(directory / (stem + ext))
+                   for ext in ('.json', '.stdout', '.stderr')):
+            break
         require(not failure, 'command after failure')
-        m, data = command_meta(r, path, name, args)
+        path = f'evidence/commands/{stem}.json'
+        paths.append(path)
+        files.update(stem + ext for ext in ('.json', '.stdout', '.stderr'))
+        row = rows.get(name)
+        if row is not None:
+            status(row, 'fail', 'incomplete command evidence', 'evidence')
+        m = command_meta(r, path, name, args)
         code = m['exit']
+        if row is not None:
+            row.update(command=path, exit=code)
+        data = command_streams(r, path, m)
         reason = m['signal'] or m['launchError'] or f'{name} exit {code}'
         if name in ('version', 'help'):
             good = (data.strip() == b'1.0.0' if name == 'version' else
@@ -160,8 +193,6 @@ def logs(repo, r, req, rows, paths):
             if code != 0 or not good:
                 failure = ('adapter', 2)
             continue
-        row = rows[name]
-        row.update(command=path, exit=code)
         status(row, 'interrupted' if m['signal'] else 'fail', reason, 'adapter')
         if code not in (0, 1, 2):
             failure = ('adapter', 2)
@@ -177,9 +208,10 @@ def logs(repo, r, req, rows, paths):
             status(row, 'fail', reason, 'toolkit')
         else:
             status(row, 'pass')
+    require(files == {f['path'] for f in io.inventory(directory)}, 'command inventory')
     if len(paths) < len(plan) and not failure:
         failure = ('adapter', 2)
-    return failure or (None, 0)
+    return paths, failure or (None, 0)
 
 
 def product(r, req, rows, files):
@@ -206,19 +238,23 @@ def product(r, req, rows, files):
 
 
 def receipt(repo, r, req, after, rows, call):
+    paths, expected = logs(repo, r, req, rows)
     require(call['argv'] == adapter_args(repo, req) and call['cwd'] == str(r), 'adapter invocation')
     result = load(r / 'control/result.json')
     same(io.decode(io.read(r / 'control/adapter.stdout')), result, 'adapter stdout')
-    io.read(r / 'control/adapter.stderr')
+    stderr = io.read(r / 'control/adapter.stderr')
     for k in ('schema', 'runId', 'action'):
         same(req[k], result[k], k)
     code, source = result['exit'], result['errorSource']
-    expected = logs(repo, r, req, rows, result['commands'])
+    same(paths, result['commands'], 'command order')
     require(call['signal'] is None and call['launchError'] is None and type(code) is int
             and type(call['exit']) is int and call['exit'] == code, 'process exit')
     reason = result['reason']
     require(isinstance(reason, str) and bool(reason) == bool(code), 'reason')
-    require((source, code) in (expected, ('adapter', 2)), 'result exit')
+    if (source, code) != expected:
+        # A later adapter error must also be present in its independent stderr.
+        require((source, code) == ('adapter', 2) and stderr == (reason + '\n').encode(),
+                'result exit')
     same(result['sourceAfter'], rows['inputs']['sourceAfter'], 'sourceAfter')
     require(code == 0 and req['action'] == 'build' or result['files'] == [], 'unexpected files')
     env = rows['environment']
@@ -229,9 +265,11 @@ def receipt(repo, r, req, after, rows, call):
     else:
         runtime(repo, env['actual'], req['mermaid'])
         status(env, 'pass')
+    if code == 0:
+        require(not os.path.lexists(r / 'stage'), 'unexpected stage')
     if code == 0 and req['action'] == 'build':
         product(r, req, rows, result['files'])
     else:
-        require(not (r / 'product').exists() and not (r / 'product').is_symlink(), 'unexpected product')
+        require(not os.path.lexists(r / 'product'), 'unexpected product')
     same(result['after'], after['local'], 'after')
     return result

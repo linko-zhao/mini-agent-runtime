@@ -40,7 +40,8 @@ def request(r, options, before, source):
     require(action in ('doctor', 'check', 'build'), 'action')
     doctor = action == 'doctor'
     require(mode is None if doctor else mode in ('single', 'directory'), 'mode')
-    require(not options['peer'] or action == 'build', 'peer only for build')
+    if options['peer'] is not None:
+        require(action == 'build' and run_id(options['peer']) != r.name, 'invalid build peer')
     origin, files, mermaid = source
     if doctor:
         require(not options['enhanced'] and origin is None and files == []
@@ -72,12 +73,26 @@ def invoke(repo, r, req):
             call['exit'] = process.returncode
     except OSError as exc:
         call['launchError'] = str(exc)
-    io.write(r / 'control/adapter.stdout', out)
-    io.write(r / 'control/adapter.stderr', err)
+    unsealed = {}
+    for key, raw in [('adapter.stdout', out), ('adapter.stderr', err)]:
+        try:
+            io.write(r / 'control' / key, raw)
+        except (Exception, KeyboardInterrupt) as exc:
+            unsealed[key] = raw
+            call.setdefault('streamErrors', {})[key] = repr(exc)
+    if unsealed:
+        raise StreamFailure(call, unsealed)
     return call
 
 
-def collect(repo, r, options):
+class StreamFailure(Exception):
+    def __init__(self, call, unsealed):
+        super().__init__(call['streamErrors'])
+        self.call = call
+        self.unsealed = unsealed
+
+
+def collect(repo, r, options, unsealed):
     facts = dict(options=options, before=None, after=None, call=None, request=None, errors=[])
     try:
         facts['before'] = io.snapshot(repo, r, 'before')
@@ -91,6 +106,10 @@ def collect(repo, r, options):
         io.write(r / 'control/request.json', io.encode(req))
         facts['request'] = req
         facts['call'] = invoke(repo, r, req)
+    except StreamFailure as exc:
+        facts['call'] = exc.call
+        unsealed.update(exc.unsealed)
+        facts['errors'].append(repr(exc))
     except (Exception, KeyboardInterrupt) as exc:
         facts['errors'].append(repr(exc))
     try:
@@ -190,10 +209,9 @@ def evaluate(repo, r, facts):
             status(env, 'fail', repr(exc), 'evidence')
         if req and req['target'] and rows['outputs']['status'] != 'pass':
             status(rows['outputs'], 'fail', repr(exc), 'evidence')
-    if os.path.lexists(r / 'stage'):
-        rows['outputs']['fragments'] = 'stage'
-    if rows['outputs']['status'] != 'pass' and os.path.lexists(r / 'product'):
-        rows['outputs']['fragments'] = 'product'
+    fragments = [key for key in ('stage', 'product') if os.path.lexists(r / key)]
+    if fragments and rows['outputs']['status'] != 'pass':
+        rows['outputs']['fragments'] = fragments
     if not errors:
         repro['runExit'] = result['exit']
         if result['exit']:
@@ -203,7 +221,7 @@ def evaluate(repo, r, facts):
                 status(repro, 'interrupted', result['reason'], result['errorSource'])
             else:
                 status(repro, 'skipped', result['reason'])
-        elif repro['peerRunId']:
+        elif repro['peerRunId'] is not None:
             try:
                 compare(repo, r, rows, repro['peerRunId'])
             except Exception as exc:
@@ -238,9 +256,9 @@ def verify(repo, r, first=False):
     return rows
 
 
-def failure(root, uid, exc, step, missing):
+def failure(root, uid, exc, step, missing, call, unsealed):
     info = dict(schema=SCHEMA, runId=uid, status='fail', errorSource='evidence',
-                runExit=2, reason=repr(exc), lastStep=step, missing=missing)
+                runExit=2, reason=repr(exc), lastStep=step, missing=missing, call=call)
     try:
         require(root, 'no safe failure root')
         folder = root / uid
@@ -249,7 +267,8 @@ def failure(root, uid, exc, step, missing):
         r = Path(os.environ.get('TOOLKIT_RUN_ROOT', '')) / uid
         for key in ('adapter.stderr', 'adapter.stdout') if step != 'start' else ():
             try:
-                io.write(folder / key, io.read(r / 'control' / key))
+                raw = unsealed[key] if key in unsealed else io.read(r / 'control' / key)
+                io.write(folder / key, raw)
             except (ValueError, OSError):
                 pass
     except Exception as error:
@@ -261,7 +280,8 @@ def failure(root, uid, exc, step, missing):
 def safe_root(repo, name):
     root = Path(os.environ[name])
     require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir()
-            and not (repo.is_relative_to(root) or root.is_relative_to(repo))
+            and all(not (p.is_relative_to(root) or root.is_relative_to(p))
+                    for p in io.repository_paths(repo))
             and root.stat().st_uid == os.getuid() and root.stat().st_mode & 0o077 == 0,
             'unsafe ' + name)
     for key in (*domain.EXTERNAL, 'PUPPETEER_CACHE_DIR', 'npm_config_cache', 'PUPPETEER_EXECUTABLE_PATH'):
@@ -275,6 +295,7 @@ def main(options):
     uid = str(uuid.uuid4())
     outside = None
     last = 'start'
+    unsealed, call = {}, None
     missing = ['control/call.json', *['evidence/' + n + '.json' for n in NAMES], 'handoff.json']
     try:
         outside = safe_root(REPO, 'TOOLKIT_FAILURE_ROOT')
@@ -282,7 +303,8 @@ def main(options):
         other, outside = outside, None
         require(not (root.is_relative_to(other) or other.is_relative_to(root)), 'roots overlap')
         if options['action'] == 'verify':
-            require(not any(options[k] for k in ('mode', 'enhanced', 'mermaid', 'peer')), 'verify flags')
+            require(options['peer'] is None and not any(options[k] for k in
+                    ('mode', 'enhanced', 'mermaid')), 'verify flags')
             uid = run_id(options['run'])
             return verify(REPO, root / uid)['reproducibility']['runExit']
         outside = other
@@ -301,7 +323,8 @@ def main(options):
         for name in ('control', 'source', 'evidence'):
             (r / name).mkdir(mode=0o700)
         last = 'directories'
-        facts = collect(REPO, r, options)
+        facts = collect(REPO, r, options, unsealed)
+        call = facts['call']
         if facts['request'] is None:
             (r / 'evidence/commands').mkdir(mode=0o700)
         io.write(r / missing[0], io.encode(facts))
@@ -310,11 +333,14 @@ def main(options):
         for key in NAMES:
             io.write(r / missing[0], io.encode(rows[key]))
             last = missing.pop(0)
+        if unsealed:
+            raise OSError(call['streamErrors'])
         io.write(r / missing[0], io.encode(handoff(r)))
         last = missing.pop(0)
         return verify(REPO, r)['reproducibility']['runExit']
     except (Exception, KeyboardInterrupt) as exc:
-        return failure(outside, uid, exc, last, missing)
+        missing.extend('control/' + key for key in unsealed)
+        return failure(outside, uid, exc, last, missing, call, unsealed)
 
 
 if __name__ == '__main__':

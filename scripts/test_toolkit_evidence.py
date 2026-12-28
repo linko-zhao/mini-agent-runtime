@@ -5,12 +5,17 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 import toolkit_evidence as evidence
 import toolkit_evidence_inputs as data
 import toolkit_evidence_receipt as audit
+
+
+INVOKE = evidence.invoke
+ERROR = dict(code='BAD', file='source/content.md', message='bad', severity='error', target='content')
 
 
 class EvidenceTest(unittest.TestCase):
@@ -31,6 +36,7 @@ class EvidenceTest(unittest.TestCase):
         adapter = self.repo / audit.ADAPTER
         adapter.parent.mkdir()
         adapter.write_text('# fixture')
+        data.git(self.repo, 'init', '-q')
         self.enterContext(patch.dict(os.environ, TOOLKIT_RUN_ROOT=str(self.root),
                                      TOOLKIT_FAILURE_ROOT=str(self.outside)))
         self.enterContext(patch.object(evidence, 'REPO', self.repo))
@@ -85,7 +91,7 @@ class EvidenceTest(unittest.TestCase):
             if stage == 'check':
                 out = data.encode(dict(success=True, diagnostics=[], bytes=len(self.html)))
                 if self.fault == 'syntax':
-                    out = data.encode(dict(success=False, diagnostics=[dict(code='BAD')]))
+                    out = data.encode(dict(success=False, diagnostics=[ERROR]))
                     m.update(exit=1)
                     result.update(exit=1, errorSource='toolkit', reason='bad')
                 if self.fault == 'launch':
@@ -188,7 +194,7 @@ class EvidenceTest(unittest.TestCase):
     def test_cli_failure(self):
         self.fault = 'syntax'
         _, rows = self.execute(1)
-        self.assertEqual(rows['check']['diagnostics'], [{'code': 'BAD'}])
+        self.assertEqual(rows['check']['diagnostics'], [ERROR])
         self.assertEqual(rows['build']['status'], 'skipped')
         self.fault = 'launch'
         _, rows = self.execute(2)
@@ -208,6 +214,128 @@ class EvidenceTest(unittest.TestCase):
         with patch.object(data, 'freeze', side_effect=ValueError('bad archive')):
             _, rows = self.execute(2)
             self.assertEqual(rows['inputs']['status'], 'fail')
+
+    def test_peer_validation(self):
+        with patch.object(evidence, 'invoke') as invoke:
+            for action, peer in [('build', ''), ('build', 'bad'), ('check', str(evidence.uuid.uuid4()))]:
+                _, rows = self.execute(2, action=action, peer=peer)
+                self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
+            uid = evidence.uuid.uuid4()
+            with patch.object(evidence.uuid, 'uuid4', return_value=uid):
+                self.execute(2, peer=str(uid))
+            invoke.assert_not_called()
+
+    def test_recover_prefix(self):
+        def damaged(repo, r, req):
+            call = self.fixture(repo, r, req)
+            if fault == 'missing':
+                (r / 'control/result.json').unlink()
+                call.update(exit=None, signal='SIGKILL')
+            elif fault == 'stdout':
+                (r / 'control/adapter.stdout').unlink()
+                data.write(r / 'control/adapter.stdout', b'{}')
+            else:
+                (r / 'evidence/commands/004.stderr').unlink()
+            return call
+
+        with patch.object(evidence, 'invoke', damaged):
+            for fault in ('missing', 'stdout', 'partial'):
+                r, rows = self.execute(2)
+                self.assertEqual(rows['check']['status'], 'pass')
+                self.assertEqual(rows['check']['diagnostics'], [])
+                self.assertEqual(rows['build']['status'], 'fail' if fault == 'partial' else 'pass')
+                self.assertEqual(rows['build']['exit'], 0)
+                self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
+                if fault == 'missing':
+                    self.assertFalse((r / 'control/result.json').exists())
+                    self.assertEqual(audit.load(r / 'control/call.json')['call']['signal'], 'SIGKILL')
+
+    def test_unpromoted_stage(self):
+        def leftover(repo, r, req):
+            call = self.fixture(repo, r, req)
+            if target is None:
+                (r / 'stage').mkdir()
+            else:
+                (r / 'stage').symlink_to(target)
+            return call
+
+        with patch.object(evidence, 'invoke', leftover):
+            for target in (None, self.repo, self.root / 'absent'):
+                _, rows = self.execute(2)
+                self.assertEqual(rows['outputs']['status'], 'fail')
+                self.assertEqual(rows['outputs']['fragments'], ['stage', 'product'])
+
+    def test_diagnostics(self):
+        warning = dict(ERROR, severity='warning', line=1, column=2, extension={'n': 3})
+        for item in (ERROR, dict(warning, code=3), dict(warning, line=False),
+                     dict(warning, target=1), dict(warning, severity='other'),
+                     dict(warning, code=''), dict(warning, column=0)):
+            with self.subTest(item=item), self.assertRaises(ValueError):
+                audit.report(None, {}, 'check', dict(exit=0),
+                             data.encode(dict(success=True, diagnostics=[item], bytes=4)))
+        row = dict(exit=0)
+        audit.report(None, {}, 'check', row,
+                     data.encode(dict(success=True, diagnostics=[warning], bytes=4)))
+        self.assertEqual(row['diagnostics'], [warning])
+        with self.assertRaises(ValueError):
+            audit.report(None, {}, 'check', dict(exit=1),
+                         data.encode(dict(success=False, diagnostics=[warning])))
+
+    def test_exit_attribution(self):
+        self.fault = 'syntax'
+
+        def mismatch(repo, r, req):
+            call = self.fixture(repo, r, req)
+            result = audit.load(r / 'control/result.json')
+            result.update(exit=2, errorSource='adapter')
+            for name in ('adapter.stdout', 'result.json'):
+                path = r / 'control' / name
+                path.unlink()
+                data.write(path, data.encode(result))
+            return dict(call, exit=2)
+
+        with patch.object(evidence, 'invoke', mismatch):
+            _, rows = self.execute(2)
+        self.assertEqual(rows['check']['exit'], 1)
+        self.assertEqual(rows['check']['diagnostics'], [ERROR])
+        self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
+
+    def test_stream_failure(self):
+        write = data.write
+        process = SimpleNamespace(returncode=-15, stdout=b'out', stderr=b'err')
+
+        def invoke(repo, r, req):
+            with patch.object(evidence.subprocess, 'run', return_value=process):
+                return INVOKE(repo, r, req)
+
+        def fail(path, raw):
+            if (path.parent.name == 'control' and path.name == key) or (
+                    unavailable and path.name == 'failure.json'):
+                raise OSError('disk full')
+            write(path, raw)
+
+        for key, unavailable in [('adapter.stdout', False), ('adapter.stderr', False),
+                                 ('adapter.stdout', True)]:
+            out, err = io.StringIO(), io.StringIO()
+            with patch.object(evidence, 'invoke', invoke), patch.object(data, 'write', fail), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = evidence.main(dict(action='doctor', mode=None, enhanced=False, mermaid=False,
+                                          peer=None, run=None))
+            self.assertEqual(code, 2)
+            uid = out.getvalue().strip()
+            folder = self.outside / uid
+            facts = audit.load(self.root / uid / 'control/call.json')
+            self.assertEqual(facts['call']['signal'], 'SIGTERM')
+            info = data.decode(err.getvalue().splitlines()[-1].encode())
+            self.assertEqual(info['call'], facts['call'])
+            self.assertIn('control/' + key, info['missing'])
+            self.assertIn('handoff.json', info['missing'])
+            if unavailable:
+                self.assertIn('failure evidence unavailable', err.getvalue())
+            else:
+                self.assertEqual(audit.load(folder / 'failure.json'), info)
+                self.assertEqual(data.read(folder / 'adapter.stdout'), b'out')
+                self.assertEqual(data.read(folder / 'adapter.stderr'), b'err')
 
     def test_disk_error(self):
         write = data.write

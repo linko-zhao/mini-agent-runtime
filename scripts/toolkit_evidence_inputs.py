@@ -169,8 +169,29 @@ def git(repo, *args):
     return process.stdout
 
 
+def repository_paths(repo):
+    """Include sibling worktrees and separate Git storage before any write."""
+    yield repo
+    for flag in ("--git-dir", "--git-common-dir"):
+        raw = git(repo, "rev-parse", "--path-format=absolute", flag)
+        yield Path(os.fsdecode(raw.removesuffix(b"\n"))).resolve(strict=True)
+    listing = git(repo, "worktree", "list", "--porcelain", "-z")
+    require(listing.startswith(b"worktree ") and listing.endswith(b"\0\0"), "worktrees")
+    for record in listing.split(b"\0"):
+        if record.startswith(b"worktree "):
+            path = Path(os.fsdecode(record[9:]))
+            require(path.is_absolute(), "worktree path")
+            yield path.resolve()
+
+
+def full_oid(repo, value):
+    fmt = git(repo, "rev-parse", "--show-object-format")
+    length = {b"sha1\n": 40, b"sha256\n": 64}[fmt]
+    require(len(value) == length and re.fullmatch(r"[0-9a-f]+", value), "full object ID required")
+
+
 def _blobs(repo, commit, root):
-    require(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit), "full commit required")
+    full_oid(repo, commit)
     require(git(repo, "cat-file", "-t", commit) == b"commit\n", "not a commit")
     listing = git(repo, "ls-tree", "-rz", "--full-tree", commit, "--", relative(root) + "/")
     require(listing.endswith(b"\0"), f"missing tree: {root}")
@@ -215,6 +236,8 @@ def extract(repo, commit, root, source=None):
 
 
 def _manifest(repo, origin):
+    for field in ("baseCommit", "archiveCommit", "recordCommit"):
+        full_oid(repo, origin[field])
     path = relative(origin["manifest"]["path"])
     raw = git(repo, "cat-file", "blob", origin["recordCommit"] + ":" + path)
     require(file_info(path, raw) == origin["manifest"], "manifest mismatch")
@@ -308,11 +331,11 @@ def changes(before, after, prefix=""):
     return sorted(result)
 
 
-def _validate_local(data):
+def _validate_local(repo, data):
     require(set(data) == {"rootMode", "entries", "head", "headRef", "refs", "gitStatus",
                           "indexSha256", "watch", "absent"}, "local fields")
     require(re.fullmatch(r"[0-7]{4}", data["rootMode"]), "root mode")
-    require(re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", data["head"]), "HEAD")
+    full_oid(repo, data["head"])
     for ref, oid in data["refs"].items():
         require(ref.startswith("refs/") and len(oid) == len(data["head"])
                 and re.fullmatch(r"[a-f0-9]+", oid), "Git ref")
@@ -348,7 +371,7 @@ def verify_inputs(repo, r, request, before, after):
         require(sha(read(control / f"{phase}.index")) == data["indexSha256"]
                 and base64.b64encode(read(control / f"{phase}.status")).decode() == data["gitStatus"],
                 "Git witness mismatch")
-        _validate_local(data)
+        _validate_local(repo, data)
         paths = [relative(e["path"]) for e in data["entries"]]
         require(paths == sorted(set(paths)) and data["watch"] == sorted(domain.WATCH)
                 and data["absent"] == sorted(set(domain.WATCH) - set(paths)), "invalid watch")

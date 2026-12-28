@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+import toolkit_evidence as evidence
 import toolkit_evidence_inputs as io
 
 
@@ -19,7 +20,7 @@ class Inputs(unittest.TestCase):
         self.run_dir = self.root / 'run'
         for name in ('source', 'control'):
             (self.run_dir / name).mkdir(parents=True)
-        self.git('init', '-q')
+        self.git('init', '-q', '--object-format=sha1')
         self.source = self.repo / 'native'
         self.source.mkdir()
         self.body = self.source / 'content.md'
@@ -142,6 +143,41 @@ class Inputs(unittest.TestCase):
             path.unlink()
             with self.assertRaises(FileNotFoundError):
                 protect(self.repo, 'after')
+
+    def test_sha256_requires_full_oid(self):
+        repo = self.root / 'sha256'
+        repo.mkdir()
+        io.git(repo, 'init', '-q', '--object-format=sha256')
+        (repo / 'native').mkdir()
+        (repo / 'native/content.md').write_bytes(b'fixture')
+        io.git(repo, 'add', '.')
+        io.git(repo, '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid',
+               'commit', '-qm', 'fixture')
+        data, _, _ = io.local(repo, [])
+        io._validate_local(repo, data)
+        io.git_tree(repo, data['head'], 'native')
+        data['head'] = data['head'][:40]
+        data['refs'][data['headRef']] = data['head']
+        with self.assertRaises(ValueError):
+            io._validate_local(repo, data)
+        with self.assertRaises(ValueError):
+            io.git_tree(repo, data['head'], 'native')
+
+    def test_worktree_roots(self):
+        linked = self.root / 'linked'
+        sibling = self.root / 'sibling'
+        for dest in (linked, sibling):
+            self.git('worktree', 'add', '-q', '--detach', str(dest))
+        common = self.repo / '.git'
+        for path in (self.root, self.repo, common, common / 'worktrees',
+                     common / 'worktrees/linked', sibling, linked):
+            path.chmod(0o700)
+            for key in ('TOOLKIT_RUN_ROOT', 'TOOLKIT_FAILURE_ROOT'):
+                before = io.tree(path)
+                with self.subTest(path=path, key=key), patch.dict(os.environ, {key: str(path)}):
+                    with self.assertRaises(ValueError):
+                        evidence.safe_root(linked, key)
+                    self.assertEqual(before, io.tree(path))
 
     def test_no_replace(self):
         dest = self.root / 'first'
