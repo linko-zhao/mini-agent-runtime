@@ -1,0 +1,11 @@
+{
+  "name": "learning-toolkit-consumer",
+  "private": true,
+  "engines": {
+    "node": "22.13.0",
+    "npm": "10.9.2"
+  },
+  "dependencies": {
+    "learning-toolkit": "file:./learning-toolkit-1.0.0.tgz"
+  }
+}

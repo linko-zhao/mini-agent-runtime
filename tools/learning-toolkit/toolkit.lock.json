@@ -1,0 +1,90 @@
+{
+  "schema": "m1.v1",
+  "release": {
+    "url": "https://github.com/linko-zhao/learning-toolkit/releases/tag/v1.0.0",
+    "id": 500306128,
+    "tag": "v1.0.0",
+    "commit": "9ee87a14b3520d634dbe05f6358d142b86d62bf069e69be00cb8f460b77d413a",
+    "buildCommit": "b2b59e27180557e1f09abc4993fe9ad0e51f53353e39e41f125fb84ded8adb95",
+    "gitTree": "7875aaf93a15481fda2ecc6a855203a1f3d3ac7aed4cc7f6edd21e50f53d9235",
+    "developmentLockSha256": "e3fd12983b062beeb77ff502fb1ecbb6c822e1b667ce626af1f7fe4148f029f8",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 361,
+        "sha256": "dbfce02ec46907a1eb6ac798bf039b49b6e464c159224f0ba99c5609d990bce6"
+      },
+      {
+        "name": "learning-toolkit-1.0.0.tgz",
+        "size": 52020,
+        "sha256": "0b2602b0dd5cccd1a7bee500fbe0baa352f7c1a0bf7593c026069661600729b7"
+      },
+      {
+        "name": "learning-toolkit-authoring-1.0.md",
+        "size": 13065,
+        "sha256": "a46230ed7483abb2146af9597a009d857147436f3c167f1825294fc28db91707"
+      },
+      {
+        "name": "package-files.json",
+        "size": 6563,
+        "sha256": "27b2cf7bf90c1e1013611cb825e2da38251cbd917add24cb3ddad445ca599ce4"
+      },
+      {
+        "name": "release-notes.md",
+        "size": 14760,
+        "sha256": "cc509ee1b2bfed911df356bbd8b2955bd505aeb1ce227de15a1c65c9c2e9563a"
+      }
+    ]
+  },
+  "files": {
+    "package.json": "8cfc920d05db188f1470be96fc3b9974ab180f9889e8859fa75fdc1323a951c1",
+    "package-lock.json": "bfa11e92a780a5cfe16b2fca6fff504b0e445aa0c80310dd2d21ac7bb55ae60e"
+  },
+  "cliVersion": "1.0.0",
+  "lds": {
+    "version": "0.3.0",
+    "releaseUrl": "https://github.com/linko-zhao/learning-design-system/releases/tag/v0.3.0",
+    "sha256": "e7e5f5b5c726ea00693cc284d4ffe4f92e5750adf648fa392e10f98342e9aa11",
+    "vendorLockSha256": "fcc41abae260a7230490df9996a0f1e6c4003e3a4f8fc316ed01084e747552e5"
+  },
+  "designVersion": "1.0",
+  "authoring": {
+    "version": "1.0",
+    "path": "authoring/learning-toolkit-authoring-1.0.md",
+    "sha256": "a46230ed7483abb2146af9597a009d857147436f3c167f1825294fc28db91707"
+  },
+  "adapterContract": "m1.v1",
+  "environment": {
+    "os": "Debian 13 x86_64",
+    "node": "22.13.0",
+    "npm": "10.9.2",
+    "nodeArchiveSha256": "3ff0d57063c33313d73d0bdcebc4c778ad6be948234584694a042c6fe57164f6",
+    "python": "3.12.14",
+    "mermaidCli": "12.2.0",
+    "puppeteer": "25.19.0",
+    "browser": {
+      "version": "158.0.8127.88",
+      "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/linux64/chrome-headless-shell-linux64.zip",
+      "archiveSha256": "63401333cc587645bfaeea7f0c90958b327d249251e23954a47f30112ca23d5b",
+      "executableSha256": "ff725c1ed878243206416340acd981e9f60bb8265557f927967c782cfa480db4"
+    },
+    "font": {
+      "name": "fonts-noto-cjk",
+      "version": "1:20240730+repack1-1",
+      "file": "NotoSansCJK-Regular.ttc",
+      "sha256": "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a"
+    }
+  },
+  "cacheChecks": [
+    "SHA256SUMS, four release assets and unpacked manifest",
+    "npm cache verify, offline ci with locked integrity and scripts disabled, local bin and dependency tree",
+    "Chrome Headless Shell archive, executable, libraries, sandbox and local files",
+    "Noto Sans CJK SC font and Chinese Mermaid check/build"
+  ],
+  "licenses": {
+    "LICENSE": "aa9dfc829ffd53747a8097d5e037db6d348969d8dfb6bcfcc4e6caf9426462c4",
+    "NOTICE": "8398718723bfb63017ea1276cfdce24a3b026941495034babb67ed914eb3b6e3",
+    "vendor/lds/LICENSE": "b448c652866f73cc9db333583910c1d802183cf64d45783678784966fba12930",
+    "docs/authoring.md": "a46230ed7483abb2146af9597a009d857147436f3c167f1825294fc28db91707"
+  }
+}
