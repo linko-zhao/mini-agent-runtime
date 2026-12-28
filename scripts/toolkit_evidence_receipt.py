@@ -106,6 +106,18 @@ def status(record, state, reason='', source=None):
     record.update(status=state, reason=reason, errorSource=source)
 
 
+def signal_name(number):
+    try:
+        return signal.Signals(number).name
+    except ValueError:
+        if signal.SIGRTMIN < number < signal.SIGRTMAX:
+            return f'SIGRTMIN+{number - signal.SIGRTMIN}'
+        return f'SIG{number}'
+
+
+SIGNAL_NAMES = {signal_name(n) for n in range(1, signal.NSIG)}
+
+
 def command_meta(r, path, name, args):
     meta = load(r / path)
     require(meta['stage'] == name and meta['argv'] == args and meta['cwd'] == str(r), path)
@@ -116,7 +128,7 @@ def command_meta(r, path, name, args):
     code, sig, error = meta['exit'], meta['signal'], meta['launchError']
     require(sum(x is not None for x in (code, sig, error)) == 1, path)
     if sig is not None:
-        require(sig in signal.Signals.__members__, path)
+        require(sig in SIGNAL_NAMES, path)
     elif error is not None:
         require(isinstance(error, str) and error, path)
     else:

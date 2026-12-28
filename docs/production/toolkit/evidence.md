@@ -44,3 +44,4 @@ python3 -B scripts/toolkit_evidence.py verify --run "$second"
 - 只有省略 `--peer` 才是首跑。空串、非规范 UUIDv4、本次 UUID 或非 build 动作指定 peer 均阻断。
 - 回执缺失、外层 stdout 不符或末条命令日志不全时，按请求顺序回读已有命令，保留可核验的原码与诊断。成功回执不能留有 stage，含失效链接。CLI 原码与适配器归因不同时，另核适配器 stderr 的异常信息。无依据的错配按证据失败处理。
 - 两路外层日志分别封存。写失败时保留调用结果与另一流，尽力把原始流和 failure.json 写往外层失败根，运行内不封存 handoff.json。外层也无法写入时从调用端 stderr 核对失败信息。
+- 信号沿用 Python 标准名。SIGRTMIN 与 SIGRTMAX 之间的实时信号用 SIGRTMIN+十进制偏移表示，例如 SIGRTMIN+1。范围内无标准名的其他信号用 SIG 加编号。信号中止时 exit 与 launchError 均为 null，保留已捕获的原始流。

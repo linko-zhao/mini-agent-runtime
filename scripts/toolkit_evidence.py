@@ -2,7 +2,6 @@
 import argparse
 import os
 from pathlib import Path
-import signal
 import subprocess
 import sys
 import uuid
@@ -68,7 +67,7 @@ def invoke(repo, r, req):
         process = subprocess.run(args, cwd=r, capture_output=True, stdin=subprocess.DEVNULL)
         out, err = process.stdout, process.stderr
         if process.returncode < 0:
-            call['signal'] = signal.Signals(-process.returncode).name
+            call['signal'] = audit.signal_name(-process.returncode)
         else:
             call['exit'] = process.returncode
     except OSError as exc:
@@ -195,19 +194,26 @@ def evaluate(repo, r, facts):
         status(inputs, 'fail', repr(exc), 'evidence')
     result = None
     try:
-        tool = audit.tool_files(repo)
-        env.update(tool)
         require(facts['call'] and req, 'no invocation')
         result = audit.receipt(repo, r, req, after, rows, facts['call'])
-        if inputs['inputDigest'] and env['status'] == 'pass':
-            tool['runtime'] = env['actual']['runtime']
-            for row in rows.values():
-                row['buildId'] = build_id(candidate, value, req, tool)
     except Exception as exc:
         errors.append(repr(exc))
         if env['status'] != 'pass':
             status(env, 'fail', repr(exc), 'evidence')
         if req and req['target'] and rows['outputs']['status'] != 'pass':
+            status(rows['outputs'], 'fail', repr(exc), 'evidence')
+    # A missing lock or adapter must not hide commands already observed on disk.
+    try:
+        tool = audit.tool_files(repo)
+        env.update(tool)
+        if result and inputs['inputDigest'] and env['status'] == 'pass':
+            tool['runtime'] = env['actual']['runtime']
+            for row in rows.values():
+                row['buildId'] = build_id(candidate, value, req, tool)
+    except Exception as exc:
+        errors.append(repr(exc))
+        status(env, 'fail', repr(exc), 'evidence')
+        if rows['outputs']['status'] == 'pass':
             status(rows['outputs'], 'fail', repr(exc), 'evidence')
     fragments = [key for key in ('stage', 'product') if os.path.lexists(r / key)]
     if fragments and rows['outputs']['status'] != 'pass':

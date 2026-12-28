@@ -4,6 +4,7 @@ import io
 import os
 from pathlib import Path
 import shutil
+import signal
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -102,9 +103,9 @@ class EvidenceTest(unittest.TestCase):
                     args[-1] = '--other'
             if stage == 'build':
                 if self.fault == 'signal':
-                    m.update(exit=None, signal='SIGTERM')
-                    result.update(exit=2, errorSource='adapter', reason='SIGTERM')
-                    out = b''
+                    m.update(exit=None, signal=self.stop_signal)
+                    result.update(exit=2, errorSource='adapter', reason=self.stop_signal)
+                    out = b'partial'
                 else:
                     target = r / req['target']
                     target.parent.mkdir()
@@ -199,10 +200,56 @@ class EvidenceTest(unittest.TestCase):
         self.fault = 'launch'
         _, rows = self.execute(2)
         self.assertIsNone(rows['check']['exit'])
+
+    def test_command_signal(self):
         self.fault = 'signal'
-        _, rows = self.execute(2)
-        self.assertEqual(rows['build']['status'], 'interrupted')
-        self.assertEqual(rows['reproducibility']['status'], 'interrupted')
+        for self.stop_signal in ('SIGTERM', 'SIGRTMIN', 'SIGRTMIN+1', 'SIGRTMAX', 'SIG32'):
+            r, rows = self.execute(2)
+            self.assertEqual(rows['build']['status'], 'interrupted')
+            self.assertEqual(rows['build']['reason'], self.stop_signal)
+            self.assertIsNone(rows['build']['exit'])
+            self.assertEqual(data.read(r / 'evidence/commands/004.stdout'), b'partial')
+            self.assertEqual(rows['reproducibility']['status'], 'interrupted')
+        for self.stop_signal in ('SIGRTMIN+0', 'SIGRTMIN+01', 'SIGRTMIN+999'):
+            _, rows = self.execute(2)
+            self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
+
+    def test_tool_read_failure_after_commands(self):
+        def invoke(repo, r, req):
+            call = self.fixture(repo, r, req)
+            self.enterContext(patch.object(audit, 'tool_files', side_effect=OSError('lock')))
+            return call
+
+        with patch.object(evidence, 'invoke', invoke):
+            r, rows = self.execute(2)
+        for name, stem in [('check', '003'), ('build', '004')]:
+            self.assertEqual(rows[name]['command'], f'evidence/commands/{stem}.json')
+            self.assertEqual(rows[name]['exit'], 0)
+            self.assertEqual(rows[name]['diagnostics'], [])
+            self.assertEqual(audit.load(r / f'evidence/{name}.json'), rows[name])
+        self.assertEqual(rows['environment']['status'], 'fail')
+        self.assertIsNone(rows['environment']['buildId'])
+        self.assertEqual(rows['outputs']['status'], 'fail')
+        self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
+
+    def test_outer_realtime_signal(self):
+        process = SimpleNamespace(returncode=-(signal.SIGRTMIN + 1), stdout=b'out', stderr=b'err')
+
+        def invoke(repo, r, req):
+            with patch.object(evidence.subprocess, 'run', return_value=process):
+                return INVOKE(repo, r, req)
+
+        with patch.object(evidence, 'invoke', invoke):
+            r, rows = self.execute(2)
+        control = r / 'control'
+        call = audit.load(control / 'call.json')['call']
+        self.assertEqual(call['signal'], 'SIGRTMIN+1')
+        self.assertIsNone(call['exit'])
+        self.assertIsNone(call['launchError'])
+        self.assertEqual(data.read(control / 'adapter.stdout'), b'out')
+        self.assertEqual(data.read(control / 'adapter.stderr'), b'err')
+        self.assertFalse((control / 'result.json').exists())
+        self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
 
     def test_seal(self):
         r, _ = self.execute()
