@@ -47,7 +47,8 @@ def digest(data):
 
 def read(path):
     p = Path(path)
-    require(p.is_file() and not p.is_symlink(), p)
+    require(p.exists(), f"缺少文件 {p}")
+    require(p.is_file() and not p.is_symlink(), f"不是普通文件或为链接 {p}")
     return p.read_bytes()
 
 lock = json.loads(read('toolkit.lock.json'))
@@ -69,7 +70,8 @@ for path, sha in lock['files'].items():
 m = json.loads(read(root/'package-files.json'))
 require(m['gitCommit'] == r['buildCommit'] and m['developmentLockSha256'] == r['developmentLockSha256'], '来源')
 tgz = read(m['filename'])
-require(tgz == read(root/m['filename']) and digest(tgz) == m['sha256'], m['filename'])
+require(tgz == read(root/m['filename']) and digest(tgz) == m['sha256'],
+        f"{m['filename']} 错包或损坏，实际 SHA-256 {digest(tgz)}，期望 {m['sha256']}")
 files = {f['path']: f for f in m['files']}
 content = {}
 with tarfile.open(m['filename']) as archive:
@@ -155,12 +157,30 @@ bash "$WORK/install.sh" --offline
 CLI=./node_modules/.bin/learning-toolkit
 printf '# 重试\n\n## 结论\n\n先查原单。\n' > note.md
 printf '# 流程\n\n## 重试\n\n```mermaid\nflowchart LR\n A[查询] --> B[确认]\n```\n\n先查原单再确认。\n' > diagram.md
+missing="$PWD/absent-chrome"
+test ! -e "$missing"
 for cmd in check build; do
-  PUPPETEER_EXECUTABLE_PATH="$WORK/missing" "$CLI" "$cmd" note.md
-  if PUPPETEER_EXECUTABLE_PATH="$WORK/missing" "$CLI" "$cmd" diagram.md; then exit 1; fi
+  PUPPETEER_EXECUTABLE_PATH="$missing" "$CLI" "$cmd" note.md
+  status=0
+  PUPPETEER_EXECUTABLE_PATH="$missing" "$CLI" "$cmd" diagram.md 2>"$cmd.stderr" || status=$?
+  printf '%s\n' "$status" > "$cmd.exit"
+  test "$status" = 2
+  grep -F 'CONVERSION_ERROR Mermaid 无法启动浏览器' "$cmd.stderr"
   "$CLI" "$cmd" diagram.md
 done
-grep -q '<svg' diagram.html
+python3 - <<'PY'
+import base64, re, xml.etree.ElementTree as ET
+from pathlib import Path
+
+html = Path('diagram.html').read_text(encoding='utf-8')
+image, = re.findall(r'<img src="data:image/svg\+xml;base64,([^"]+)"', html)
+svg = ET.fromstring(base64.b64decode(image, validate=True))
+ns = '{http://www.w3.org/2000/svg}'
+labels = {''.join(g.itertext()).strip() for g in svg.iter(ns+'g')
+          if 'node' in g.get('class', '').split()}
+if svg.tag != ns+'svg' or labels != {'查询', '确认'}:
+    raise SystemExit(f'Mermaid 节点异常 {labels}')
+PY
 "$PUPPETEER_EXECUTABLE_PATH" --window-size=1024,720 --screenshot="$PWD/sample.png" --virtual-time-budget=1500 "file://$PWD/diagram.html"
 SH
 ~~~
