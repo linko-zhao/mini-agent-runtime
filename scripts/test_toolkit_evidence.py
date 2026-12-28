@@ -362,6 +362,33 @@ class EvidenceTest(unittest.TestCase):
             self.assertEqual(rows['check']['status'], 'fail')
             self.assertEqual(rows['build']['status'], 'skipped')
 
+    def test_foreign_receipt_cannot_declare_build(self):
+        first, _ = self.execute()
+        self.fault = 'syntax'
+
+        def mixed(repo, r, req):
+            call = self.fixture(repo, r, req)
+            obj = audit.load(first / 'control' / filename)
+            obj['runId'] = req['runId']
+            obj[field] = value
+            path = r / 'control' / filename
+            path.unlink()
+            data.write(path, data.encode(obj))
+            return call
+
+        with patch.object(evidence, 'invoke', mixed):
+            for filename in ('adapter.stdout', 'result.json'):
+                for field, value in (('runId', first.name), ('schema', 'm1.v2'), ('action', 'check')):
+                    with self.subTest(filename=filename, field=field):
+                        _, rows = self.execute(2)
+                        self.assertEqual(rows['check']['exit'], 1)
+                        self.assertEqual(rows['build']['status'], 'skipped')
+                        result = rows['reproducibility']
+                        self.assertEqual(result['errorSource'], 'evidence')
+                        self.assertIn(filename, result['reason'])
+                        self.assertIn(field, result['reason'])
+                        self.assertNotIn('004', result['reason'])
+
     def test_command_after_failure(self):
         def inconsistent(repo, r, req):
             call = self.fixture(repo, r, req)

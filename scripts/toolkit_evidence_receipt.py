@@ -280,7 +280,10 @@ def receipt(repo, r, req, after, rows, call):
         try:
             data = io.read(path)
             obj = copies[filename] = io.decode(data)
-            if isinstance(obj, dict) and isinstance(obj.get('commands'), list):
+            require(isinstance(obj, dict), 'receipt object')
+            for key in ('schema', 'runId', 'action'):
+                same(req[key], obj.get(key), key)
+            if isinstance(obj.get('commands'), list):
                 declared.update(item for item in obj['commands'] if isinstance(item, str))
             if filename == 'result.json':
                 require(io.encode(obj) == data, f'noncanonical {path}')
@@ -293,8 +296,6 @@ def receipt(repo, r, req, after, rows, call):
     require(call['argv'] == adapter_args(repo, req) and call['cwd'] == str(r), 'adapter invocation')
     same(copies['adapter.stdout'], result, 'adapter stdout')
     stderr = io.read(r / 'control/adapter.stderr')
-    for k in ('schema', 'runId', 'action'):
-        same(req[k], result[k], k)
     code, source = result['exit'], result['errorSource']
     same(paths, result['commands'], 'command order')
     require(call['signal'] is None and call['launchError'] is None and type(code) is int
