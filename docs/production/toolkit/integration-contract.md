@@ -72,10 +72,10 @@ python3 -B "$REPO/scripts/toolkit_adapter.py" build --input source/content.md [-
 方括号内可选，其余必填。TARGET 由 C05 固定。拒绝未知、重复、错配和缺值。doctor 是适配器自检，核 C01 锁、实装、环境、版本与帮助，带 --mermaid 时另验浏览器、库、字体和沙箱。check/build 内置同等预检，按冻结清单的 mermaid 布尔值启用构图检查（取档席按实际围栏标注，漏标时 CLI 失败仍阻断）。不带 --render 不探测配置以启用增强。
 
 1. 04 在获准仓外父目录独占创建 `R=<runId>/`，每次调用新建。保存 `R/control/request.json`，源文件置 `R/source/` 并只读，另存管理清单和前快照。03 与 04 可分别用对方同格式夹具，05 才联用。doctor 也用新 R，无需课件。
-2. request 必含 `schema="m1.v1"`、runId、action（doctor/check/build）、mermaid、mode、render、target、`origin`、`files`、`before`。mode 为字符串 single 或 directory，render 为 `render.json` 或 null，target 为 TARGET 或 null。origin 及 files 用 C06 inputs 的同名类型，before 用 protected-paths 的类型。doctor 的 mode、render、target、origin 为 null，files 为空数组。参数和请求逐项相符。先确认安全根和授权、环境，再复核清单、来源凭证与前快照，拒绝未冻结目录。03 不判断课号、历史审批或选课。
+2. request 必含 `schema="m1.v1"`、runId、action（doctor/check/build）、mermaid、mode、render、target、`origin`、`files`、`before`。mode 为字符串 single 或 directory，render 为 `render.json` 或 null，target 为 TARGET 或 null。origin 及 files 用 C06 inputs 的同名类型，before 用下文 Local 类型。doctor 的 mode、render、target、origin 为 null，files 为空数组。参数和请求逐项相符。先确认安全根和授权、环境，再复核清单、来源凭证与前快照，拒绝未冻结目录。03 不判断课号、历史审批或选课。
 3. 公开命令固定为 `CLI check source/content.md --resource-root source --mode MODE [--render source/render.json] --json`。独立 check 到此停止生成，不检验目标可写性。build 必须先以同参 check 成功，再把子命令换为 build，末尾追加 `-o STAGE`。STAGE 为 `stage/lesson.html` 或 `stage/lesson`。所有命令 cwd 为 R。输出只落新暂存区，临时目录和浏览器配置也隔离在 R 下。
 4. 03 枚举并核对暂存产物（C05），重扫 source 和受保护路径，对照前值，写命令日志与 `R/control/result.json`。成功且复核无漂移才把 stage 原子无覆盖改名为 product。若提升失败，结果必须标失败（先落临时回执，提升后才原子封存最终回执）。04 从磁盘重新枚举 product、输入和保护区，复核 03 的字段、原始诊断与进程退出码，生成并独立校验 C06 证据。任一步失败也执行可行的后快照和留证，拒绝交付，不能根据 product 存在认定成功。
-5. result 必含 schema、runId、action、`exit`、`errorSource`、`reason`、`environment`（C06 环境文件的实测 actual 对象）、`commands`（命令元数据相对 R 路径数组，按执行顺序）、`files`（预计 product 下的相对产物清单）、`sourceAfter`（输入文件数组）、`after`（保护快照）。03 stdout 同一 JSON，stderr 仅适配器提示。04 根据请求和日志独立复算。拒绝缺字段、类型错误、阶段倒序、越界引用或退出码与证据不符。
+5. result 必含 schema、runId、action、`exit`、`errorSource`、`reason`、`environment`（C06 环境文件的实测 actual 对象）、`commands`（命令元数据相对 R 路径数组，按执行顺序）、`files`（预计 product 下的相对产物清单）、`sourceAfter`（输入文件数组）、`after`（Local 快照）。03 stdout 同一 JSON，stderr 仅适配器提示。04 根据请求和日志独立复算。拒绝缺字段、类型错误、阶段倒序、越界引用或退出码与证据不符。
 
 CLI 成功 0，内容错误 1，参数、读取、环境、转换或写入等按实际返回 2。原样保留原码和 --json 原文（success、diagnostics 和有值时的 output、bytes），诊断保留 file、target、line、column、severity、code、message 等原字段与顺序，警告也不丢。单纯 CLI 失败透传 1/2，errorSource=toolkit。适配器参数、冻结、路径、环境预检、写入、快照或非预期返回、无效 JSON 等失败返回 2，errorSource=adapter。04 归档或证据失败单独记 evidence，整次拒收并返回 2。多重失败优先报证据或保护失败，原命令退出、信号和异常仍分列。成功 errorSource=null。非法运行根不写入，调用方从安全的外层目录留存失败与原始流。
 
@@ -104,6 +104,38 @@ json.dumps(x, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=("
 - `buildId = H({"candidateId":candidateId,"inputDigest":inputDigest,"mode":mode,"render":render,"schema":"build.v1","tool":tool})`。tool 精确取 `{"locks":locks,"adapter":adapter,"runtime":runtime}`。locks 为 C01 三文件相对项目根 F[]，含五件及规范摘要的锁随之生效。adapter 为适配器相对仓根 F。runtime 如下表。配置选择、输出形态、工具、锁或构建环境变化均重建复验，内容与依据未变才可保留有效内容结论。buildId 代表配方，产物另按 F[] 核验，不替换旧 pageId。
 - runId 取随机 UUIDv4 小写标准连字符形式，目录独占创建，冲突重取。相同输入、选择和工具独立重跑，前两 ID 相同，runId 不同。诊断或产物有差异须保留两次原件并调查。仅验证浏览器环境变化从相关页面检查重做。
 
+### 路径、回执与退出
+
+[正式版本 preview.ts](https://github.com/linko-zhao/learning-toolkit/blob/v1.0.0/src/preview.ts) 在 build 成功时返回暂存目标的绝对路径。03 必须在提升前确认原始 output 与真实 R 拼接 STAGE 的绝对路径逐字一致，逐层拒绝链接并核对文件类型和清单。不符即 adapter 2，不能提升。04 对照原始流与原 cwd 复算预期路径，单独检查提升后的实物。build.json 的 output 只存验证后的相对 STAGE；check 或无已验证输出时为 null。build.json 的 target 是请求的相对 TARGET，outputs.json 的 target、entry 仅在提升成功后填相对 TARGET 和实际入口（单页同 TARGET，目录追加 /index.html）。暂存位置不是交付入口。
+
+C06 相对路径约束用于文件清单和结构化位置字段。原始流、诊断、argv、cwd（调用时 R 的真实绝对路径）、环境探测与异常原文可保留绝对位置，不改写原始字节。跨根复现时使用各自的 R 和经核验的安装位置重建调用，只比实际身份参数、相对输出和文件字节。原始日志中的路径差异保留并注明，不能据此豁免其他差异。
+
+request、result 和七份记录的 schema 一律为 `m1.v1`。命令元数据增加必填 launchError（启动异常字符串或 null）。正常结束时 exit 是实际整数码，signal 和 launchError 为 null。启动失败时只有 launchError 非空，信号中止时只有 signal 为标准信号名，二者 exit 均为 null。命令元数据、空流或已捕获部分流照存。check/build 记录 exit 取命令 exit，未取得有效 CLI JSON 时 success、diagnostics、bytes 和 output 为 null。未尝试的阶段 command、exit 亦为 null，status=skipped，reason 指明原因。result.exit 只写 03 的判定，reproducibility.runExit 写 04 总判定。03 主进程本身未启动或被杀则由 04 保留外层调用的真实信号或异常，result 缺失，拒收，不补写 03 回执。
+
+| build 调用示例 | 命令与阶段 | 03 result | 04 总判定 |
+|---|---|---|---|
+| check 内容错误 | exit=1，check fail，build skipped | toolkit，1 | 留证完整则 runExit=1，复现 skipped |
+| check 启动失败 | exit=null，launchError 有值，check fail，build skipped | adapter，2 | runExit=2，复现 skipped |
+| build 收到 SIGTERM | check pass，build interrupted，exit=null，signal=SIGTERM | adapter，2 | runExit=2，复现 interrupted |
+| 成功后 04 发现仓外预览变化 | check、build 均 pass 且 exit=0 | null，0，保留原判 | protected-paths 和复现 fail，evidence，runExit=2，不交付 |
+
+每份 status 和 errorSource 表示该项事实，跳过项的 errorSource 为 null。首跑全程成功但尚无同组对照时，复现记录 skipped、reason 记待复跑、peerRunId/peerInventoryDigest/equal 为 null、differences 为空数组、runExit=0，仅表示本次运行成功。复跑判定失败或 04 自身校验失败时复现记录 fail，errorSource=evidence，runExit=2。不可写或已封存的记录绝不补改。若 04 无法封存完整失败证据，外层调用者在事先核验、与 R 分离的仓外证据根下独占写 `<runId>/failure.json`，含 schema、runId、status=fail、errorSource=evidence、runExit=2、reason、lastStep 和 missing（缺件路径数组），附可回读日志，优先于残缺的运行内结论。连此处也写不入则将同一失败信息送外层 stderr，明确留证失败并阻断。
+
+### 保护快照格式
+
+04 先固定仓根、领域清单和外部核验来源。03 以适配器所在仓为准，拒绝请求重定向。请求 before 和结果 after 均为 Local。04 独立重采本地数据并增补外部与领域证据，protected-paths 的 before、after 均为 `{"local":Local,"external":映射}`。Local 逐项必填如下。
+
+| 字段 | 类型及采集方法 |
+|---|---|
+| rootMode、entries | 根目录权限及全仓递归条目数组。只排除根下 .git，含空目录、隐藏、未跟踪、忽略项。条目固定为 path、type、mode、size、sha256，根本身不入数组。path 为仓根相对路径。mode 和 rootMode 均为 lstat 权限及特殊位的四位八进制字符串。type=file 用 F 的长度和摘要，dir 两值为 null，symlink 取 readlink 返回的原始链接文本字节长度与 SHA-256，禁止跟随。其他类型或扫描期间不稳定即拒收 |
+| watch、absent | 04 据本仓边界列入关键路径及预期缺席目标的字符串数组 watch，03 保持原集合。absent 为 watch 中不在 entries 的路径。两数组和 entries 均按路径 UTF-8 字节排序去重，路径冲突拒收。新增路径即使未列入 watch 也由全树比较发现 |
+| head、headRef、refs | git rev-parse HEAD 的完整对象号字符串，git symbolic-ref -q HEAD 的完整引用名（分离头为 null），git for-each-ref 的完整 refname 到 objectname 字符串映射。单值去命令末尾换行 |
+| indexSha256、gitStatus | 在仓根以 GIT_OPTIONAL_LOCKS=0、LC_ALL=C 调用 Git。前者为 `git ls-files --stage -z` 完整 stdout 原始字节 SHA-256，含模式、对象号、stage 和路径。后者为 `git status --porcelain=v1 -z -uall --ignored=matching` 原始 stdout 的标准 Base64 字符串，无折行。保留两个原始流供复算 |
+
+external 为固定保护项名到稳定只读证据 SHA-256 的映射。04 按领域逐项核对候选固定对象、历史记录、仓外预览、授权范围内调度等，保存来源、实际取值及核验依据。文件用原字节，树用 H({rootMode,entries})，状态用 H(固定字段对象)，采集时间另记。缺席的外部对象以 H(null) 表示并附缺席证明，不可访问不能当缺席。前后键集合相同。changes 列出变化字段的 RFC 6901 指针，数组变化报数组字段，按 UTF-8 字节升序去重，另附条目差分。
+
+03 在调用前与调用后（build 在暂存后、提升前，失败亦尽力）独立重扫 Local，与请求前值比较。不一致或不能核实返回 adapter 2。04 独立检查两端 Local、03 回执、领域约束及 external，不得照抄 03。04 发现漂移或必需证据缺失返回 evidence 2，保留原判。03/04 夹具须分别覆盖新增文件与空目录、改链、chmod、相同 gitStatus 但不同暂存 blob、外部状态漂移和不可读取；外部变化由 04 拦截。05 运行时仓内没有可写例外。
+
 **存储契约。** 04 写 `R/evidence/` 下七份 JSON。每份必含 schema、runId、action、candidateId、buildId、status、errorSource、reason。除表中另注均为字符串。status 为 pass/fail/skipped/interrupted，reason 成功为空串，其他说明原因。未取得或阶段不适用的字段保留键用 null，未执行不得虚构 0 或通过。doctor 无两个业务 ID，check 可计算配方但无产物。以下分别列附加必填字段、来源和复核方式。
 
 | 记录 | 字段及类型 | 生成和复核 |
@@ -113,7 +145,7 @@ json.dumps(x, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=("
 | check.json、build.json（分别一份） | mode、render、target、command（元数据相对 R 路径）、exit 整数、diagnostics 对象数组、success 布尔、output 字符串、bytes 非负整数 | 各取对应 CLI 原始日志，核参、原码和 JSON。check 的 target 为 null。未调用时标 skipped，失败阶段依旧保留诊断 |
 | outputs.json | target、entry（相对 R）、files（相对 product 的 F[]）、totalBytes 非负整数、inventoryDigest=H(files) | 04 从磁盘重新枚举、求和及核验隐藏清单，失败残片另记路径，不作有效输出 |
 | reproducibility.json | peerRunId、peerInventoryDigest、equal 布尔、differences 路径数组、steps 字符串数组、runExit 整数、limitations 字符串数组 | 记录复装、取档、精确调用、回读步骤和未验项。首跑无对照记 skipped，复跑引用已封存首跑，核身份、环境、路径集合、长度及摘要，差异阻断，不回填首跑 |
-| protected-paths.json | before、after 均为快照对象，含 head 字符串、refs 字符串映射、gitStatus 字符串、files（仓根相对 F[]）、absent（缺席路径字符串数组）、external（外部保护对象名到只读凭据摘要的映射）。另有 changes 字符串数组 | 按本仓边界前后独立采集，比较文件与缺席集合、索引、引用及外部凭据，任何差异或不可核实均阻断 |
+| protected-paths.json | before、after 按上文完整快照格式，另有 changes 字符串数组 | 按本仓边界前后独立采集，比较文件与缺席集合、索引、引用及外部凭据，任何差异或不可核实均阻断 |
 | commands/ | 03 写 `R/evidence/commands/NNN.json`，从 001 递增，每条含 stage、cwd、startedAt（UTC RFC3339）、argv 字符串数组、durationMs 非负整数、exit 整数、signal 字符串或 null、stdout 和 stderr（相对 R 的 F） | 同目录同前缀 .stdout、.stderr 保留原字节，含空流。04 核顺序、命令、完整性和返回值，异常也留存，不写凭据 |
 
 04 校验所有记录间同一运行、来源、ID、命令、清单和退出关系。逐文件同盘临时写、同步后原子封存，交接时另附记录及原始流的完整 F[] 与摘要。崩溃或磁盘不足时保留已有证据，在可写隔离区记录缺件、异常和最后成功步骤，不补造。复验者从固定提交、经核验的包、锁和缓存建新 R，依 steps 与 argv 重放，比较相对清单，保留原运行。失败和成功证据均只读保留，不随升级或回退清除。
@@ -137,8 +169,8 @@ M1 只通过 C04 显式进入隔离路径，原入口不变。环境问题回 02
 | 阶段 | 岗位、证据和状态方向 |
 |---|---|
 | S1–S3 | preflight 核权限、先修与选课，research/design 固定事实和目标，author 冻结原生输入为 Draft |
-| S4–S5 | teaching/technical 双审，content-fix 整改，新席复核。适用检查通过且无开放 P0/P1 才到 Reviewed，双席通过、P2 处置和专业门禁齐备才到 Content Ready |
-| S6–S7 | build 复现同一配方和输出后记 Built，functional/visual 双审同一实物，专业复核通过才记 Verified。纯呈现问题交 page-fix 重建重审，源问题回 Draft，两类预算独立且恢复不清零 |
-| S8 | delivery 独立核证，主控按授权交付并留回执才记 Delivered，未发布。仅内容交付记录其范围，不能据此补记页面通过。正式发布另核授权、事务与索引，由 release-check 独立回读一致才记 Published。调度另授权 |
+| S4–S5 | teaching/technical 双审，content-fix 整改，新席复核。同一候选的两席内容报告均有效、适用确定性内容检查通过且无开放 P0/P1 才到 Reviewed，双席均通过、P2 已处置、适用专业门禁及必要复审通过才到 Content Ready |
+| S6–S7 | build 复现同一配方和输出后记 Built，functional/visual 双审同一实物，两席均通过、无开放 P0/P1、P2 已处置、适用专业复核和全部 S7 门禁通过才记 Verified。纯呈现问题交 page-fix 重建重审，源问题回 Draft，两类预算独立且恢复不清零 |
+| S8 | delivery 独立核证，页面经 Verified 后主控按授权交付并留回执才记 Delivered，未发布。仅内容交付止于 Content Ready，另记范围和交付回执，明确 S6、S7 未执行。正式发布另核授权、事务与索引，由 release-check 独立回读一致才记 Published。调度另授权 |
 
 运行阻塞、中断和学习进度独立记录。断点保留身份、依据、回执、预算和未决效果，失效按 C06/C08 回退。上述方向不修改现行七态之外的运行记录、选择器或授权判断。

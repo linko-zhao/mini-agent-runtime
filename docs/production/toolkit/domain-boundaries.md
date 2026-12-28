@@ -59,7 +59,7 @@ M2 仍要由主控按[岗位提示](../prompts.md)分开工程研究、教学设
 
 ## 保护快照和 L01 恢复
 
-04 在取档前、各次结束或中断后，06 在故障与恢复前后，07 在收尾时复核 C06 快照。记录 HEAD、origin/main、固定引用、归档分支和标签指向，保留 git status --porcelain=v1 -uall、暂存及未暂存差分和原始清单。按受保护树递归核普通文件路径、长度和摘要，记录原本缺席的目标。历史归档中的既有符号链接另记链接路径、类型和链接文本摘要，不跟随。对照前后并附差分，保护范围包括以下内容。
+04 在取档前、各次结束或中断后，06 在故障与恢复前后，07 在收尾时复核 C06 快照。记录 HEAD、origin/main、固定引用、归档分支和标签指向，按 C06 保留索引条目、状态原始流、暂存及未暂存差分。全仓重扫 Local，含归档链接文本摘要，不跟随。watch 至少纳入下方仓内路径及 docs/course-v2/l01、docs/course-v2/l02、docs/course-v2/l02-candidate，按实记录缺席。04 另核固定 Git 树、首课与验收记录、归档引用、仓外预览及授权范围内的外部保护项，凭据放 external 对应证据区。对照前后并附差分，保护范围包括以下内容。
 
 - Runtime 的 go.mod、cmd、internal、integration，CI、工程交接、验收与设计、STATUS.md、R1 进度、AGENTS.md、教学规范、Roadmap。
 - docs/course-v2 的知识图、选择器、pipeline、manifest、入口、正式单元及候选，docs/acceptance、docs/course-archive、两个历史归档分支、#41 固定对象和仓外既有预览。
