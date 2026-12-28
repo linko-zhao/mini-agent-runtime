@@ -297,6 +297,36 @@ class EvidenceTest(unittest.TestCase):
                     self.assertFalse((r / 'control/result.json').exists())
                     self.assertEqual(audit.load(r / 'control/call.json')['call']['signal'], 'SIGKILL')
 
+    def test_interrupted_wait(self):
+        def interrupted(repo, r, req):
+            self.fixture(repo, r, req)
+            for name in ('adapter.stdout', 'adapter.stderr', 'result.json'):
+                (r / 'control' / name).unlink()
+            with patch.object(evidence.subprocess, 'run', side_effect=KeyboardInterrupt):
+                return INVOKE(repo, r, req)
+
+        with patch.object(evidence, 'invoke', interrupted):
+            for self.fault in ('', 'syntax'):
+                with self.subTest(fault=self.fault):
+                    r, rows = self.execute(2)
+                    facts = audit.load(r / 'control/call.json')
+                    self.assertIsNone(facts['call'])
+                    self.assertEqual(facts['errors'], ['KeyboardInterrupt()'])
+                    self.assertFalse((r / 'control/result.json').exists())
+                    self.assertEqual(rows['reproducibility']['errorSource'], 'evidence')
+                    self.assertEqual(rows['outputs']['status'], 'fail')
+                    self.assertEqual(rows['check']['command'], 'evidence/commands/003.json')
+                    if self.fault == 'syntax':
+                        self.assertEqual(rows['check']['exit'], 1)
+                        self.assertEqual(rows['check']['diagnostics'], [ERROR])
+                        self.assertEqual(rows['build']['status'], 'skipped')
+                    else:
+                        self.assertEqual(rows['build']['command'], 'evidence/commands/004.json')
+                        for key in ('check', 'build'):
+                            self.assertEqual(rows[key]['status'], 'pass')
+                            self.assertEqual(rows[key]['exit'], 0)
+                            self.assertEqual(rows[key]['diagnostics'], [])
+
     def test_unpromoted_stage(self):
         def leftover(repo, r, req):
             call = self.fixture(repo, r, req)
@@ -316,7 +346,7 @@ class EvidenceTest(unittest.TestCase):
         warning = dict(ERROR, severity='warning', line=1, column=2, extension={'n': 3})
         for item in (ERROR, dict(warning, code=3), dict(warning, line=False),
                      dict(warning, target=1), dict(warning, severity='other'),
-                     dict(warning, code=''), dict(warning, column=0)):
+                     dict(warning, code=''), dict(warning, column=0), dict(warning, file='')):
             with self.subTest(item=item), self.assertRaises(ValueError):
                 audit.report(None, {}, 'check', dict(exit=0),
                              data.encode(dict(success=True, diagnostics=[item], bytes=4)))
@@ -324,6 +354,11 @@ class EvidenceTest(unittest.TestCase):
         audit.report(None, {}, 'check', row,
                      data.encode(dict(success=True, diagnostics=[warning], bytes=4)))
         self.assertEqual(row['diagnostics'], [warning])
+        usage = dict(ERROR, code='USAGE', file='')
+        row = dict(exit=2)
+        audit.report(None, {}, 'check', row,
+                     data.encode(dict(success=False, diagnostics=[usage])))
+        self.assertEqual(row['diagnostics'], [usage])
         with self.assertRaises(ValueError):
             audit.report(None, {}, 'check', dict(exit=1),
                          data.encode(dict(success=False, diagnostics=[warning])))

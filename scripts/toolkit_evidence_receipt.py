@@ -158,7 +158,7 @@ def report(r, req, name, row, data):
     diagnostics = parsed['diagnostics']
     for item in diagnostics:
         require(item['severity'] in ('error', 'warning')
-                and isinstance(item['file'], str)
+                and isinstance(item['file'], str) and (item['file'] or item.get('code') == 'USAGE')
                 and all(isinstance(item[k], str) and item[k] for k in ('code', 'message'))
                 and ('line' in item) == ('column' in item)
                 and ('line' in item or 'target' in item)
@@ -250,7 +250,9 @@ def product(r, req, rows, files):
 
 
 def receipt(repo, r, req, after, rows, call):
+    # Waiting for the adapter can be interrupted after it has written command logs.
     paths, expected = logs(repo, r, req, rows)
+    require(call, 'missing adapter invocation record')
     require(call['argv'] == adapter_args(repo, req) and call['cwd'] == str(r), 'adapter invocation')
     result = load(r / 'control/result.json')
     same(io.decode(io.read(r / 'control/adapter.stdout')), result, 'adapter stdout')

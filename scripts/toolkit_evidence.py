@@ -194,8 +194,8 @@ def evaluate(repo, r, facts):
         status(inputs, 'fail', repr(exc), 'evidence')
     result = None
     try:
-        require(facts['call'] and req, 'no invocation')
-        result = audit.receipt(repo, r, req, after, rows, facts['call'])
+        require(req, 'no request')
+        result = audit.receipt(repo, r, req, after, rows, facts.get('call'))
     except Exception as exc:
         errors.append(repr(exc))
         if env['status'] != 'pass':
