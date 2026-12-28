@@ -1,5 +1,6 @@
 """Explicit C04 entry point. Run once per isolated, externally frozen request."""
 import base64
+import contextlib
 import ctypes
 import datetime
 import hashlib
@@ -141,14 +142,14 @@ def git(*args, detached=False):
     return proc.stdout
 
 
-def snapshot(watch, prefix=None):
+def snapshot(watch, prefix=None, outputs=None):
     require(type(watch) is list and watch == sorted(set(map(relative, watch))), 'watch')
     entries = scan(REPO, repository=True)
     index = git('ls-files', '--stage', '-z')
     status = git('status', '--porcelain=v1', '-z', '-uall', '--ignored=matching')
     if prefix:
-        write(Path(f'evidence/{prefix}.index'), index)
-        write(Path(f'evidence/{prefix}.status'), status)
+        outputs.write(Path(f'evidence/{prefix}.index'), index)
+        outputs.write(Path(f'evidence/{prefix}.status'), status)
     ref = git('symbolic-ref', '-q', 'HEAD', detached=True)
     refs = git('for-each-ref', '--format=%(refname) %(objectname)').decode()
     return dict(rootMode=mode(REPO), entries=entries, watch=watch,
@@ -159,59 +160,104 @@ def snapshot(watch, prefix=None):
                 indexSha256=digest(index), gitStatus=base64.b64encode(status).decode())
 
 
-def promote(source, target):
-    # Linux renameat2 with RENAME_NOREPLACE, including for empty directories.
-    libc = ctypes.CDLL(None, use_errno=True)
-    if libc.renameat2(-100, bytes(source), -100, bytes(target), 1):
-        err = ctypes.get_errno()
-        raise OSError(err, os.strerror(err), str(target))
-    fd = os.open(target.parent, os.O_DIRECTORY)
-    try:
+def repository_paths():
+    paths = {REPO}
+    for option in ('--git-dir', '--git-common-dir'):
+        raw = git('rev-parse', '--path-format=absolute', option)
+        require(raw.endswith(b'\n'), option)
+        paths.add(Path(os.fsdecode(raw[:-1])).resolve())
+    entries = git('worktree', 'list', '--porcelain', '-z').split(b'\0')
+    trees = [entry.removeprefix(b'worktree ') for entry in entries if entry.startswith(b'worktree ')]
+    require(trees, 'missing worktrees')
+    for tree in trees:
+        path = Path(os.fsdecode(tree))
+        require(path.is_absolute(), 'worktree path')
+        paths.add(path.resolve())
+    return paths
+
+
+class Outputs(contextlib.ExitStack):
+    """Pin each directory for the run, including across child processes."""
+    def __init__(self, root):
+        super().__init__()
+        self.root = root
+        self.fds = {}
+        self.owner = None
+
+    def bind(self, path, create=False):
+        if path == Path('.'):
+            parent = None
+        else:
+            self.guard()
+            parent = self.fds[path.parent]
+        name = path.name or '.'
+        if create:
+            os.mkdir(name, 0o700, dir_fd=parent)
+        fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+        self.callback(os.close, fd)
+        self.fds[path] = fd
+        self.guard()
+
+    def guard(self):
+        require(Path.cwd() == self.root, 'run root changed')
+        for path, fd in self.fds.items():
+            info = os.fstat(fd)
+            require(directory(path) == (info.st_dev, info.st_ino), f'directory changed: {path}')
+        if self.owner:
+            require(stable(LOCK) == self.owner and ordinary(LOCK).read_bytes() == self.token,
+                    'run ownership changed')
+
+    def prepare(self, path, data):
+        self.guard()
+        pending = path.with_name('.' + path.name + '.' + uuid.uuid4().hex)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+        fd = os.open(pending.name, flags, 0o600, dir_fd=self.fds[path.parent])
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(data)
+            stream.flush()
+            os.fchmod(fd, 0o400)
+            os.fsync(fd)
+        return pending
+
+    def promote(self, source, target):
+        self.guard()
+        require(source.parent == target.parent, 'cross-directory promotion')
+        fd = self.fds[target.parent]
+        libc = ctypes.CDLL(None, use_errno=True)
+        # Linux RENAME_NOREPLACE, including for empty directories.
+        if libc.renameat2(fd, os.fsencode(source.name), fd, os.fsencode(target.name), 1):
+            err = ctypes.get_errno()
+            raise OSError(err, os.strerror(err), str(target))
+        if source == STAGE:
+            self.fds[PRODUCT] = self.fds.pop(STAGE)
         os.fsync(fd)
-    finally:
-        os.close(fd)
+        self.guard()
 
+    def write(self, path, data):
+        self.promote(self.prepare(path, data), path)
 
-def prepare(path, data):
-    directory(path.parent)
-    pending = path.with_name('.' + path.name + '.' + uuid.uuid4().hex)
-    with pending.open('xb') as stream:
-        stream.write(data)
-        stream.flush()
-        os.fchmod(stream.fileno(), 0o400)
-        os.fsync(stream.fileno())
-    return pending
-
-
-def write(path, data):
-    promote(prepare(path, data), path)
-
-
-def acquire(root):
-    parent = os.environ['TOOLKIT_RUN_ROOT']
-    require(str(root.parent) == parent and root != Path('/') and
-            str(uuid.UUID(root.name, version=4)) == root.name, 'unauthorized run root')
-    require(REPO not in root.parents and root not in REPO.parents and root != REPO,
-            'repository collision')
-    for key in ('PUPPETEER_CACHE_DIR', 'npm_config_cache', 'PUPPETEER_EXECUTABLE_PATH'):
-        if os.environ.get(key):
-            cache = Path(os.environ[key]).resolve()
-            require(not root.is_relative_to(cache) and not cache.is_relative_to(root), key)
-    require(set(root.iterdir()) == {root / p for p in ('control', 'source', 'evidence')},
-            'run root must be fresh')
-    dirs = {p: directory(p) for p in (root, REQUEST.parent, SOURCE, LOGS.parent)}
-    ordinary(REQUEST)
-    require(not os.path.lexists(RESULT) and not os.path.lexists(LOGS), 'run already used')
-    token = encode(dict(pid=os.getpid(), nonce=uuid.uuid4().hex))
-    write(LOCK, token)
-    owner = stable(LOCK)
-
-    def guard():
-        require(Path.cwd() == root and all(directory(p) == i for p, i in dirs.items())
-                and stable(LOCK) == owner and ordinary(LOCK).read_bytes() == token,
-                'run ownership changed')
-
-    return dirs, guard
+    def acquire(self):
+        root = self.root
+        parent = os.environ['TOOLKIT_RUN_ROOT']
+        require(str(root.parent) == parent and root != Path('/') and
+                str(uuid.UUID(root.name, version=4)) == root.name, 'unauthorized run root')
+        for path in repository_paths():
+            require(not root.is_relative_to(path) and not path.is_relative_to(root),
+                    'repository collision')
+        for key in ('PUPPETEER_CACHE_DIR', 'npm_config_cache', 'PUPPETEER_EXECUTABLE_PATH'):
+            if os.environ.get(key):
+                cache = Path(os.environ[key]).resolve()
+                require(not root.is_relative_to(cache) and not cache.is_relative_to(root), key)
+        require(set(root.iterdir()) == {root / p for p in ('control', 'source', 'evidence')},
+                'run root must be fresh')
+        for path in (Path('.'), REQUEST.parent, SOURCE, LOGS.parent):
+            self.bind(path)
+        ordinary(REQUEST)
+        require(not os.path.lexists(RESULT) and not os.path.lexists(LOGS), 'run already used')
+        self.token = encode(dict(pid=os.getpid(), nonce=uuid.uuid4().hex))
+        self.write(LOCK, self.token)
+        self.owner = stable(LOCK)
+        self.guard()
 
 
 def request(argv):
@@ -252,11 +298,14 @@ def origin(req):
     require(obj['kind'] in ('historical', 'new'), 'origin kind')
     relative(obj['resourceRoot'])
     for key in ('baseCommit', 'archiveCommit', 'recordCommit'):
-        require(re.fullmatch('[0-9a-f]{40}|[0-9a-f]{64}', obj[key]) and
+        require(len(obj[key]) == len(req['before']['head']) and
+                re.fullmatch('[0-9a-f]+', obj[key]) and
                 git('cat-file', '-t', obj[key]) == b'commit\n', key)
     manifest = obj['manifest']
     path = relative(manifest['path'])
-    data = git('show', obj['recordCommit'] + ':' + path)
+    blob = obj['recordCommit'] + ':' + path
+    require(git('cat-file', '-t', blob) == b'blob\n', 'manifest type')
+    data = git('show', blob)
     require(encode(record(path, data)) == encode(manifest), 'origin manifest')
     if obj['kind'] == 'new':
         require(obj['candidateId'] == digest(encode(dict(files=req['files'], schema='candidate.v1'))),
@@ -301,15 +350,17 @@ def installation():
     return lock['environment'], versions
 
 
-def probe(env, label, *args):
+def probe(outputs, env, label, *args):
+    outputs.guard()
     proc = subprocess.run(args, env=env, capture_output=True)
-    write(TEMP / (label + '.stdout'), proc.stdout)
-    write(TEMP / (label + '.stderr'), proc.stderr)
+    outputs.guard()
+    outputs.write(TEMP / (label + '.stdout'), proc.stdout)
+    outputs.write(TEMP / (label + '.stderr'), proc.stderr)
     proc.check_returncode()
     return proc.stdout.decode().strip()
 
 
-def browser(env, actual, pins):
+def browser(outputs, env, actual, pins):
     browser_pin = pins['browser']
     if 'PUPPETEER_EXECUTABLE_PATH' in os.environ:
         path = Path(os.environ['PUPPETEER_EXECUTABLE_PATH'])
@@ -322,28 +373,28 @@ def browser(env, actual, pins):
     require(path.is_absolute() and path.resolve() == path and os.access(path, os.X_OK)
             and digest(ordinary(path).read_bytes()) == browser_pin['executableSha256'], path)
     env['PUPPETEER_EXECUTABLE_PATH'] = str(path)
-    version = probe(env, 'chrome', path, '--version').split()[-1]
+    version = probe(outputs, env, 'chrome', path, '--version').split()[-1]
     require(version == browser_pin['version'], 'browser version')
-    libs = probe(env, 'libraries', 'ldd', path)
+    libs = probe(outputs, env, 'libraries', 'ldd', path)
     require('not found' not in libs, 'missing browser library')
     paths = re.findall(r'^\s*(?:\S+ => )?(/\S+) \(', libs, re.M)
     require(paths, 'browser libraries')
-    packages = probe(env, 'packages', 'dpkg-query', '-W', '-f=${Package} ${Version}\\n')
+    packages = probe(outputs, env, 'packages', 'dpkg-query', '-W', '-f=${Package} ${Version}\\n')
     versions = dict(line.split() for line in packages.splitlines())
-    owners = probe(env, 'owners', 'dpkg-query', '-S', *[str(Path(p).resolve()) for p in paths])
+    owners = probe(outputs, env, 'owners', 'dpkg-query', '-S', *[str(Path(p).resolve()) for p in paths])
     libraries = {}
     for line in owners.splitlines():
         package, file = line.split(': ', 1)
         lib = Path(file)
         libraries[lib.name] = versions[package.split(':')[0]] + ' ' + digest(lib.read_bytes())
     pin = pins['font']
-    font = Path(probe(env, 'font', 'fc-match', '-f', '%{file}', 'Noto Sans CJK SC:lang=zh'))
+    font = Path(probe(outputs, env, 'font', 'fc-match', '-f', '%{file}', 'Noto Sans CJK SC:lang=zh'))
     require(versions[pin['name']] == pin['version'] and digest(font.read_bytes()) == pin['sha256'],
             'font mismatch')
-    sample = (TEMP / 'probe.html').absolute()
-    write(sample, b'<p>probe-ok</p>')
-    html = probe(env, 'sandbox', path, '--user-data-dir=' + str(TEMP.absolute() / 'profile'),
-                 '--dump-dom', sample.as_uri())
+    sample = TEMP / 'probe.html'
+    outputs.write(sample, b'<p>probe-ok</p>')
+    html = probe(outputs, env, 'sandbox', path, '--user-data-dir=' + str(TEMP.absolute() / 'profile'),
+                 '--dump-dom', sample.absolute().as_uri())
     require('probe-ok' in html, 'sandbox local file probe')
     actual['runtime'].update(chromium=version, browserSha256=browser_pin['executableSha256'],
                              sandbox=True, libraries=libraries,
@@ -352,7 +403,36 @@ def browser(env, actual, pins):
     actual['permissions'].update(browser=mode(path), font=mode(font))
 
 
-def command(result, env, stage, args):
+def validate_report(obj, stage, code):
+    keys = {'success', 'diagnostics'}
+    if code == 0:
+        keys.add('bytes')
+        if stage == 'build':
+            keys.add('output')
+    require(type(obj) is dict and set(obj) == keys and obj['success'] is (code == 0)
+            and type(obj['diagnostics']) is list, 'CLI JSON')
+    errors = False
+    for item in obj['diagnostics']:
+        require(type(item) is dict and item.get('severity') in ('error', 'warning')
+                and type(item.get('file')) is str and (item['file'] or item.get('code') == 'USAGE')
+                and all(type(item.get(k)) is str and item[k] for k in ('code', 'message'))
+                and all(k not in item or type(item[k]) is str for k in ('target', 'hint')),
+                'CLI diagnostic')
+        if 'line' in item or 'column' in item:
+            require(all(type(item.get(k)) is int and item[k] > 0 for k in ('line', 'column')),
+                    'CLI diagnostic position')
+        else:
+            require('target' in item, 'CLI diagnostic target')
+        errors |= item['severity'] == 'error'
+    require(errors == (code != 0), 'CLI diagnostic severity')
+    if code == 0:
+        require(type(obj['bytes']) is int and obj['bytes'] >= 0, 'CLI bytes')
+        if stage == 'build':
+            require(type(obj['output']) is str, 'CLI output')
+
+
+def command(outputs, result, env, stage, args):
+    outputs.guard()
     argv = [str(CLI), *args]
     prefix = LOGS / f"{len(result['commands']) + 1:03d}"
     started = datetime.datetime.now(datetime.UTC).isoformat()
@@ -363,40 +443,42 @@ def command(result, env, stage, args):
         proc = subprocess.run(argv, env=env, capture_output=True)
         stdout, stderr = proc.stdout, proc.stderr
         if proc.returncode < 0:
-            killed = signal.Signals(-proc.returncode).name
+            number = -proc.returncode
+            try:
+                killed = signal.Signals(number).name
+            except ValueError:
+                if signal.SIGRTMIN < number < signal.SIGRTMAX:
+                    killed = f'SIGRTMIN+{number - signal.SIGRTMIN}'
+                else:
+                    killed = f'SIG{number}'
         else:
             code = proc.returncode
     except OSError as exc:
         error = str(exc)
+    outputs.guard()
     metadata = dict(stage=stage, cwd=str(Path.cwd()), startedAt=started, argv=argv,
                     durationMs=(time.monotonic_ns() - start) // 1000000,
                     exit=code, signal=killed, launchError=error)
     for key, data in [('stdout', stdout), ('stderr', stderr)]:
         path = prefix.with_suffix('.' + key)
-        write(path, data)
+        outputs.write(path, data)
         metadata[key] = record(path, data)
     log = prefix.with_suffix('.json')
-    write(log, encode(metadata))
+    outputs.write(log, encode(metadata))
     result['commands'].append(str(log))
     require(code in (0, 1, 2), error or killed or f'unexpected exit {code}')
     if stage in ('version', 'help'):
         require(code == 0, f'{stage} failed')
         return stdout.decode().strip()
     obj = decode(stdout)
-    require(type(obj) is dict and obj['success'] is (code == 0)
-            and type(obj['diagnostics']) is list
-            and all(type(d) is dict for d in obj['diagnostics']), 'CLI JSON')
+    validate_report(obj, stage, code)
     if code:
-        require(obj.get('output') is None and obj.get('bytes') is None, 'invalid failure JSON')
         result.update(exit=code, errorSource='toolkit', reason=f'{stage} failed')
         return None
-    require(type(obj.get('bytes')) is int and obj['bytes'] >= 0, 'CLI bytes')
-    if stage == 'check':
-        require('output' not in obj, 'unexpected check output')
     return obj
 
 
-def environment(result, mermaid):
+def environment(outputs, result, mermaid):
     pins, versions = installation()
     node = Path(shutil.which('node')).resolve()
     npm = node.with_name('npm')
@@ -407,8 +489,8 @@ def environment(result, mermaid):
     arch = platform.machine()
     runtime = dict(os=f"{os_info['NAME'].split()[0]} {os_info['VERSION_ID']} {arch}",
                    arch=arch, python=platform.python_version(),
-                   node=probe(env, 'node', node, '--version').removeprefix('v'),
-                   npm=probe(env, 'npm', npm, '--version'),
+                   node=probe(outputs, env, 'node', node, '--version').removeprefix('v'),
+                   npm=probe(outputs, env, 'npm', npm, '--version'),
                    mermaidCli=versions['node_modules/@mermaid-js/mermaid-cli'],
                    puppeteer=versions['node_modules/puppeteer'],
                    chromium=None, browserSha256=None, sandbox=None,
@@ -419,10 +501,10 @@ def environment(result, mermaid):
                   cache=dict(npm=home + '/.npm'), permissions=dict(cli=mode(CLI.resolve()),
                   node=mode(node), npm=mode(npm.resolve())))
     if mermaid:
-        browser(env, actual, pins)
-    version = command(result, env, 'version', ['--version'])
+        browser(outputs, env, actual, pins)
+    version = command(outputs, result, env, 'version', ['--version'])
     require(version == '1.0.0', 'CLI version')
-    help_text = command(result, env, 'help', ['--help'])
+    help_text = command(outputs, result, env, 'help', ['--help'])
     require(all(s in help_text for s in ('Learning Toolkit 1.0.0 · LDS 0.3.0',
             'learning-toolkit build', 'learning-toolkit check')), 'CLI help')
     runtime.update(cli=version, lds='0.3.0')
@@ -448,14 +530,13 @@ def inventory(mode_name, response, target):
     return files
 
 
-def execute(req, result, dirs, guard):
+def execute(req, result, outputs):
     for path in (LOGS, TEMP):
-        path.mkdir()
-        dirs[path] = directory(path)
-    env = environment(result, req['mermaid'])
-    guard()
+        outputs.bind(path, create=True)
+    env = environment(outputs, result, req['mermaid'])
+    outputs.guard()
     before = req['before']
-    require(encode(snapshot(before['watch'], 'adapter-before')) == encode(before), 'before')
+    require(encode(snapshot(before['watch'], 'adapter-before', outputs)) == encode(before), 'before')
     origin(req)
     require(encode(scan(SOURCE, frozen=True)) == encode(req['files']), 'frozen source')
     if req['action'] != 'doctor':
@@ -465,20 +546,19 @@ def execute(req, result, dirs, guard):
             ordinary(SOURCE / 'render.json')
             args.extend(['--render', 'source/render.json'])
         args.append('--json')
-        checked = command(result, env, 'check', ['check', *args])
+        checked = command(outputs, result, env, 'check', ['check', *args])
         if not checked:
             return None
         if req['action'] == 'build':
-            guard()
+            outputs.guard()
             require(not os.path.lexists(PRODUCT), 'product appeared')
             require(encode(scan(SOURCE, frozen=True)) == encode(req['files']), 'source changed')
-            STAGE.mkdir()
-            dirs[STAGE] = directory(STAGE)
+            outputs.bind(STAGE, create=True)
             target = STAGE / Path(req['target']).name
-            built = command(result, env, 'build', ['build', *args, '-o', str(target)])
+            built = command(outputs, result, env, 'build', ['build', *args, '-o', str(target)])
             if not built:
                 return None
-            guard()
+            outputs.guard()
             result['files'] = inventory(req['mode'], built, target)
             result.update(exit=0, errorSource=None, reason='')
             return built, target
@@ -491,12 +571,17 @@ def fail(result, exc):
 
 
 def run(argv):
-    root = Path.cwd()
+    with Outputs(Path.cwd()) as outputs:
+        return process(argv, outputs)
+
+
+def process(argv, outputs):
+    root = outputs.root
     result = dict(schema='m1.v1', runId=root.name, action=argv[0] if argv else None,
                   exit=2, errorSource='adapter', reason='', environment=None,
                   commands=[], files=[], sourceAfter=None, after=None)
     try:
-        dirs, guard = acquire(root)
+        outputs.acquire()
     except Exception as exc:
         fail(result, exc)
         return result
@@ -504,40 +589,40 @@ def run(argv):
     req = build = None
     try:
         req = request(argv)
-        build = execute(req, result, dirs, guard)
+        build = execute(req, result, outputs)
     except Exception as exc:
         fail(result, exc)
     try:
-        guard()
+        outputs.guard()
         result['sourceAfter'] = scan(SOURCE, frozen=True)
         if req:
             require(encode(result['sourceAfter']) == encode(req['files']), 'source changed')
     except Exception as exc:
         fail(result, exc)
     try:
-        guard()
+        outputs.guard()
         before = (req or decode(ordinary(REQUEST).read_bytes()))['before']
-        result['after'] = snapshot(before['watch'], 'adapter-after')
+        result['after'] = snapshot(before['watch'], 'adapter-after', outputs)
         if req:
             require(encode(result['after']) == encode(req['before']), 'repository changed')
             require(ordinary(REQUEST).read_bytes() == encode(req), 'request changed')
     except Exception as exc:
         fail(result, exc)
     try:
-        guard()
-        pending = prepare(RESULT, encode(result))
+        outputs.guard()
+        pending = outputs.prepare(RESULT, encode(result))
         if build and result['exit'] == 0:
             try:
                 require(result['files'] == inventory(req['mode'], *build), 'stage changed')
                 require(scan(SOURCE, frozen=True) == result['sourceAfter'], 'source changed')
-                guard()
+                outputs.guard()
                 require(not os.path.lexists(RESULT), 'receipt collision')
-                promote(STAGE, PRODUCT)
+                outputs.promote(STAGE, PRODUCT)
             except Exception as exc:
                 fail(result, exc)
-                guard()
-                pending = prepare(RESULT, encode(result))
-        promote(pending, RESULT)
+                outputs.guard()
+                pending = outputs.prepare(RESULT, encode(result))
+        outputs.promote(pending, RESULT)
     except Exception as exc:
         fail(result, exc)
     return result

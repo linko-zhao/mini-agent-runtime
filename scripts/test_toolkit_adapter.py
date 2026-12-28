@@ -3,6 +3,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import tempfile
 import unittest
@@ -30,6 +31,7 @@ class Contract(unittest.TestCase):
         self.git('-c', 'user.name=fixture', '-c', 'user.email=test@example.org',
                  'commit', '-qm', 'fixture')
         self.problem = ''
+        self.environment = a.environment
         self.enterContext(patch.object(a, 'environment', self.env))
 
     def tearDown(self):
@@ -38,7 +40,7 @@ class Contract(unittest.TestCase):
     def git(self, *args):
         return subprocess.check_output(['git', *args], cwd=self.repo)
 
-    def env(self, result, mermaid):
+    def env(self, outputs, result, mermaid):
         result['environment'] = {'mermaid': mermaid}
         return {}
 
@@ -85,15 +87,27 @@ class Contract(unittest.TestCase):
         if args[0] != str(a.CLI):
             return self.real_run(args, **kwargs)
         stage = args[1]
-        obj = dict(success=True, diagnostics=[dict(severity='warning', code='TEST')], bytes=3)
+        if stage in ('--version', '--help'):
+            output = (b'1.0.0' if stage == '--version' else
+                      'Learning Toolkit 1.0.0 · LDS 0.3.0 learning-toolkit build learning-toolkit check'.encode())
+            return subprocess.CompletedProcess(args, 0, output, b'')
+        warning = dict(file='source/content.md', line=1, column=1,
+                       severity='warning', code='EXTRA_H1', message='重复标题')
+        obj = dict(success=True, diagnostics=[warning], bytes=3)
+        if isinstance(self.problem, dict):
+            code = self.problem['exit']
+            return subprocess.CompletedProcess(args, code, self.problem['raw'], b'')
         if self.problem in (1, 2):
             return subprocess.CompletedProcess(args, self.problem, a.encode(
-                dict(success=False, diagnostics=[dict(message='错误')])), b'error')
+                dict(success=False, diagnostics=[dict(file='source/content.md', target='input',
+                     severity='error', code='INPUT_ERROR', message='错误')])), b'error')
         if self.problem == 'launch':
             raise FileNotFoundError('missing CLI')
         if self.problem == 'json':
             return subprocess.CompletedProcess(args, 0, b'{"success":true}', b'')
         if stage == 'build':
+            if self.problem == 'realtime':
+                return subprocess.CompletedProcess(args, -(signal.SIGRTMIN + 1), b'partial', b'log')
             if self.problem == 'signal':
                 return subprocess.CompletedProcess(args, -15, b'partial', b'')
             target = Path(args[-1])
@@ -167,6 +181,47 @@ class Contract(unittest.TestCase):
                 self.assertEqual(len(self.invoke(0, None)['commands']), int(action == 'check'))
                 self.assertFalse(a.PRODUCT.exists())
 
+    def test_doctor_environment(self):
+        info = a.platform.freedesktop_os_release()
+        pins = dict(os=f"{info['NAME'].split()[0]} {info['VERSION_ID']} {a.platform.machine()}",
+                    python=a.platform.python_version(), node='22.13.0', npm='10.9.2',
+                    mermaidCli='12.2.0', puppeteer='25.19.0')
+        versions = {'node_modules/@mermaid-js/mermaid-cli': pins['mermaidCli'],
+                    'node_modules/puppeteer': pins['puppeteer']}
+        for mermaid in (False, True):
+            with (self.fixture('doctor') as req,
+                  patch.object(a, 'environment', self.environment),
+                  patch.object(a, 'installation', return_value=(pins, versions)),
+                  patch.object(a.shutil, 'which', return_value='/usr/bin/node'),
+                  patch.object(a, 'mode', return_value=a.mode(self.repo)),
+                  patch.object(a, 'probe', side_effect=['v22.13.0', '10.9.2']),
+                  patch.object(a, 'browser') as browser):
+                if mermaid:
+                    self.args.append('--mermaid')
+                    req['mermaid'] = True
+                    a.REQUEST.write_bytes(a.encode(req))
+                result = self.invoke(0, None)
+                self.assertEqual(browser.call_count, int(mermaid))
+                logs = [a.decode(Path(c).read_bytes()) for c in result['commands']]
+                self.assertEqual([m['stage'] for m in logs], ['version', 'help'])
+                self.assertEqual([m['argv'] for m in logs],
+                                 [[str(a.CLI), flag] for flag in ('--version', '--help')])
+                self.assertEqual(result['environment']['runtime']['cli'], '1.0.0')
+
+    def test_realtime_signal(self):
+        self.problem = 'realtime'
+        with self.fixture():
+            result = self.invoke()
+            logs = [a.decode(Path(c).read_bytes()) for c in result['commands']]
+            self.assertEqual([m['stage'] for m in logs], ['check', 'build'])
+            last = logs[-1]
+            self.assertEqual(last['signal'], 'SIGRTMIN+1')
+            self.assertIsNone(last['exit'])
+            self.assertIsNone(last['launchError'])
+            self.assertEqual(Path(last['stdout']['path']).read_bytes(), b'partial')
+            self.assertEqual(Path(last['stderr']['path']).read_bytes(), b'log')
+            self.assertFalse(a.PRODUCT.exists())
+
     def test_bad_arguments(self):
         for args in ([], ['anything'], ['--input', 'source/content.md'], ['--unknown'],
                      ['--render', 'source/render.json']):
@@ -183,6 +238,60 @@ class Contract(unittest.TestCase):
                 result = self.invoke(self.problem, 'toolkit')
                 self.assertEqual(len(result['commands']), 1)
                 self.assertFalse(a.STAGE.exists())
+
+    def test_invalid_diagnostics(self):
+        warning = dict(file='content.md', severity='warning', code='RAW_HTML',
+                       line=1, column=1, message='HTML')
+        for code, item in [(0, {}), (0, dict(warning, column=True)),
+                           (0, dict(warning, severity='error')), (1, warning), (2, {})]:
+            with self.subTest(code=code, item=item), self.fixture():
+                report = dict(success=not code, diagnostics=[item])
+                if not code:
+                    report['bytes'] = 3
+                raw = a.encode(report)
+                self.problem = dict(exit=code, raw=raw)
+                result = self.invoke()
+                self.assertEqual(len(result['commands']), 1)
+                self.assertEqual((a.LOGS / '001.stdout').read_bytes(), raw)
+                self.assertFalse(a.STAGE.exists())
+                self.assertFalse(a.PRODUCT.exists())
+
+    def test_guard_before_log(self):
+        with self.fixture('doctor'), a.Outputs(Path.cwd()) as outputs:
+            outputs.acquire()
+            outputs.bind(a.LOGS, create=True)
+            process = subprocess.CompletedProcess([], 0, b'1.0.0', b'')
+            with (patch.object(subprocess, 'run', return_value=process) as launched,
+                  patch.object(outputs, 'guard', side_effect=[None, ValueError('changed')]),
+                  patch.object(outputs, 'write') as write):
+                with self.assertRaisesRegex(ValueError, 'changed'):
+                    a.command(outputs, dict(commands=[]), {}, 'version', ['--version'])
+                launched.assert_called_once()
+                write.assert_not_called()
+
+    def test_repository_paths(self):
+        peer = self.repo.parent / 'peer checkout'
+        self.git('worktree', 'add', '-q', '--detach', str(peer))
+        with patch.object(a, 'REPO', peer):
+            paths = a.repository_paths()
+            self.assertTrue({self.repo, peer, self.repo / '.git'} <= paths)
+            self.assertIn(Path(a.git('rev-parse', '--absolute-git-dir').decode().strip()), paths)
+            with self.fixture('doctor'):
+                self.invoke(0, None)
+
+    def test_manifest_must_be_blob(self):
+        with self.fixture() as req:
+            path = 'tree'
+            (self.repo / path).mkdir()
+            (self.repo / path / 'file').touch()
+            self.git('add', path)
+            self.git('-c', 'user.name=fixture', '-c', 'user.email=test@example.org',
+                     'commit', '-qm', 'tree')
+            req['before'] = a.snapshot([])
+            req['origin']['recordCommit'] = req['before']['head']
+            req['origin']['manifest'] = a.record(path, self.git('show', 'HEAD:tree'))
+            a.REQUEST.write_bytes(a.encode(req))
+            self.assertIn('manifest type', self.invoke()['reason'])
 
     def test_adapter_exits(self):
         for self.problem in ('launch', 'signal', 'json', 'output', 'link', 'hidden',
@@ -209,10 +318,29 @@ class Contract(unittest.TestCase):
                 self.assertFalse(a.LOCK.exists())
         with self.fixture():
             a.SOURCE.chmod(0o755)
+            self.assertIn('writable source', self.invoke()['reason'])
+        with self.fixture() as req:
             file = a.SOURCE / 'content.md'
-            file.unlink()
-            file.hardlink_to(self.legacy)
-            self.assertFalse(self.invoke()['commands'])
+            alias = self.repo.parent / 'copy'
+            alias.hardlink_to(file)
+            self.assertEqual(a.record(file.name, alias.read_bytes()), req['files'][0])
+            result = self.invoke()
+            self.assertFalse(result['commands'])
+            self.assertEqual(result['reason'], f'ValueError: {file}')
+            self.assertTrue(alias.samefile(file))
+            self.assertEqual(alias.read_bytes(), b'# Title')
+
+    def test_abbreviated_origin(self):
+        for key in ('baseCommit', 'archiveCommit', 'recordCommit'):
+            with self.subTest(key=key), self.fixture() as req:
+                head = req['before']['head']
+                prefix = head[:40] if len(head) == 64 else head[:12]
+                self.assertEqual(self.git('cat-file', '-t', prefix), b'commit\n')
+                req['origin'][key] = prefix
+                a.REQUEST.write_bytes(a.encode(req))
+                result = self.invoke()
+                self.assertIn(key, result['reason'])
+                self.assertFalse(result['commands'])
 
     def test_invalid_freeze(self):
         with self.fixture() as req:
@@ -264,35 +392,38 @@ class Contract(unittest.TestCase):
             self.assertIn('denied', result['reason'])
 
     def test_log_and_product_write_failure(self):
-        promote = a.promote
+        promote = a.Outputs.promote
         for failed in (a.LOGS / '001.stdout', a.PRODUCT):
-            def block(source, target):
+            def block(outputs, source, target):
                 if target == failed:
                     raise OSError('full')
-                promote(source, target)
+                promote(outputs, source, target)
 
-            with self.fixture(), patch.object(a, 'promote', block):
+            with self.fixture(), patch.object(a.Outputs, 'promote', block):
                 self.assertIn('full', self.invoke()['reason'])
                 self.assertFalse(a.PRODUCT.exists())
 
     def test_exclusive_lock(self):
         with self.fixture():
-            _, guard = a.acquire(Path.cwd())
+            outputs = self.enterContext(a.Outputs(Path.cwd()))
+            outputs.acquire()
             self.assertEqual(a.run(self.args)['exit'], 2)
-            guard()
+            outputs.guard()
             a.LOCK.unlink()
             a.LOCK.write_bytes(b'substitute')
             with self.assertRaises(ValueError):
-                guard()
+                outputs.guard()
 
     def test_version_help_and_bad_lock(self):
         result = dict(commands=[])
         with self.fixture():
-            a.LOGS.mkdir()
+            outputs = self.enterContext(a.Outputs(Path.cwd()))
+            outputs.acquire()
+            outputs.bind(a.LOGS, create=True)
             for stage, output in [('version', '1.0.0'), ('help', 'text')]:
                 process = subprocess.CompletedProcess([], 0, output.encode(), b'')
                 with patch.object(subprocess, 'run', return_value=process):
-                    self.assertEqual(a.command(result, {}, stage, ['--' + stage]), output)
+                    self.assertEqual(a.command(outputs, result, {}, stage, ['--' + stage]), output)
             project = self.repo / 'tools/learning-toolkit'
             cli = project / 'node_modules/.bin/learning-toolkit'
             cli.parent.mkdir(parents=True)
