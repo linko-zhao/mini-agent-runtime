@@ -1,0 +1,17 @@
+*.tgz
+node_modules/
+.npm/
+.npm-cache/
+npm-cache/
+.cache/
+cache/
+.puppeteer/
+puppeteer/
+browsers/
+chrome-headless-shell
+chromium*/
+chrome*/
+chrome*.zip
+chromium*.zip
+fontconfig/
+fonts/
