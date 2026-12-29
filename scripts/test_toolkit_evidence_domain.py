@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from test_toolkit_evidence_external import DELETED, EXPECTED
+from test_toolkit_evidence_external import DELETED, EXPECTED, RETIRED
 import toolkit_evidence_domain as domain
 import toolkit_evidence_inputs as io
 
@@ -61,6 +61,43 @@ class MarTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Cloud preview parent'):
                 domain.protect(REPO, 'after')
             read.assert_not_called()
+
+    @unittest.skipUnless(os.getenv('TOOLKIT_VERIFY_HISTORY') == '1', 'requires pinned Git objects')
+    def test_retired_protections(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cloud, automation, progress = root / 'cloud', root / 'automation', root / 'progress'
+        cloud.mkdir()
+        io.write(progress, io.encode(dict(completedLessons=0)))
+        env = dict(TOOLKIT_CLOUD_PREVIEW_ROOT=str(cloud), TOOLKIT_PREVIEW=str(cloud / 'lesson'),
+                   TOOLKIT_AUTOMATION=str(automation), TOOLKIT_PROGRESS=str(progress))
+        for case in ('stable', 'drift'):
+            run = root / case
+            (run / 'control').mkdir(parents=True)
+            io.write(automation, io.encode(RETIRED))
+            with self.subTest(case=case), patch.dict(os.environ, env, clear=True):
+                with patch.object(domain, 'AUTOMATION_ID_SHA256', EXPECTED):
+                    before = io.snapshot(REPO, run, 'before')
+                    self.assertEqual(before['external']['automation'], io.digest(RETIRED))
+                    self.assertEqual(before['external']['progress'], io.digest({'completedLessons': 0}))
+                    self.assertEqual(before['external']['preview'], io.digest(None))
+                    if case == 'drift':
+                        automation.unlink()
+                        io.write(automation, io.encode(dict(RETIRED, scope='all')))
+                    after = io.snapshot(REPO, run, 'after')
+                automation.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    domain.protect(REPO, 'after')
+                with patch.dict(os.environ, {}, clear=True):
+                    with self.assertRaisesRegex(ValueError, 'retired automation'):
+                        io.verify_inputs(REPO, run, None, before, after)  # synthetic ID is not MAR
+                    with patch.object(domain, 'AUTOMATION_ID_SHA256', EXPECTED):
+                        if case == 'stable':
+                            self.assertEqual(io.changes(before, after), [])
+                            io.verify_inputs(REPO, run, None, before, after)
+                        else:
+                            self.assertEqual(io.changes(before, after), ['/external/automation'])
+                            with self.assertRaisesRegex(ValueError, 'retired automation'):
+                                io.verify_inputs(REPO, run, None, before, after)
 
     @unittest.skipUnless(os.getenv('TOOLKIT_VERIFY_HISTORY') == '1', 'requires pinned Git objects')
     def test_readback(self):

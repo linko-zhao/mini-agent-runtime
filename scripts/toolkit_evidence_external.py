@@ -28,9 +28,17 @@ def validate_schedule(witness, expected_id_sha256):
                 'paused automation')
         return
 
-    require(set(value) == {'id', 'status', 'receipt'} and value['status'] == 'deleted'
-            and isinstance(task, str) and re.fullmatch('[0-9a-f]{32}', task)
-            and io.sha(task.encode('ascii')) == expected_id_sha256, 'deleted automation')
+    historical = (isinstance(task, str) and re.fullmatch('[0-9a-f]{32}', task)
+                  and io.sha(task.encode('ascii')) == expected_id_sha256)
+    if value.get('status') == 'retired':
+        require(historical and set(witness) == fields and value == dict(
+            id=task, status='retired', scope='legacy-personal',
+            decision='owner-approved-m1-04-c', deletionEvidence='unverified'),
+            'retired automation')
+        return
+
+    require(historical and set(value) == {'id', 'status', 'receipt'}
+            and value['status'] == 'deleted', 'deleted automation')
     receipt = value['receipt']
     require(isinstance(receipt, dict)
             and set(receipt) == {'source', 'event', 'taskId', 'deletedAt', 'recordSha256'}

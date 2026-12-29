@@ -18,10 +18,10 @@ C06 的 H 为规范 JSON 的 SHA-256。新候选以 H({files,schema="candidate.v
 
 以下需另行授权 05，且 03、04 均验收通过。按[安装说明](../../../tools/learning-toolkit/README.md)在隔离仓内项目核验实装、环境和缓存。固定只读工作树，运行期间禁止其他进程改仓或写运行区。使用新建的可信本用户 0700 仓外目录，绝对路径无链接。TOOLKIT_RUN_ROOT 与 TOOLKIT_FAILURE_ROOT 分别为运行和外层失败凭据的父目录，两者及缓存、受保护对象不得交叠。
 
-另由获授权的只读采集方提供以下绝对路径。须在两端反映当时实况，采集时间、授权、来源和采集过程另留供独立复核。不要提交凭据或将令牌写进状态。未取得可靠采集不能用测试数据替代。
+主控在脚本外前后只读核对远端 main、#41 固定头与候选状态、两条归档分支和 L01 冻结标签，留存实时证据。本地 Git 引用不能代替远端核验。另由获授权的只读采集方提供以下绝对路径。除静态退役决定外，均须在两端反映当时实况，采集时间、授权、来源和采集过程另留供独立复核。缺证或漂移即停，不能用测试数据替代。不要提交凭据或将令牌写进状态。
 
 - 本次只保护当前 Cloud 获授权的仓外预览。按 [C06 补充](integration-contract.md#仓外调度与-cloud-预览补充) 设置 `TOOLKIT_CLOUD_PREVIEW_ROOT` 和 `TOOLKIT_PREVIEW`，前后核同一落点的文件、树或可证缺席。个人设备旧预览不纳入、不访问。
-- `TOOLKIT_AUTOMATION` 指向 C06 暂停或已删除状态。历史身份依据为 `63ae49f8d2ad2ea8ad74bfae35f6630ad496d972:docs/refactoring/04-Refactoring-Roadmap.md`。采用删除状态时须从独立核验方取得 `TOOLKIT_DELETION_SHA256`，逐端与原件及当前权威缺席证据复核。当前环境查不到任务不能据此判为删除。
+- `TOOLKIT_AUTOMATION` 显式指向 C06 方案 C 的仓外只读退役决定投影。历史身份依据为 `63ae49f8d2ad2ea8ad74bfae35f6630ad496d972:docs/refactoring/04-Refactoring-Roadmap.md`，以本仓 `AUTOMATION_ID_SHA256` 校验。独立验收方核对合并契约中的所有者授权与任务范围。可复用同一静态投影，两端各自读取并封存 automation 见证，离线复核 H(完整对象)。无须调度查询或删除回执，禁止设置 `TOOLKIT_DELETION_SHA256`（含空值）。若显式使用暂停或已删除兼容路径，仍按 C06 逐端核实实况，仅删除路径须取得独立核准指纹并复核原件及当前权威缺席证据。查不到任务不能判为删除或自动改走退役路径。
 - `TOOLKIT_PROGRESS` 仍须显式指向获授权的非空学习进度 JSON 对象。用户确认本轮从零开始，两端采集零基线时只用 `{"completedLessons":0}`，以 H(该对象) 留证。completedLessons 只收非负整数，零值不可混入其他字段，不接受布尔值或字符串。其他合规旧投影继续按原授权核对。缺失不补零，不以发布数量、候选、工程进度或历史课程推算学习进度，也不据此更新选课、发布或工程状态。
 
 下列为未来命令示意。doctor 可加 --mermaid；check 和 build 都必选 --mode single 或 directory，加 --enhanced 时显式传 render.json，构图标记来自原件。先保全外层 stdout、stderr 和实际退出码。每次新调用 stdout 首行给出 runId。复跑把同组已成功封存首跑的 UUID 作为 --peer 传入，不能覆盖旧记录。

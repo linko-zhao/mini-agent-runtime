@@ -10,6 +10,8 @@ import toolkit_evidence_inputs as io
 
 TASK = '0123456789abcdef' * 2
 EXPECTED = io.sha(TASK.encode('ascii'))
+RETIRED = dict(id=TASK, status='retired', scope='legacy-personal',
+               decision='owner-approved-m1-04-c', deletionEvidence='unverified')
 DELETED = dict(id=TASK, status='deleted', receipt=dict(
     source='scheduler', event='deleted', taskId=TASK, deletedAt='2024-02-29T12:34:56Z',
     recordSha256=io.sha(b'synthetic scheduler receipt')))
@@ -42,6 +44,36 @@ class ExternalTest(unittest.TestCase):
         self.assertNotEqual(io.digest(DELETED), io.digest(None))
         with self.assertRaises(ValueError):
             external.validate_schedule(witness, io.sha(b'other historical task'))
+
+    def test_retired_identity_and_readback(self):
+        witness = self.capture(RETIRED)
+        self.assertEqual(witness, io.state(self.state))
+        self.state.unlink()
+        external.validate_schedule(io.decode(io.encode(witness)), EXPECTED)
+        with self.assertRaisesRegex(ValueError, 'retired automation'):
+            external.validate_schedule(witness, io.sha(b'b' * 32))
+        for task in (TASK.upper(), TASK[:-1], TASK + '0', 'z' * 32, 'Automation_' + TASK):
+            with self.subTest(task=task), self.assertRaises(ValueError):
+                external.validate_schedule(self.capture(dict(RETIRED, id=task)), io.sha(task.encode()))
+
+    def test_retired_requires_exact_decision(self):
+        bad = [dict(RETIRED, **change) for change in (
+            dict(id='b' * 32), dict(status='deleted'), dict(scope='all'),
+            dict(decision='self-approved'), dict(deletionEvidence='verified'),
+            dict(receipt=DELETED['receipt']), dict(enabled=False), dict(enabled=True),
+            dict(approvedSha256=io.digest(RETIRED)), dict(extra=None))]
+        for key in RETIRED:
+            bad.append({k: v for k, v in RETIRED.items() if k != key})
+            bad.extend(dict(RETIRED, **{key: v}) for v in (None, False, 1, [], {}, ''))
+        for value in bad:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                external.validate_schedule(self.capture(value), EXPECTED)
+        for pin in ('', 'malformed', io.digest(DELETED), io.digest(RETIRED)):
+            with self.subTest(pin=pin), self.assertRaises(ValueError):
+                external.validate_schedule(self.capture(RETIRED, pin), EXPECTED)
+        for extra in (dict(approvedSha256=None), dict(extra=True), dict(kind='file')):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                external.validate_schedule(dict(self.capture(RETIRED), **extra), EXPECTED)
 
     def test_approval_or_downgrade(self):
         for pin in (None, '', 'malformed', '0' * 64, io.digest(DELETED['receipt'])):
