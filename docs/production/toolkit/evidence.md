@@ -20,9 +20,9 @@ C06 的 H 为规范 JSON 的 SHA-256。新候选以 H({files,schema="candidate.v
 
 另由获授权的只读采集方提供以下绝对路径。须在两端反映当时实况，采集时间、授权、来源和采集过程另留供独立复核。不要提交凭据或将令牌写进状态。未取得可靠采集不能用测试数据替代。
 
-- TOOLKIT_PREVIEW 指向既有预览文件或树。缺席需可枚举父目录。
-- TOOLKIT_AUTOMATION 为仅含 id 字符串和 enabled=false 的只读 JSON 状态。
-- TOOLKIT_PROGRESS 为固定字段、非空的学习进度 JSON 对象。只比对授权字段，不访问个人工作区。
+- 本次只保护当前 Cloud 获授权的仓外预览。按 [C06 补充](integration-contract.md#仓外调度与-cloud-预览补充) 设置 `TOOLKIT_CLOUD_PREVIEW_ROOT` 和 `TOOLKIT_PREVIEW`，前后核同一落点的文件、树或可证缺席。个人设备旧预览不纳入、不访问。
+- `TOOLKIT_AUTOMATION` 指向 C06 暂停或已删除状态。历史身份依据为 `63ae49f8d2ad2ea8ad74bfae35f6630ad496d972:docs/refactoring/04-Refactoring-Roadmap.md`。采用删除状态时须从独立核验方取得 `TOOLKIT_DELETION_SHA256`，逐端与原件及当前权威缺席证据复核。当前环境查不到任务不能据此判为删除。
+- `TOOLKIT_PROGRESS` 仍须显式指向获授权的非空学习进度 JSON 对象。用户确认本轮从零开始，两端采集零基线时只用 `{"completedLessons":0}`，以 H(该对象) 留证。completedLessons 只收非负整数，零值不可混入其他字段，不接受布尔值或字符串。其他合规旧投影继续按原授权核对。缺失不补零，不以发布数量、候选、工程进度或历史课程推算学习进度，也不据此更新选课、发布或工程状态。
 
 下列为未来命令示意。doctor 可加 --mermaid；check 和 build 都必选 --mode single 或 directory，加 --enhanced 时显式传 render.json，构图标记来自原件。先保全外层 stdout、stderr 和实际退出码。每次新调用 stdout 首行给出 runId。复跑把同组已成功封存首跑的 UUID 作为 --peer 传入，不能覆盖旧记录。
 

@@ -4,7 +4,7 @@
 
 ## 权威事实与尚未解决的冲突
 
-核对基线为 origin/main `c51df8b27774550deee9763c81d5916a648cc979`。依 [AGENTS.md](../../../AGENTS.md)、[STATUS.md](../../../STATUS.md)、[Roadmap](../../refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 和[现行生产契约](../README.md)确定权限。Runtime 只有 R0 Accepted，R1 及以后仍属规划或设计基线。制作、工程、发布、阶段标签、调度分别核权，旧自动化保持暂停。
+核对基线为 origin/main `c51df8b27774550deee9763c81d5916a648cc979`。依 [AGENTS.md](../../../AGENTS.md)、[STATUS.md](../../../STATUS.md)、[Roadmap](../../refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 和[现行生产契约](../README.md)确定权限。Runtime 只有 R0 Accepted，R1 及以后仍属规划或设计基线。制作、工程、发布、阶段标签、调度分别核权，该基线要求旧自动化保持暂停。实际状态另按 [C06](integration-contract.md#仓外调度与-cloud-预览补充) 只读核实。
 
 - **选课与 D05。** [Learning Plan §4.1](../../refactoring/03-Learning-System-V2-Plan.md) 将 L01 定为 R0 的 K0/K1/K3 入门，L02 只深化 K1 消息协议，前置 L01。[知识映射](../../course-v2/knowledge-map.json) 对应固定源码及 acceptedEvidence。[manifest](../../course-v2/manifest.json) 的 units 为空，L01 冻结且未发布。按[选课规则](../../course-v2/pipeline.md)推得当前 next 仍为 L01，本轮未运行选择器。指定 L02 也不得越序。历史专项曾以首课为教学参照，不能据此认定交接或正式先修满足。
 - **共享工具授权。** Roadmap 要求首次接入、每次升级独立授权，MAR 维护者批准组合并验证 Profile 只读、通用审查、专业门禁与离线、键盘、无障碍行为。现行生产不安装 Toolkit、不启 Worker/Reviewer CLI。历史 Profile 已归档，v1.0.0 的公开 check/build 无该契约。M1 隔离复现不加载它，也不能宣称满足旧条款。M2 须另审条款适用性、替代证据、版本和回退安排。批准前保持现状。
@@ -62,8 +62,8 @@ M2 仍要由主控按[岗位提示](../prompts.md)分开工程研究、教学设
 04 在取档前、各次结束或中断后，06 在故障与恢复前后，07 在收尾时复核 C06 快照。记录 HEAD、origin/main、固定引用、归档分支和标签指向，按 C06 保留索引条目、状态原始流、暂存及未暂存差分。全仓重扫 Local，含归档链接文本摘要，不跟随。watch 至少纳入下方仓内路径及 docs/course-v2/l01、docs/course-v2/l02、docs/course-v2/l02-candidate，按实记录缺席。04 另核固定 Git 树、首课与验收记录、归档引用、仓外预览及授权范围内的外部保护项，凭据放 external 对应证据区。对照前后并附差分，保护范围包括以下内容。
 
 - Runtime 的 go.mod、cmd、internal、integration，CI、工程交接、验收与设计、STATUS.md、R1 进度、AGENTS.md、教学规范、Roadmap。
-- docs/course-v2 的知识图、选择器、pipeline、manifest、入口、正式单元及候选，docs/acceptance、docs/course-archive、两个历史归档分支、#41 固定对象和仓外既有预览。
-- 生产契约、记录、旧 CLI、Builder、适配器、锁、LDS ZIP、测试及依赖，自动化和学习进度。外部保护项用授权只读凭据核对，不操作个人工作区或调度。不能核验则列缺证。任何漂移均停止、保留差分并追查，禁止自动回写。
+- docs/course-v2 的知识图、选择器、pipeline、manifest、入口、正式单元及候选，docs/acceptance、docs/course-archive、两个历史归档分支、#41 固定对象和当前 Cloud 已核准的仓外预览落点，排除个人设备上的历史预览。
+- 生产契约、记录、旧 CLI、Builder、适配器、锁、LDS ZIP、测试及依赖，自动化和学习进度（[本轮显式零基线](evidence.md#未来联验的操作边界)）。外部保护项用授权只读凭据核对，不操作个人工作区或调度。不能核验则列缺证。任何漂移均停止、保留差分并追查，禁止自动回写。
 
 06 按 [L01 冻结入口](../../acceptance/L01/README.md) 和 [baseline.json](../../acceptance/L01/baseline.json) 停用 Toolkit 后验证 legacy。内容 1.0.0、LDS 0.3.0，源提交 `6de8d682755b026d9749fa4f762b7df10155c749`，构建提交 `eb32ab5d4e38d1f2498b688eb4a4ad6fe6a31fac`。状态 Frozen / Unpublished。mar39 的 S8 隔离预览交付不构成发布或 D05 资格。
 

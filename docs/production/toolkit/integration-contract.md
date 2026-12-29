@@ -132,9 +132,20 @@ request、result 和七份记录的 schema 一律为 `m1.v1`。命令元数据�
 | head、headRef、refs | git rev-parse HEAD 的完整对象号字符串，git symbolic-ref -q HEAD 的完整引用名（分离头为 null），git for-each-ref 的完整 refname 到 objectname 字符串映射。单值去命令末尾换行 |
 | indexSha256、gitStatus | 在仓根以 GIT_OPTIONAL_LOCKS=0、LC_ALL=C 调用 Git。前者为 `git ls-files --stage -z` 完整 stdout 原始字节 SHA-256，含模式、对象号、stage 和路径。后者为 `git status --porcelain=v1 -z -uall --ignored=matching` 原始 stdout 的标准 Base64 字符串，无折行。保留两个原始流供复算 |
 
-external 为固定保护项名到稳定只读证据 SHA-256 的映射。04 按领域逐项核对候选固定对象、历史记录、仓外预览、授权范围内调度等，保存来源、实际取值及核验依据。文件用原字节，树用 H({rootMode,entries})，状态用 H(固定字段对象)，采集时间另记。缺席的外部对象以 H(null) 表示并附缺席证明，不可访问不能当缺席。前后键集合相同。changes 列出变化字段的 RFC 6901 指针，数组变化报数组字段，按 UTF-8 字节升序去重，另附条目差分。
+external 为固定保护项名到稳定只读证据 SHA-256 的映射。04 按领域逐项核对候选固定对象、历史记录、仓外预览、授权范围内调度等，保存来源、实际取值及核验依据。文件用原字节，树用 H({rootMode,entries})，状态用 H(固定字段对象)，采集时间另记。确认缺席的仓外路径以 H(null) 表示并附缺席证明，不可访问不能当缺席。前后键集合相同。04 逐项核对两端见证的来源和类型（kind），即使摘要相同，类型变化也须阻断，并在 protected-paths 的 reason 中记录保护项及前后类型。changes 列出变化字段的 RFC 6901 指针，数组变化报数组字段，按 UTF-8 字节升序去重，另附条目差分。
 
 03 在调用前与调用后（build 在暂存后、提升前，失败亦尽力）独立重扫 Local，与请求前值比较。不一致或不能核实返回 adapter 2。04 独立检查两端 Local、03 回执、领域约束及 external，不得照抄 03。04 发现漂移或必需证据缺失返回 evidence 2，保留原判。03/04 夹具须分别覆盖新增文件与空目录、改链、chmod、相同 gitStatus 但不同暂存 blob、外部状态漂移和不可读取；外部变化由 04 拦截。05 运行时仓内没有可写例外。
+
+#### 仓外调度与 Cloud 预览补充
+
+授权只读采集方在运行前后分别核实同一历史任务的当时实况，向同一仓外绝对路径 `TOOLKIT_AUTOMATION` 提供只读 JSON。独立验收方核对任务身份、权限范围、来源、两端采集时间与时效，记录和原件另存仓外，不提交凭据。两种状态均取完整状态对象的 H，不能省略采集或写成 H(null)。
+
+- 暂停沿用仅含非空白字符串 id 和布尔值 enabled=false 的对象，不设置删除核准。旧证据仍可回读。
+- 已删除仅含 id、status="deleted" 和 receipt。receipt 仅含 source="scheduler"、event="deleted"、taskId、deletedAt 和 recordSha256。id 与 taskId 逐字相同，用历史任务 ID 的 32 位小写十六进制 ASCII 字符串（去掉 MBI 档案的 `Automation_` 前缀），按其原字节 SHA-256 与本仓固定值比对。deletedAt 为合法且不晚于核验时刻的 UTC 秒 `YYYY-MM-DDTHH:MM:SSZ`。recordSha256 为调度方真实删除回执原字节的 64 位小写十六进制 SHA-256，拒绝空原件和占位值。
+- 独立授权核验方须查验原件和两端完整权限下的权威缺席证据，经可信环境 `TOOLKIT_DELETION_SHA256` 提供核准的 H(完整已删除状态对象)。不得从待验输入自算自批。空列表、查询不可见或 404、权限不足、缺文件、删除许可和自行声明都不足以证明删除。缺证、冲突、混用、降级或漂移均阻断。
+- 两端将核准指纹另记在调度见证（MAR 的 automation、MBI 的 schedule）的 approvedSha256，封存后离线重验状态结构、历史身份、核准指纹和快照摘要。验收须再与仓外独立核准记录及原件核对。摘要只能核对一致性，不能证明来源真实。脚本不连接调度，不操作任务。
+
+本轮 Cloud 只保护当前工作区获准的仓外预览落点。采集前须独立核准并记录真实父目录和目标名，显式设 `TOOLKIT_CLOUD_PREVIEW_ROOT` 为该父目录、`TOOLKIT_PREVIEW` 为其直接子路径。两端读取前核对绝对路径、父目录及链接，拒绝逃逸和与仓库、运行根、失败根、缓存或浏览器可执行文件交叠。按原规则读取文件或树，仅在可枚举父目录确认目标缺席时附目录和缺失名称并取 H(null)。不得任造空路径或失败后改走旧路径。旧环境未设置该父目录变量时保留原行为。个人设备上的历史预览不在本次范围，不访问、不宣称已验证。
 
 **存储契约。** 04 写 `R/evidence/` 下七份 JSON。每份必含 schema、runId、action、candidateId、buildId、status、errorSource、reason。除表中另注均为字符串。status 为 pass/fail/skipped/interrupted，reason 成功为空串，其他说明原因。未取得或阶段不适用的字段保留键用 null，未执行不得虚构 0 或通过。doctor 无两个业务 ID，check 可计算配方但无产物。以下分别列附加必填字段、来源和复核方式。
 
