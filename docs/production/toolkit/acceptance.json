@@ -1,0 +1,220 @@
+{
+  "schema": "m1-06.v1",
+  "course": "MAR",
+  "issue": 48,
+  "baseCommit": "bb9e2f12d0b9c48fad7b7ed5e22cd1797add4ea1",
+  "candidateId": "e6a0d7346bb9aa3c54434eeec73a47e9117c8d247c414ac79f9fcd4da1674ad8",
+  "inputDigest": "114d73c3d9d3dd1758e328127ab2390f34e45ebc5606af14c1bd3949ba5657eb",
+  "reproductionSha256": "02692797f55d5ccf78fe1e8e0af93a64547071614b583dea6d490e0e4ee98c9c",
+  "groups": [
+    {
+      "mode": "single",
+      "render": null,
+      "buildId": "3755d633ae8c2fb3d3c8114a54938d09a96f97c7ad54da0db32a4af8eed30436",
+      "sampleRunId": "4fbe2e32-9ac8-4395-99d4-24f10dc8b605",
+      "fileCount": 1,
+      "totalBytes": 181865,
+      "runs": [
+        {
+          "runId": "f75072b7-2d46-489a-972c-57fbecc5ddd5",
+          "peerRunId": null,
+          "handoffSha256": "04d5e0c2e464f214a8521d9de4f4fb30fcbc2a8211cd7597d64b53481e85fa0d",
+          "inventoryDigest": "e7865b979c561e429838c44781b351f977dafbe6a065bd8534cc65cf0170e060",
+          "checkExit": 0,
+          "buildExit": 0,
+          "verifyExit": 0,
+          "matchesSample": true
+        },
+        {
+          "runId": "b299dc30-85f1-471d-a061-f273bbbf3087",
+          "peerRunId": "f75072b7-2d46-489a-972c-57fbecc5ddd5",
+          "handoffSha256": "5ee0865687d9d0cc23c89db9b3bdb071d6cf4b460f3209bbe154bbad65b954ef",
+          "inventoryDigest": "e7865b979c561e429838c44781b351f977dafbe6a065bd8534cc65cf0170e060",
+          "checkExit": 0,
+          "buildExit": 0,
+          "verifyExit": 0,
+          "matchesSample": true
+        }
+      ]
+    },
+    {
+      "mode": "directory",
+      "render": null,
+      "buildId": "f21fb466c254dab92d088ebf42d8b4178708fd69c2406cf5c00d9dec9a1eef09",
+      "sampleRunId": "955686f7-780a-4927-888d-f8a6ab53f3f5",
+      "fileCount": 14,
+      "totalBytes": 197203,
+      "runs": [
+        {
+          "runId": "df037530-e8d1-4293-9095-039d882b1037",
+          "peerRunId": null,
+          "handoffSha256": "1f43c64d9bc14b094c5de286de028c5e0bba1fed8940a3903872a986f98b9f29",
+          "inventoryDigest": "be8701644106720c7a3364e6b132bf14a58ed21c9ca3c2ef6fd0d47d5dffec0e",
+          "checkExit": 0,
+          "buildExit": 0,
+          "verifyExit": 0,
+          "matchesSample": true
+        },
+        {
+          "runId": "183b9c0a-bd55-4e06-93a9-e81679f59492",
+          "peerRunId": "df037530-e8d1-4293-9095-039d882b1037",
+          "handoffSha256": "4e689bff04c551c1576daed46fad428fb35ace1732f3dc1ed33171549d146862",
+          "inventoryDigest": "be8701644106720c7a3364e6b132bf14a58ed21c9ca3c2ef6fd0d47d5dffec0e",
+          "checkExit": 0,
+          "buildExit": 0,
+          "verifyExit": 0,
+          "matchesSample": true
+        }
+      ]
+    },
+    {
+      "mode": "single",
+      "render": "render.json",
+      "buildId": "9d53a8b38de1b8da643f6041a4e44469da9e4f815f621de64fe760ae716e51a8",
+      "sampleRunId": "78ab8944-086e-4f05-9b3a-27d88c520cb5",
+      "fileCount": 1,
+      "totalBytes": 474896,
+      "runs": [
+        {
+          "runId": "e298b350-3ca2-4598-9f5e-dff9021c39c4",
+          "peerRunId": null,
+          "handoffSha256": "1470ba5e8ebcce8fddbcf69ee33cb3f63ba0bf1834eafff22e620dc1d35f02a5",
+          "inventoryDigest": "9fa51b252b7bdb58f043d7f8d7a76b7ca9fc2b6054189380979d84b06850521c",
+          "checkExit": 0,
+          "buildExit": 0,
+          "verifyExit": 0,
+          "matchesSample": true
+        },
+        {
+          "runId": "972ba364-608c-4d1a-b264-fcf510f30d43",
+          "peerRunId": "e298b350-3ca2-4598-9f5e-dff9021c39c4",
+          "handoffSha256": "6bc6dfc98329b97c7d5aafc4687879c216b7afe8a30a5b00d9e23be7dba94d51",
+          "inventoryDigest": "9fa51b252b7bdb58f043d7f8d7a76b7ca9fc2b6054189380979d84b06850521c",
+          "checkExit": 0,
+          "buildExit": 0,
+          "verifyExit": 0,
+          "matchesSample": true
+        }
+      ]
+    },
+    {
+      "mode": "directory",
+      "render": "render.json",
+      "buildId": "1e1b412261cc2e6b0d3cf601848c12a37f275a51926b015fabe674b8dab99d9a",
+      "sampleRunId": "03cb21bb-9d4a-419b-8e0b-7844e8631c8c",
+      "fileCount": 15,
+      "totalBytes": 490369,
+      "runs": [
+        {
+          "runId": "42bd430b-cd3a-40a1-9d92-eb2f85276bef",
+          "peerRunId": null,
+          "handoffSha256": "07a39d421732dfde49a96bf612a6ba98b4bfd2f1dea04c0fc4cd1afe0a0d08c7",
+          "inventoryDigest": "2643c52fbb506dad6dc884a6968234220547a26f1cf6fc2afc1ce00786b89f73",
+          "checkExit": 0,
+          "buildExit": 0,
+          "verifyExit": 0,
+          "matchesSample": true
+        },
+        {
+          "runId": "fd3af15a-c632-4fd4-9c92-b291db6a3a65",
+          "peerRunId": "42bd430b-cd3a-40a1-9d92-eb2f85276bef",
+          "handoffSha256": "e2f594a260ffad3d774e9043d719ee475ae1b96cfcf9efd9e4bb029d69a417be",
+          "inventoryDigest": "2643c52fbb506dad6dc884a6968234220547a26f1cf6fc2afc1ce00786b89f73",
+          "checkExit": 0,
+          "buildExit": 0,
+          "verifyExit": 0,
+          "matchesSample": true
+        }
+      ]
+    }
+  ],
+  "matrix": {
+    "widths": [
+      320,
+      390,
+      768,
+      1440
+    ],
+    "javascript": [
+      false,
+      true
+    ],
+    "zoomPercent": [
+      100,
+      200
+    ],
+    "cellsPerZoom": 32,
+    "downloads": 224
+  },
+  "reports": [
+    {
+      "role": "functional",
+      "path": "marfun/report.md",
+      "sha256": "9e699c069875bb6d546b8861d4215a93a17023b77566af9aefc2743d9fe66675"
+    },
+    {
+      "role": "visual",
+      "path": "visual/report.md",
+      "sha256": "7c43aaa9f6fa573e0339a895309f2f0ac114e9daf85f686b7ff2445f08be74f7"
+    },
+    {
+      "role": "professional",
+      "path": "pro/report.md",
+      "sha256": "c3d5dc79a1822856f6e176b2d81e163477519f9f65a691efe7f02cfd23e33c6f"
+    },
+    {
+      "role": "fault",
+      "path": "fault/report.md",
+      "sha256": "b153909a57f81f701078260661f82122d356ee68de1acefe1228c63fc2c69c32"
+    },
+    {
+      "role": "rollback",
+      "path": "rollback/report.md",
+      "sha256": "9c9d626d6aa9dea7aac3b9b6136193f9d0b270420105b143a2ba55584089d667"
+    }
+  ],
+  "findings": [
+    {
+      "id": "MAR-01",
+      "severity": "P2",
+      "summary": "多项展开后刷新越过标题",
+      "owner": "工具页面维护者",
+      "disposition": "retained"
+    },
+    {
+      "id": "MAR-02",
+      "severity": "P2",
+      "summary": "窄屏后退回到目录",
+      "owner": "工具页面维护者",
+      "disposition": "retained"
+    },
+    {
+      "id": "MAR-03",
+      "severity": "P2",
+      "summary": "工作台变宽后焦点出屏",
+      "owner": "工具页面维护者与 MAR 工作台作者",
+      "disposition": "retained"
+    },
+    {
+      "id": "MAR-04",
+      "severity": "P3",
+      "summary": "首表缺少横滑提示",
+      "owner": "工具页面维护者",
+      "disposition": "retained"
+    },
+    {
+      "id": "MAR-05",
+      "severity": "P3",
+      "summary": "手动全选少末尾换行",
+      "owner": "工具页面维护者",
+      "disposition": "retained"
+    },
+    {
+      "id": "MAR-06",
+      "severity": "P3",
+      "summary": "图窗缺具体图名和来源",
+      "owner": "内容作者与工具页面维护者",
+      "disposition": "retained"
+    }
+  ]
+}
