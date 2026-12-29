@@ -2,9 +2,12 @@
 import os
 from pathlib import Path
 
+import toolkit_evidence_external as external
 import toolkit_evidence_inputs as io
 
-EXTERNAL = ('TOOLKIT_AUTOMATION', 'TOOLKIT_PREVIEW', 'TOOLKIT_PROGRESS')
+EXTERNAL = ('TOOLKIT_AUTOMATION', 'TOOLKIT_PREVIEW', 'TOOLKIT_PROGRESS', 'TOOLKIT_CLOUD_PREVIEW_ROOT')
+# SHA-256 of the historical task ID in 63ae49f:docs/refactoring/04-Refactoring-Roadmap.md.
+AUTOMATION_ID_SHA256 = '2ed9d9de1a494745598f57d0c9f1332018c5118ee9648b39e7b3ae6e0c51b30f'
 BASE = '81a4db2a7f3da5769bd2496970cb479ee1283998'
 ROOT = 'docs/course-v2/l02-candidate'
 RECORD = 'e7541a8424e99f5226642a5784c938617d3b64fc'
@@ -95,8 +98,11 @@ def protect(repo, phase):
                 io.extract(repo, BASE, 'docs/acceptance/L01'), 'frozen L01')
     proof = fixed(repo)
     proof.update(refs(repo))
-    for key, reader in [('preview', io.preview), ('automation', io.state), ('progress', io.state)]:
+    for key, reader in [('preview', io.preview), ('automation', external.capture_schedule),
+                        ('progress', io.state)]:
         path = Path(os.environ['TOOLKIT_' + key.upper()])
+        if key == 'preview':
+            external.check_preview(path, repo)
         require(path.is_absolute() and path.resolve() == path and not path.is_relative_to(repo)
                 and not repo.is_relative_to(path), key)
         proof[key] = reader(path)
@@ -114,12 +120,14 @@ def validate(repo, proof):
         require(ref['source'] == 'refs/remotes/origin/' + branch and ref['kind'] == 'state'
                 and len(sha) == 40 and all(c in '0123456789abcdef' for c in sha)
                 and REFS.get(branch, sha) == sha, branch)
-    for key in ('automation', 'progress'):
-        value = proof[key]['value']
-        require(proof[key]['kind'] == 'state' and isinstance(value, dict) and value, key)
-    schedule = proof['automation']['value']
-    require(set(schedule) == {'id', 'enabled'} and isinstance(schedule['id'], str)
-            and schedule['id'].strip() and schedule['enabled'] is False, 'paused automation')
+    external.validate_schedule(proof['automation'], AUTOMATION_ID_SHA256)
+    progress = proof['progress']['value']
+    require(proof['progress']['kind'] == 'state' and isinstance(progress, dict) and progress,
+            'progress')
+    if 'completedLessons' in progress:
+        count = progress['completedLessons']
+        require(type(count) is int and count >= 0 and (count or len(progress) == 1),
+                'completedLessons')
     preview = proof['preview']
     path = Path(preview['source'])
     if preview['kind'] == 'absent':
