@@ -132,7 +132,7 @@ request、result 和七份记录的 schema 一律为 `m1.v1`。命令元数据�
 | head、headRef、refs | git rev-parse HEAD 的完整对象号字符串，git symbolic-ref -q HEAD 的完整引用名（分离头为 null），git for-each-ref 的完整 refname 到 objectname 字符串映射。单值去命令末尾换行 |
 | indexSha256、gitStatus | 在仓根以 GIT_OPTIONAL_LOCKS=0、LC_ALL=C 调用 Git。前者为 `git ls-files --stage -z` 完整 stdout 原始字节 SHA-256，含模式、对象号、stage 和路径。后者为 `git status --porcelain=v1 -z -uall --ignored=matching` 原始 stdout 的标准 Base64 字符串，无折行。保留两个原始流供复算 |
 
-external 为固定保护项名到稳定只读证据 SHA-256 的映射。04 按领域逐项核对候选固定对象、历史记录、仓外预览、授权范围内调度等，保存来源、实际取值及核验依据。文件用原字节，树用 H({rootMode,entries})，状态用 H(固定字段对象)，采集时间另记。确认缺席的仓外路径以 H(null) 表示并附缺席证明，不可访问不能当缺席。前后键集合相同。changes 列出变化字段的 RFC 6901 指针，数组变化报数组字段，按 UTF-8 字节升序去重，另附条目差分。
+external 为固定保护项名到稳定只读证据 SHA-256 的映射。04 按领域逐项核对候选固定对象、历史记录、仓外预览、授权范围内调度等，保存来源、实际取值及核验依据。文件用原字节，树用 H({rootMode,entries})，状态用 H(固定字段对象)，采集时间另记。确认缺席的仓外路径以 H(null) 表示并附缺席证明，不可访问不能当缺席。前后键集合相同。04 逐项核对两端见证的来源和类型（kind），即使摘要相同，类型变化也须阻断，并在 protected-paths 的 reason 中记录保护项及前后类型。changes 列出变化字段的 RFC 6901 指针，数组变化报数组字段，按 UTF-8 字节升序去重，另附条目差分。
 
 03 在调用前与调用后（build 在暂存后、提升前，失败亦尽力）独立重扫 Local，与请求前值比较。不一致或不能核实返回 adapter 2。04 独立检查两端 Local、03 回执、领域约束及 external，不得照抄 03。04 发现漂移或必需证据缺失返回 evidence 2，保留原判。03/04 夹具须分别覆盖新增文件与空目录、改链、chmod、相同 gitStatus 但不同暂存 blob、外部状态漂移和不可读取；外部变化由 04 拦截。05 运行时仓内没有可写例外。
 

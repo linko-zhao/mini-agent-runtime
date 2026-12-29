@@ -365,7 +365,7 @@ def verify_inputs(repo, r, request, before, after):
         else:
             frozen = dict(rootMode="0555", entries=[])
         require(tree(r / "source", strict=True) == frozen, "frozen tree changed")
-    sources = None
+    sources = kinds = None
     for phase, item in (("before", before), ("after", after)):
         data = item["local"]
         require(sha(read(control / f"{phase}.index")) == data["indexSha256"]
@@ -382,3 +382,10 @@ def verify_inputs(repo, r, request, before, after):
         require(sources is None or sources == current, "changed external sources")
         sources = current
         domain.validate(repo, proof)
+        # A file can contain the exact JSON bytes hashed for absence or a tree.
+        if kinds is None:
+            kinds = {k: v["kind"] for k, v in proof.items()}
+        else:
+            for key, old in kinds.items():
+                new = proof[key]["kind"]
+                require(old == new, f"changed external kind for {key}: {old} -> {new}")

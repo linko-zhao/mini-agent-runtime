@@ -82,6 +82,39 @@ class ExternalTest(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 external.validate_schedule(self.capture(value, io.digest(value)), EXPECTED)
 
+    def test_preview_kind_with_equal_digests(self):
+        import toolkit_evidence_domain as domain
+
+        repo, target = self.root / 'repo', self.root / 'preview'
+        repo.mkdir()
+        io.git(repo, 'init', '-q', '--object-format=sha1')
+        self.enterContext(patch.object(io, '_git_state', return_value=('a' * 40, None, {}, b'', b'')))
+        self.enterContext(patch.object(domain, 'validate'))
+        protect = self.enterContext(patch.object(domain, 'protect'))
+        absent = io.preview(target)
+        target.mkdir()
+        tree = io.preview(target)
+        target.rmdir()
+        for original in (absent, tree):
+            target.write_bytes(io.encode(original['value']))
+            file = io.preview(target)
+            target.unlink()
+            for first in (original, file):
+                for last in (original, file):
+                    start, end = first['kind'], last['kind']
+                    with self.subTest(start=start, end=end):
+                        run = self.root / f"{original['kind']}-{start}-{end}"
+                        (run / 'control').mkdir(parents=True)
+                        protect.side_effect = [{'preview': first}, {'preview': last}]
+                        before = io.snapshot(repo, run, 'before')
+                        after = io.snapshot(repo, run, 'after')
+                        self.assertEqual(before, after)
+                        if start == end:
+                            io.verify_inputs(repo, run, None, before, after)
+                        else:
+                            with self.assertRaisesRegex(ValueError, f'preview.*{start}.*{end}'):
+                                io.verify_inputs(repo, run, None, before, after)
+
     def test_preview_scope(self):
         repo = self.root / 'repo'
         repo.mkdir()
