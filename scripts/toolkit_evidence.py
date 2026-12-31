@@ -100,7 +100,7 @@ def collect(repo, r, options, unsealed):
             (r / 'source').chmod(0o555)
             source = None, [], options['mermaid']
         else:
-            source = io.freeze(repo, r)
+            source = io.freeze(repo, r, native=options['native']) if 'native' in options else io.freeze(repo, r)
         req = request(r, options, facts['before'], source)
         io.write(r / 'control/request.json', io.encode(req))
         facts['request'] = req
@@ -297,25 +297,28 @@ def safe_root(repo, name):
     return root
 
 
-def main(options):
-    uid = str(uuid.uuid4())
+def main(options, *, repo=None, invocation=None):
+    repo = REPO if repo is None else repo
+    uid = run_id(invocation) if invocation is not None else str(uuid.uuid4())
     outside = None
     last = 'start'
     unsealed, call = {}, None
     missing = ['control/call.json', *['evidence/' + n + '.json' for n in NAMES], 'handoff.json']
     try:
-        outside = safe_root(REPO, 'TOOLKIT_FAILURE_ROOT')
-        root = safe_root(REPO, 'TOOLKIT_RUN_ROOT')
+        outside = safe_root(repo, 'TOOLKIT_FAILURE_ROOT')
+        root = safe_root(repo, 'TOOLKIT_RUN_ROOT')
         other, outside = outside, None
         require(not (root.is_relative_to(other) or other.is_relative_to(root)), 'roots overlap')
         if options['action'] == 'verify':
             require(options['peer'] is None and not any(options[k] for k in
                     ('mode', 'enhanced', 'mermaid')), 'verify flags')
             uid = run_id(options['run'])
-            return verify(REPO, root / uid)['reproducibility']['runExit']
+            return verify(repo, root / uid)['reproducibility']['runExit']
         outside = other
         require(options.pop('run') is None, '--run only for verify')
         while True:
+            if invocation is not None:
+                require(not os.path.lexists(other / uid) and not os.path.lexists(root / uid), 'S6: occupied invocation')
             if os.path.lexists(other / uid):
                 uid = str(uuid.uuid4())
                 continue
@@ -324,18 +327,20 @@ def main(options):
                 r.mkdir(mode=0o700)
                 break
             except FileExistsError:
+                if invocation is not None:
+                    raise
                 uid = str(uuid.uuid4())
         print(uid, flush=True)
         for name in ('control', 'source', 'evidence'):
             (r / name).mkdir(mode=0o700)
         last = 'directories'
-        facts = collect(REPO, r, options, unsealed)
+        facts = collect(repo, r, options, unsealed)
         call = facts['call']
         if facts['request'] is None:
             (r / 'evidence/commands').mkdir(mode=0o700)
         io.write(r / missing[0], io.encode(facts))
         last = missing.pop(0)
-        rows = evaluate(REPO, r, facts)
+        rows = evaluate(repo, r, facts)
         for key in NAMES:
             io.write(r / missing[0], io.encode(rows[key]))
             last = missing.pop(0)
@@ -343,7 +348,7 @@ def main(options):
             raise OSError(call['streamErrors'])
         io.write(r / missing[0], io.encode(handoff(r)))
         last = missing.pop(0)
-        return verify(REPO, r)['reproducibility']['runExit']
+        return verify(repo, r)['reproducibility']['runExit']
     except (Exception, KeyboardInterrupt) as exc:
         missing.extend('control/' + key for key in unsealed)
         return failure(outside, uid, exc, last, missing, call, unsealed)

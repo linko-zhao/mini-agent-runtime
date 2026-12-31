@@ -364,7 +364,228 @@ def environment():
     return versions
 
 
+def s6_launch(root, run, task, launch, packet):
+    agent = task['agentId']
+    require(launch['agentId'] == agent == launch['response']['task_name']
+            and agent != run['controllerId'] and sum(t['agentId'] == agent for t in run['tasks']) == 1
+            and launch['tool'] == 'collaboration.spawn_agent' and launch['fork_turns'] == 'none'
+            and launch['taskId'] == task['taskId'] and launch['dispatchSha256'] == packet['sha256']
+            and stamp(launch['registeredAt']) >= stamp(parse(verify(root, packet))['at']),
+            'S6: missing or wrong launch receipt')
+
+
+def s6_reviews(root, run, cid):
+    """Only the two current reviews selected by S4 and S5 may authorize S6."""
+    receipts = run['receipts']
+    decisions = {}
+    for stage, status in (('S4', 'Reviewed'), ('S5', 'Content Ready')):
+        approval = run['approvals'][stage]
+        decision = parse(verify(root, approval['receipt']))
+        require(approval['candidateId'] == decision['candidateId'] == cid
+                and decision['inputDigest'] == run['candidate']['inputDigest']
+                and decision['runId'] == run['runId'] and decision['status'] == status,
+                'S5: wrong approval')
+        require(decision['decisions'] == receipts['content.v1']['accepted']
+                and all(decision['reviews'][role] == decision['decisions'][role] for role in CONTENT),
+                'S5: retired review')
+        decisions[stage] = decision
+    require(decisions['S4']['reviews'] == decisions['S5']['reviews'], 'S5: different reviews')
+    for role in CONTENT:
+        pointer = decisions['S5']['reviews'][role]
+        report = parse(verify(root, pointer))
+        tid = report['taskId']
+        task, = [t for t in run['tasks'] if t['taskId'] == tid]
+        packet_ref = receipts['send.' + tid]
+        packet = parse(verify(root, packet_ref))
+        launch = parse(verify(root, receipts['launch.' + tid]))
+        s6_launch(root, run, task, launch, packet_ref)
+        require(task['receipt'] == pointer and task['role'] == task['duty'] == role
+                and task['stage'] == 'S4' and set(run['matrix'][role]) <= set(task['checks'])
+                and all(packet[k] == task[k] for k in ('taskId', 'agentId', 'role', 'duty', 'stage', 'checks'))
+                and all(report[k] == packet[k] for k in ('taskId', 'agentId', 'duty', 'candidateId', 'runId'))
+                and packet['selection'] == run['selection'] and packet['auth'] == run['authorization']
+                and packet['candidate'] == run['candidate'] and packet['candidateId'] == cid
+                and packet['runId'] == run['runId'] and report['packet'] == packet_ref['sha256']
+                and report['blind'] is True and set(report['findings']) == set(task['checks'])
+                and report['verdicts'] == dict.fromkeys(task['checks'], 'PASS')
+                and not any(d['severity'] in ('P0', 'P1') for d in report['defects']),
+                'S4: unbound or incomplete double review')
+        if role == 'technical' and run['authorization']['render']:
+            files = {f['path']: f['sha256'] for f in run['candidate']['files'] if f['path'] != 'content.md'}
+            require(files == packet['enhancements'] and files.keys() == report['enhancements'].keys(),
+                    'S4: unreviewed files')
+            for name, sha in files.items():
+                review = report['enhancements'][name]
+                require(review['sha256'] == sha and review['offline'] is True
+                        and review['safe'] is True and all(validate('text', review[k])
+                            for k in ('purpose', 'binding', 'wholePageAccess')), 'S4: unreviewed enhancement')
+
+
+def s6_archive(root, temp, uid, *, save):
+    """Keep control, diagnostics and seven C06 records after temp is reclaimed."""
+    import toolkit_evidence_inputs as io
+
+    r = at(temp, 'runs/' + uid)
+    failed = at(temp, 'failures/' + uid)
+    vault = at(root, 'build/evidence/' + uid)
+    if save:
+        vault.mkdir(parents=True, exist_ok=False)
+    inventory = []
+    for folder in (r / 'control', r / 'evidence', failed):
+        if os.path.lexists(folder):
+            for entry in io.inventory(folder):
+                name = folder.name if folder != failed else 'failure'
+                inventory.append(dict(entry, path=name + '/' + entry['path']))
+                if save:
+                    persist(at(vault, inventory[-1]['path']), io.read(at(folder, entry['path'])))
+    if os.path.lexists(r / 'handoff.json'):
+        raw = io.read(r / 'handoff.json')
+        inventory.append(io.file_info('handoff.json', raw))
+        if save:
+            persist(vault / 'handoff.json', raw)
+    require(io.inventory(vault) == sorted(inventory, key=lambda f: f['path']), 'S6: incomplete evidence copy')
+    return io.digest(inventory)
+
+
+def s6_protection(repo, r, first=None, *, live=False):
+    import toolkit_evidence_inputs as io
+    import toolkit_evidence_domain as history
+    witness = parse(io.read(r / 'control/after.external.json'))
+    snapshot = parse(io.read(r / 'control/call.json'))['after']
+    if first is not None:
+        require(first == (snapshot, witness), 'S6: protection drift between builds')
+    if live:
+        require(io.local(repo, history.WATCH)[0] == snapshot['local']
+                and history.protect(repo, 'after') == witness, 'S6: protection drift after build')
+    return snapshot, witness
+
+
+def s6_request(root, run):
+    """Pin the original lesson and S5 evidence before either S6 duty."""
+    import toolkit_evidence_inputs as io
+    import toolkit_evidence as evidence
+
+    auth, frozen = run['authorization'], run['candidate']
+    validate('m2Authorization', auth)
+    require(run['stage'] == 'S6' and run['status'] == 'Running' and run['pending'] is None
+            and run['contentStatus'] == 'Content Ready' and run['qualifications']['build']['ok'] is True
+            and all(k in run['approvals'] for k in ('S4', 'S5')), 'S6: Content Ready and build authority required')
+    require(root == at(Path(auth['roots']['log']), run['runId']) and
+            parse(read(root / 'run.json')) == run, 'S1: stale S6 request')
+    workspace(run)
+    selection = run['selection']
+    cid = m2_candidate(Path(auth['roots']['git']), selection, frozen)
+    require(frozen['origin']['kind'] == 'new' and auth['builder'] == 'toolkit',
+            'S6: legacy or historical identity cannot enter native build')
+    s6_reviews(root, run, cid)
+    temp = Path(auth['roots']['temp'])
+    repo = at(temp, 'adapter')
+    for key, directory in (('TOOLKIT_RUN_ROOT', 'runs'), ('TOOLKIT_FAILURE_ROOT', 'failures')):
+        require(evidence.safe_root(repo, key) == at(temp, directory), 'S1: incorrect build root')
+    inputs = domain.build_inputs(repo, selection['lessonId'], s6=run)
+    require(inputs['tool'] == evidence.audit.tool_files(REPO), 'S6: adapter or locks changed')
+    m2_archive(repo, selection, frozen)
+    return dict(lesson=selection['lessonId'], runId=run['runId'], approval=run['approvals']['S5'],
+                recipe=run['basis']['recipe'], inputs=io.digest(inputs), checks=run['matrix']['build'],
+                calls=run['calls'][-2:])
+
+
+def s6_effects(root, run, task):
+    """Compare an independent stop observation to the complete current write scope."""
+    import toolkit_evidence_inputs as io
+
+    outputs = {}
+    for name in task['writes']:
+        if name.startswith('temp/'):
+            path = at(Path(run['authorization']['roots']['temp']), name[5:])
+        else:
+            path = at(root, name)
+        outputs[name] = io.preview(path) if path.parent.exists() else None
+    return outputs
+
+
+def s6_result(root, run, task, *, invoke=False):
+    """Reconstruct both native invocations. The verify seat has no build operation."""
+    import toolkit_evidence as evidence
+    import toolkit_evidence_inputs as io
+
+    require(task == run['tasks'][-1] and task['role'] == 'build' and task['stage'] == 'S6'
+            and 'stop.' + task['taskId'] not in run['receipts']
+            and (not invoke or task['duty'] == 'execute' and task['taskId'] not in run['receipts']),
+            'S6: wrong duty')
+    spec = s6_request(root, run)
+    packet = parse(verify(root, task['receipt']))
+    stamp(packet.pop('at'))
+    require(packet == dict(spec, duty=task['duty'], agent=task['agentId'], writes=task['writes'])
+            and task['checks'] == spec['checks'], 'S6: wrong task binding')
+    auth, frozen = run['authorization'], run['candidate']
+    temp = Path(auth['roots']['temp'])
+    repo, runs = temp / 'adapter', temp / 'runs'
+    plan = domain.build_commands(repo, spec['lesson'], runs, s6=run)
+    sealed, protection = [], None
+    for uid, options in zip(spec['calls'], plan, strict=True):
+        r = at(runs, uid)
+        if invoke:
+            require(not os.path.lexists(r), 'S6: occupied invocation')
+            require(not os.path.lexists(at(temp, 'failures/' + uid)), 'S6: occupied failure root')
+            try:
+                code = evidence.main(dict(options), repo=repo, invocation=uid)
+            finally:
+                s6_archive(root, temp, uid, save=True)
+            require(code == 0, f'S6: inspect {uid} failure and raw logs ({code})')
+        rows = evidence.verify(repo, r)
+        facts = evidence.load(r / 'control/call.json')
+        expected = dict(options)
+        expected.pop('run')
+        require(facts['options'] == expected and rows['reproducibility']['runExit'] == 0
+                and rows['inputs']['origin'] == frozen['origin'] and rows['inputs']['files'] == frozen['files']
+                and rows['inputs']['inputDigest'] == frozen['inputDigest']
+                and all(rows[k]['status'] == 'pass' for k in evidence.NAMES if k != 'reproducibility'),
+                'S6: wrong evidence or failed build')
+        env = rows['environment']
+        tool = dict(locks=env['locks'], adapter=env['adapter'], runtime=env['actual']['runtime'])
+        require(m2_build(auth, frozen, tool) == rows['outputs']['buildId'], 'S6: recipe mismatch')
+        sealed.append(s6_archive(root, temp, uid, save=False))
+        protection = s6_protection(repo, r, protection, live=uid == spec['calls'][-1])
+    require(rows['reproducibility']['equal'] is True, 'S6: non-reproducible output')
+    require(s6_request(root, run) == spec, 'S6: inputs changed')
+    entry = rows['outputs']['entry'].removeprefix('product/')
+    product = r / 'product'
+    page = m2_page(frozen['origin']['candidateId'], rows['outputs']['buildId'], entry, product)
+    require(page['files'] == rows['outputs']['files'], 'S6: product changed')
+    return dict(task=task, sealed=sealed, page=page, tool=tool, product=str(product))
+
+
+def s6_report(root, task, observed, checks):
+    require(parse(read(at(root, task['writes'][1]))) == observed and observed['task'] == task,
+            'S6: wrong observation')
+    require(isinstance(checks, dict) and set(checks) == set(task['checks']) and all(
+        isinstance(item, dict) and item.keys() == {'verdict', 'evidence'}
+        and item['verdict'] in ('PASS', 'BLOCKED', 'FAIL')
+        and isinstance(item['evidence'], str) and item['evidence'].strip()
+        for item in checks.values()), 'S6: incomplete check matrix')
+    return dict(observed=observed, checks=checks)
+
+
+def s6_submit(root, run, task, checks):
+    import toolkit_evidence_inputs as io
+    require(task == run['tasks'][-1] and parse(read(root / 'run.json')) == run
+            and 'stop.' + task['taskId'] not in run['receipts']
+            and task['taskId'] not in run['receipts'] and run['stage'] == 'S6'
+            and run['activeCall'] and run['activeCall'] == parse(verify(root, task['receipt']))['calls'][-1],
+            'S6: stale seat')
+    observed = parse(read(at(root, task['writes'][1])))
+    report = s6_report(root, task, observed, checks)
+    io.write(at(root, task['writes'][0]), io.encode(report))
+
+
 def build(root, run, task, execute=False):
+    if run.get('version') == 'm2.v1':
+        import toolkit_evidence_inputs as io
+        require(execute is (task['duty'] == 'execute'), 'S6: duty cannot change')
+        result = s6_result(root, run, task, invoke=execute)
+        io.write(at(root, task['writes'][1]), io.encode(result))
+        return result
     lesson = run['lessonId']
     base = at(root, 'tasks/' + task['taskId'])
     out, log = base / 'artifacts', base / 'evidence/build.json'
