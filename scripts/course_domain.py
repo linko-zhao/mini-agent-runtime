@@ -127,14 +127,22 @@ def _scenario_markers(cases, display):
         # A leading measurement claim applies to every ID it introduces, including repeats.
         if "实测" in prefix and any(modes[key] != "实测" for key in (pieces[1::2] or modes)):
             raise ValueError("unsubstantiated measurement")
+        grouped = []
         for index in range(1, len(pieces), 2):
             key, scope = pieces[index:index+2]
+            grouped.append(key)
+            if index+2 < len(pieces) and scope.strip() in ("与", "和", "及", "、", "/"):
+                continue
             if index == 1 and len(pieces) == 3:
                 scope = prefix + scope
-            if "实测" in scope and modes[key] != "实测":
-                raise ValueError(f"false measurement: {key}")
-            if modes[key] in scope:
-                labelled.add(key)
+            for scenario in grouped:
+                if "实测" in scope and modes[scenario] != "实测":
+                    raise ValueError(f"false measurement: {scenario}")
+                if re.match(r"[\s：:（(【]*推演", scope) and modes[scenario] != "推演":
+                    raise ValueError(f"wrong Scenario label: {scenario}")
+                if modes[scenario] in scope:
+                    labelled.add(scenario)
+            grouped.clear()
     if labelled != modes.keys():
         raise ValueError("missing Scenario ID or evidence label")
 

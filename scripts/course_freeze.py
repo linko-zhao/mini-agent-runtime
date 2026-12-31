@@ -176,8 +176,11 @@ def _svg(raw):
         raise ValueError("malformed SVG") from error
     ns = "{http://www.w3.org/2000/svg}"
     require(root.tag in ("svg", ns + "svg"), "SVG root")
-    ids = [node.attrib["id"] for node in root.iter() if "id" in node.attrib]
-    require(len(set(ids)) == len(ids), "duplicate SVG id")
+    ids = {}
+    for node in root.iter():
+        if "id" in node.attrib:
+            require(node.attrib["id"] not in ids, "duplicate SVG id")
+            ids[node.attrib["id"]] = node
     for node in root.iter():
         tag = node.tag.removeprefix(ns).lower()
         require("{" not in tag and tag not in {"script", "foreignobject", "iframe", "object",
@@ -193,6 +196,22 @@ def _svg(raw):
             for target in re.findall(r"url\(\s*#([\w.-]+)\s*\)", value):
                 require(target in ids, "missing SVG paint reference")
             _offline(re.sub(r"url\(\s*#[\w.-]+\s*\)", "", value))
+    # Keep labels separate: one Scenario's observation cannot substantiate another.
+    labels = []
+    for node in root.iter():
+        if node.tag.removeprefix(ns).lower() in ("text", "title", "desc"):
+            # itertext joins nested tspan and textPath text in reading order.
+            labels.append("".join(node.itertext()))
+        for key in ("aria-label", "aria-description", "title"):
+            if key in node.attrib:
+                labels.append(node.attrib[key])
+        for key in ("aria-labelledby", "aria-describedby"):
+            if key in node.attrib:
+                refs = node.attrib[key].split()
+                require(refs and all(ref in ids for ref in refs), "missing SVG label reference")
+                labels.append(" ".join("".join(ids[ref].itertext()) for ref in refs))
+    _markdown_records("\n".join(labels))
+    return labels
 
 
 def _markdown(data, research):
@@ -220,7 +239,9 @@ def _markdown(data, research):
     headings, links, images, fragments = [], [], [], []
     visible, code, urls, titles = [], [], [], []
     paragraphs, maps, diagrams = [], [], []
-    display, diagram_starts = [], []
+    diagram_starts = []
+    shown = []
+    svg_labels = {}
     section = ()
     level = 0
     mermaid = False
@@ -237,6 +258,7 @@ def _markdown(data, research):
                 headings.append(section)
         if token.type in ("code_block", "fence"):
             require(token.type == "fence" and len(token.info.split()) <= 1, "language-only fence")
+            shown.append((section, token.content))
             if token.info.strip() == "mermaid":
                 require(not re.search(r"%%\{|^---|\bclick\b|://", token.content, re.M | re.I),
                         "active diagram")
@@ -245,20 +267,23 @@ def _markdown(data, research):
                 diagrams.append(token.content)
                 diagram_starts.append(len(visible))
                 maps.append(("mermaid", section))
-            elif token.info.strip().lower() in ("text", "plaintext", "console", "output"):
-                display.append(token.content)
-            else:
+            elif token.info.strip().lower() not in ("text", "plaintext", "console", "output"):
                 code.append(token.content)
         if token.type != "inline":
             continue
         line = ""
         for child in token.children:
             require(child.type != "html_inline", "raw HTML")
-            if child.type in ("text", "code_inline"):
+            if child.type in ("text", "text_special", "code_inline"):
                 line += child.content
             image = child.type == "image"
             if not image and child.type != "link_open":
                 continue
+            if image:
+                alternative = _alternative(child)
+                shown.append((section, alternative))
+            if child.attrGet("title"):
+                shown.append((section, child.attrGet("title")))
             url = child.attrGet("src" if image else "href")
             target = urlsplit(url)
             if target.scheme == "https":
@@ -272,20 +297,22 @@ def _markdown(data, research):
                         "nonlocal resource")
                 name = _path(unquote(target.path, errors="strict"))
                 require(name in data and name not in ("content.md", "render.json"), f"resource {name}")
+                if name.lower().endswith(".svg"):
+                    if name not in svg_labels:
+                        svg_labels[name] = _svg(data[name])
+                    shown.extend((section, label) for label in svg_labels[name])
                 if image:
                     require(name != "mermaid", "reserved image name: mermaid")
-                    alternative = _alternative(child)
                     require(alternative.strip() and not any(c.type in ("image", "html_inline")
                             for c in child.children), "missing or unsafe alternative text")
                     images.append(name)
                     maps.append((name, section))
-                    display.append(alternative)
                 else:
                     links.append((name, section))
                     title = child.attrGet("title")
                     if title and title.startswith("https://"):
                         titles.append((name, title))
-        display.append(line.strip())
+        shown.append((section, line.strip()))
         if tokens[index-1].type != "heading_open":
             visible.append(line.strip())
             paragraphs.append((section, line.strip()))
@@ -311,7 +338,9 @@ def _markdown(data, research):
         require(explanation.strip() and explanation in text, "static diagram conclusion")
     require(set(urls) == set(research.get("optionalLinks", [])), "unbound external links")
     return dict(headings=headings, links=links, images=images, text=text,
-                paragraphs=paragraphs, maps=maps, diagrams=diagrams, display=display,
+                paragraphs=paragraphs, maps=maps, diagrams=diagrams,
+                display=[value for _, value in shown],
+                shown=shown, diagram_starts=diagram_starts,
                 mermaid=mermaid, code=code, urls=urls, titles=titles)
 
 
@@ -396,7 +425,7 @@ def _inventory(data, doc, research, render):
                 pass  # Binary attachments still require a matching origin and digest.
             else:
                 _markdown_records(text.replace("\r\n", "\n").replace("\r", "\n"), code=True)
-        if name.lower().endswith(".svg"):
+        if name in extras - names and name.lower().endswith(".svg"):
             _svg(data[name])
     require(set(research["resources"]) == names | (extras - {"render.json"}), "resource origins")
     for name, source in research["resources"].items():
