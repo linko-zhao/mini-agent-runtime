@@ -193,17 +193,30 @@ def _resource(value):
 
 def _candidate_root(resource):
     path = _resource(resource)
-    protected = {*RUNTIME, "docs", "scripts", "tests", "tools", "AGENTS.md", "STATUS.md",
+    protected = {*RUNTIME, ".github", "docs", "scripts", "tests", "tools", "AGENTS.md", "STATUS.md",
                  "README.md", "DESIGN.md", "TEACHING-GUIDE.md"}
     _require(path.parts[0].casefold() not in {p.casefold() for p in protected}, "protected root")
     return path
 
 
+def _lesson_digest(fixed):
+    return _digest([fixed.get(k) for k in ("lessonId", "version", "parts", "resourceRoot", "mappingDigest")])
+
+
 def _guard(lesson, selection):
-    _require(selection["contract"] == "m2.v1" and lesson == selection["lessonId"]
-             and _identifier(lesson) and selection["resources"][lesson] == selection["resourceRoot"],
+    _require(selection.get("contract") == "m2.v1" and lesson == selection.get("lessonId")
+             and _identifier(lesson) and lesson in selection.get("resources", {})
+             and selection["resources"][lesson] == selection.get("resourceRoot"),
              "lesson outside fixed selection")
+    _require(selection.get("lessonDigest") == _lesson_digest(selection), "changed lesson binding")
     _candidate_root(selection["resourceRoot"])
+
+
+def _s1_git(repo, *args):
+    result = subprocess.run(["git", "--no-replace-objects", "--no-lazy-fetch", *args],
+                            cwd=repo, capture_output=True)
+    _require(result.returncode == 0, "unavailable Git evidence")
+    return result.stdout
 
 
 def _authorize(auth, ctx, graph, lessons):
@@ -228,15 +241,21 @@ def _authorize(auth, ctx, graph, lessons):
     _require(root.is_absolute() and root.resolve() == root and main.is_absolute() and main.resolve() == main
              and not root.is_relative_to(main) and not main.is_relative_to(root), "isolation")
     occupied = {p.name.casefold() for p in main.iterdir()}
-    if (main / ".git").exists():
-        names = _run(main, "git", "ls-tree", "-z", "--name-only", auth["main"])
+    if graph["courseId"] == REPO or (main / ".git").exists():
+        _require((main / ".git").exists() and _s1_git(main, "rev-parse", "--verify", "HEAD^{commit}").strip()
+                 == auth["main"].encode(), "main commit mismatch")
+        names = _s1_git(main, "ls-tree", "-z", "--name-only", auth["main"])
         occupied.update(os.fsdecode(n).casefold() for n in names.split(b"\0"))
     paths = []
     for resource in auth["resources"].values():
         relative = _candidate_root(resource)
         _require(relative.parts[0].casefold() not in occupied, "existing main path")
         path = root / relative
-        _require(path.resolve() == path and not path.is_symlink(), "resource escape")
+        for parent in relative.parents:
+            directory = root / parent
+            _require(not directory.is_symlink() and (not directory.exists() or directory.is_dir()), "resource parent")
+        _require(path.resolve() == path and not path.is_symlink() and (not path.exists() or path.is_dir()),
+                 "resource escape or file")
         key = Path(resource.casefold())
         _require(all(not key.is_relative_to(p) and not p.is_relative_to(key) for p in paths), "resource alias")
         paths.append(key)
@@ -328,6 +347,7 @@ def _evaluate(repo, auth, ctx, graph, units, item):
                  sourceSha=auth["baseline"], baseline=auth["baseline"], target=auth["target"],
                  scenarioIds=list(dict.fromkeys(s for u in group for s in u["scenarioIds"])),
                  prerequisites=evidence, engineering=engineering)
+    fixed["lessonDigest"] = _lesson_digest(fixed)
     return fixed, qualifications, reached, progress
 
 
@@ -352,8 +372,9 @@ def _select_v3(repo, lesson, auth, ctx, selection):
     else:
         _require(lock is None, "occupied run")
     if auth.get("enter") is not None:
-        _require(lesson in ("next", auth["enter"]), "different optional lesson")
+        _require(auth["enter"] in auth["lessons"] and lesson in ("next", auth["enter"]), "different optional lesson")
         lesson = auth["enter"]
+        _require(units[lessons[lesson]["parts"][0][0]]["level"] != "base", "entry is optional only")
     _require(lesson == "next" or lesson in auth["lessons"], "lesson is not authorized")
     rejected = {}
     for name, item in lessons.items():

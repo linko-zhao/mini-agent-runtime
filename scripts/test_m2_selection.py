@@ -91,6 +91,24 @@ class Selection(unittest.TestCase):
         self.bind()
         self.assertRaisesRegex(ValueError, "S1", self.choose, "B", fixed)
 
+    def test_guard_binds_lesson_parts(self):
+        fixed = self.choose()["selection"]
+        forged = dict(fixed, lessonId="C2", resourceRoot="second")
+        for role in D.CHECKS:
+            self.assertRaisesRegex(ValueError, "S1", D.required_checks, role, "C2", selection=forged)
+            self.assertRaisesRegex(ValueError, "S1", D.required_checks, role, "B",
+                                   selection=dict(fixed, parts=[["V", 1]]))
+        self.assertRaisesRegex(ValueError, "S1", D._source, "B", selection=dict(fixed, version="2"))
+        self.ctx["facts"]["handoff"]["U"] = PROOF
+        self.assertEqual(self.choose()["selection"]["lessonId"], "B")
+        self.auth["enter"] = "C2"
+        self.assertRaisesRegex(ValueError, "S1", self.choose)
+        self.assertRaisesRegex(ValueError, "S1", self.choose, "C2")
+        self.auth.pop("enter")
+        for invalid in ("outer", "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA", "0"*32):
+            self.ctx["runId"] = invalid
+            self.assertRaisesRegex(ValueError, "S1", self.choose)
+
     def test_only_progressable_page(self):
         self.ctx["facts"]["handoff"]["U"] = PROOF
         fixed = self.choose()["selection"]
@@ -204,7 +222,10 @@ class Selection(unittest.TestCase):
         self.assertRaises(ValueError, self.choose, "old")
         (self.repo.parent / "git" / "escape").symlink_to(self.repo)
         (self.repo / "existing").mkdir()
+        (self.repo / "existing-file").write_bytes(b"occupied")
+        (self.repo.parent / "git" / "source-file").write_bytes(b"occupied")
         for root in ("../l02", "/l02", "src/../../a", "second", ".git", "docs/course-v2/l02", "escape",
+                     ".github", ".github/workflows", "existing-file", "source-file", "source-file/new",
                      "existing/new", "internal", "internal/runtime", "tools/learning-toolkit", "cmd",
                      "docs", "docs/acceptance/L01", "scripts", "scripts/course_render", "STATUS.md"):
             self.auth["resources"]["B"] = root
@@ -226,6 +247,23 @@ class Selection(unittest.TestCase):
         ids = SHA.encode() + b"\n" + tree + b"".join(e.split()[2] + b"\n" for e in entries)
         pack = subprocess.check_output(["git", "pack-objects", "--stdout"], cwd=ROOT, input=ids)
         subprocess.check_output(["git", "index-pack", "--stdin"], input=pack, cwd=self.repo)
+
+        # The temporary main commit is distinct from the R0 source commit.
+        D._run(self.repo, "git", "add", "--", "docs", "internal", "STATUS.md")
+        D._run(self.repo, "git", "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+               "commit", "-qm", "Synthetic main [skip ci]")
+        self.auth["main"] = self.ctx["main"] = D._run(self.repo, "git", "rev-parse", "HEAD").decode().strip()
+
+    def test_mar_main_commit(self):
+        self.snapshot()
+        self.ctx["graph"] = self.graph = M.projection(self.repo)
+        self.auth.update(courseId=D.REPO, resources={"L01": "src"}, lessons=["L01"])
+        self.bind()
+        self.assertEqual(self.choose()["selection"]["main"], self.auth["main"])
+        tree = D._run(self.repo, "git", "rev-parse", "HEAD^{tree}").decode().strip()
+        for forged in (SHA, tree, "d" * 40, SHA[:12]):
+            self.auth["main"] = self.ctx["main"] = forged
+            self.assertRaisesRegex(ValueError, "S1", self.choose)
 
     def test_projection(self):
         self.snapshot()
