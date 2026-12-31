@@ -571,3 +571,15 @@ class Freeze(unittest.TestCase):
             body.write_text(draft+graph.format(f"（{good}）"))
             result = D.candidate_files(**args)
             self.assertEqual(result["evidence"]["proof"]["scenarios"][0]["mode"], good)
+
+    def test_title_cannot_supply_the_body_scenario_label(self):
+        draft = self.body.read_text().replace("推演任务", "任务").replace(
+            "(data.txt)", '(data.txt "R0-X01A 推演")')
+        for replacement in ("", "R0-X01A\n\n推演，"):
+            self.body.write_text(draft.replace("R0-X01A 推演，", replacement))
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(
+                    ValueError, "^S2: missing Scenario ID or evidence label"):
+                D.candidate_files(**self.args)
+        self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
+        self.body.write_text(draft)
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)

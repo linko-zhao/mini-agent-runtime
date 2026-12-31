@@ -533,13 +533,13 @@ def _check_blob(repo, commit, name):
         raise ValueError(f"engineering original differs from {commit}: {name}")
 
 
-def _scenario_markers(cases, display):
-    """Require each visible ID to have its own positive evidence label."""
+def _scenario_markers(cases, lines, *, require_all=True):
+    """Only body paragraphs can establish labels. Every visible claim must agree."""
     modes = {case["id"]: case["mode"] for case in cases}
     ids = "|".join(re.escape(key) for key in modes)
     marker = re.compile(r"(?<![A-Za-z0-9_-])(" + ids + r")(?![A-Za-z0-9_-])")
     labelled = set()
-    for line in display:
+    for line in lines:
         line = re.sub(r"(?:非|未|不是|没有|并非|不属于)\s*(?:实测|推演)", "", line)
         pieces = marker.split(line)
         prefix = pieces[0]
@@ -566,7 +566,7 @@ def _scenario_markers(cases, display):
                 if modes[scenario] in scope:
                     labelled.add(scenario)
             grouped.clear()
-    if labelled != modes.keys():
+    if require_all and labelled != modes.keys():
         raise ValueError("missing Scenario ID or evidence label")
 
 
@@ -580,7 +580,8 @@ def _mar_sources(repo, selection, research, *, doc=None, data=None):
     require(research["main"] == main and research["sourceSha"] == source
             and research["lessonId"] == selection["lessonId"], "research version")
     if doc is not None:
-        _scenario_markers(research["scenarios"], doc["display"])
+        _scenario_markers(research["scenarios"], (text for _, text in doc["paragraphs"]))
+        _scenario_markers(research["scenarios"], doc["display"], require_all=False)
         for case in research["scenarios"]:
             for field in ("input", "prediction", "steps", "counts",
                           "snapshot", "feedback", "answer"):
