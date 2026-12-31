@@ -80,7 +80,7 @@ _CONTROL_KEYS = {"runId", "agentId", "taskId", "candidateId", "buildId", "pageId
                  "authorization", "reviewStatus", "approval", "contentStatus"}
 
 
-def _teaching_json(raw, *, required=True):
+def _teaching_json(raw):
     """JSON data may contain decimals. Control records still use the strict C06 codec."""
     def fields(pairs):
         obj = dict(pairs)
@@ -93,15 +93,6 @@ def _teaching_json(raw, *, required=True):
         require(math.isfinite(value), "nonfinite data")
         return value
 
-    # A renamed record still counts. For other attachments establish that the *whole*
-    # file is JSON first, so a JSON literal embedded in source is not a record.
-    if not required:
-        if not raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith((b"[", b"{")):
-            return
-        try:
-            json.loads(raw.decode("utf-8-sig"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            return
     json.loads(raw.decode("utf-8-sig"), object_pairs_hook=fields, parse_float=finite, parse_constant=finite)
 
 
@@ -387,8 +378,17 @@ def _inventory(data, doc, research, render):
                 "management record")
         require(not name.lower().endswith((".html", ".htm", ".mjs")) and
                 (not name.lower().endswith((".css", ".js")) or name in extras), "active attachment")
-        if name != "render.json":
-            _teaching_json(data[name], required=name.lower().endswith(".json"))
+        if name.lower().endswith(".json"):
+            if name != "render.json":
+                _teaching_json(data[name])
+        else:
+            # Logs, JSON lines and plain source can share the same filename extension.
+            try:
+                text = data[name].decode("utf-8-sig")
+            except UnicodeDecodeError:
+                pass  # Binary attachments still require a matching origin and digest.
+            else:
+                _markdown_records(text.replace("\r\n", "\n").replace("\r", "\n"), code=True)
         if name.lower().endswith(".svg"):
             _svg(data[name])
     require(set(research["resources"]) == names | (extras - {"render.json"}), "resource origins")

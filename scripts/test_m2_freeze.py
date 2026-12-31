@@ -460,3 +460,19 @@ class Freeze(unittest.TestCase):
         self.assertEqual(before, io.tree(self.repo))
         self.body.write_text(draft+'\n示例：`const row = '+record+';`。\n')
         self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
+
+    def test_multiple_records_in_text_attachment(self):
+        record = b'{"runId":"A","agentId":"Y","taskId":"Z","approval":true}'
+        before = io.tree(self.repo/".git")
+        for raw in (record+b"\n"+record.replace(b'"A"', b'"B"'),
+                    b'\xef\xbb\xbf{"reading":1.5}\r\n'+record+b"\r\n",
+                    b"INFO status=ok\nINFO approval="+record+b"\nend",
+                    b'\xef\xbb\xbfINFO {"events":[\n'+record+b'\n]}\n'):
+            self._resource("data.txt", raw)
+            with self.subTest(raw=raw), self.assertRaisesRegex(ValueError, "^S3: management metadata"):
+                D.candidate_files(**self.args)
+        self.assertEqual(before, io.tree(self.repo/".git"))
+        for raw in (b'{"reading":1.5}\n{"reading":2.5}', b'const sample = '+record+b';'):
+            self._resource("data.txt", raw)
+            with self.subTest(raw=raw):
+                self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
