@@ -141,7 +141,11 @@ class Recovery(unittest.TestCase):
         origin = dict(repository='fixture', lessonId='B', resourceRoot='src', baseCommit=self.auth['main'],
                       archiveCommit=archive, recordCommit=record, kind='new', candidateId=cid,
                       manifest=io.file_info(name, io.encode(manifest)))
-        frozen = dict(origin=origin, files=files, evidence=evidence, inputDigest=cid,
+        stamps = {}
+        for key, path in self.auth['roots'].items():
+            info = Path(path).stat()
+            stamps[key] = [info.st_dev, info.st_ino, info.st_mode]
+        frozen = dict(origin=origin, files=files, evidence=evidence, inputDigest=cid, roots=stamps,
                       manifestBlob=io.git(repo, 'rev-parse', record + ':' + name).decode().strip())
         s.freeze(frozen)
         return frozen
@@ -501,6 +505,23 @@ class Recovery(unittest.TestCase):
             (self.root / 'old').rename(p)
         (self.root / 'main/empty').mkdir()
         self.assertEqual(self.audit(s), 'S1')
+
+    def test_freeze_requires_all_root_stamps(self):
+        s = self.start()
+        frozen = self.freeze(s)
+        stamps = frozen['roots']
+        before = s.head
+        missing = dict(frozen)
+        del missing['roots']
+        with self.assertRaisesRegex(ValueError, 'S1: freeze roots'):
+            s.freeze(missing)
+        partial = dict(stamps)
+        del partial['out']
+        for wrong in (partial, dict(stamps, git=stamps['git'][:2]),
+                      dict(stamps, temp=[*stamps['temp'][:2], stamps['temp'][2] ^ 1])):
+            with self.assertRaisesRegex(ValueError, 'S1: freeze roots'):
+                s.freeze(dict(frozen, roots=wrong))
+        self.assertEqual(s.head, before)
 
     def test_authorization_and_record(self):
         auth = deepcopy(self.auth)
