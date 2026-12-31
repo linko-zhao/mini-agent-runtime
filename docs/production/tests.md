@@ -39,7 +39,7 @@ python3 docs/production/check.py
 ### 三组接口夹具
 
 - **02** 输入授权 A（可制内容与 Plain 单页，显式 toolkit）、next、图 g1、基础路线 C 的两课 B、C2。前课已交接，B 所需知识 K、阶段 G 实证齐，C2 需 B 交接。输出固定选择为课程 C、课件 B、版本 1、单元 U 全段、G、基础、K、先修证据、旧号别名、图 g1、主线、A 与门禁版本。动态输出按内容、构建、交接、发布排列。Draft 时为可、否、否、否，分别因准入齐、缺批准、缺实页、缺交付及发布授权。S5 后同锁重核第二项变可，仍选 B。撤交接则首项拒绝，注明缺前课凭据并退 S1。
-- **03** 取上述固定选择，用隔离 Git 的完整提交 b、a、r 分别表示基线、输入归档与管理记录，r 中根外 manifest 的 blob 为 m。origin 对应 repository、b/a/r、resourceRoot=src、lessonId=B、candidateId、kind=new、manifest 的 F。样本 src 仅含引用本地附件的 content.md 和 data.txt。期望清单为两个相对 F（路径、原字节长度、SHA-256），逐项对照 a、m 和实读全树，前后相等。符号均须替换为真实对象，错 blob、增减件、外链、链接逃逸或漏引用拒冻。
+- **03** 取上述固定选择，用隔离 Git 的完整提交 b、a、r 分别表示基线、输入归档与管理记录，r 中根外 manifest 的 blob 为 m。origin 对应 repository、b/a/r、resourceRoot=src、lessonId=B、candidateId、kind=new、manifest 的 F。样本 src 仅含引用本地附件的 content.md 和 data.txt。期望清单为两个相对 F（路径、原字节长度、SHA-256），逐项对照 a、m 和实读全树，前后相等。符号均须替换为真实对象，错 blob、增减件、链接逃逸或漏引用拒冻。可加读者主动点击的可选 HTTPS 查证链接，如[固定版本的依据行](https://github.com/linko-zhao/learning-toolkit/blob/9ee87a14b3520d634dbe05f6358d142b86d62bf069e69be00cb8f460b77d413a/docs/authoring.md#L21)，断网仍能学完，本地 F 仍为两件，content.md 摘要改变，须重冻重审。改为自动外联、必需远程资料、远程图片、脚本或附件均拒冻，退 S3。
 - **04** 用上一清单 F 按[身份公式](records.md#m2v1)取新 candidateId。相同 F 与单页无增强配方重复构建，外层同一运行恢复保留 runId，每次调用另取 UUID，候选与 buildId 相等，入口与全产物相同则 pageId 相等。只换授权内目的地应仅改变 deliveryId。输入同字节但研究版本变更，批准失效。外锁拒续，重复收同键同物不二次写。
 
 ### 公共反例与恢复
@@ -64,10 +64,12 @@ python3 docs/production/check.py
 | Q14 | S6 无法读取 S3 原件 | BLOCKED，禁止替换。恢复原件后从 S3 复核冻结，原件变更须重冻重审 |
 | Q15 | 授权越界写请求 | FAIL，拒写退 S1，授权改变亦回 S1 |
 | Q16 | 空目录变链接或保护项漂移 | FAIL，留差分，隔离并由责任方恢复后从 S1 核保护 |
-| Q17 | 08 审计完成但交接 PARTIAL | 09 BLOCKED，08 另获权补证并复验 |
-| Q18 | 接入通过，默认切换风险未消 | 接入 PASS，可建议暂缓，保留 legacy |
-| Q19 | 双仓试产与接入完成，未授权发布 | 发布 BLOCKED，最多 Delivered |
+| Q17 | 08 审计完成但交接 PARTIAL | 09 BLOCKED，维护者另获权安排补证任务，独立审验后交回 08 重判 |
+| Q18 | 双仓接入通过，默认迁移成本仍不可接受，领域成品未获发布授权 | 接入 PASS（PASS），默认暂缓（FAIL），发布不允许（BLOCKED） |
+| Q19 | 双仓试产与接入通过，默认切换风险可接受，领域成品交接与发布先修齐但未获发布授权 | 接入 PASS（PASS），默认建议切换（PASS），发布不允许（BLOCKED），最多 Delivered。建议不授权切换 |
 | Q20 | 退出进阶或高级 | 校验并返回基础断点，快照失配停 S1 |
+
+发布另用满足专业门禁的领域成品，不用 Plain 夹具。Verified 后若无规定迁移证据，仍不可交接。补齐后可交接，未 Delivered 不许发布。交付后即使先修与事务条件齐，仍须独立授权（Q19）。取得该授权才允许执行，事务成功且另席回读全符才记 Published。若事务部分写入或回读错版则隔离对账，不记 Published，不盲重试。
 
 五区另测。git 内获权冻结并在 S6 读到 b/a/r、m 和同版输入才可转换。运行记录混入正文退 S3。temp 嵌入 main 或 out 指向越界目录退 S1。主仓全树、Git 和外部凭据须在正常与异常路径均无未经批准的变化，外证不可读记 BLOCKED，补齐后重核。清理 temp 后仅凭 out 实物、log 原件须能独立复算交付，缺件停 S8。研究换版又改附件退 S2，叠加授权变化退 S1。
 

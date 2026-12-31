@@ -120,10 +120,15 @@ S3 在实际运行适配器的 git 根内完成清点与提交，然后开始保
 |---|---|---|
 | 02 | D.select、身份识别与 D.required_checks 课号守卫（MBI 保留旧 _directory 校验，MAR 现按角色查表，课号守卫在选择层）从旧编号分流到固定选择与四资格重核 | P.start/audit、03 冻结。模拟授权图、目录及锁 |
 | 03 | D.candidate_files、来源校验及 S3 输入冻结从旧结构扩展至独立原件清单 | P.freeze、06 取源。模拟固定选择与 Git 对象 |
-| 04 | P.import_auth、owner、freeze 的身份落账、save、audit、recover 与 E.workspace。扩展记录与锁，audit 从整对象强等改为核不变量、调用 02 重算动态项 | 各阶段调用。模拟资格、清单、外锁与中断，仅预留 S7 角色身份 |
-| 05 | P.packet/dispatch/act/advance、E.receipt/report 的 S1–5 分支，从导入扩至早期任务包、回执和审批编排 | Codex 主控调用。模拟 S6 接口，集成真实 02–04 |
-| 06 | D.build_inputs/build_commands、E.build、P.act/advance 的 S6 分支及新取证，从旧预览扩至显式 Toolkit | S5 后调用。模拟已批准快照与错包，接 03/04 |
+| 04 | P.import_auth、owner、start 的授权记录和状态初始化、freeze 的身份落账、save、audit、recover 与 E.workspace。扩展记录与锁，audit 从整对象强等改为核不变量、调用 02 重算动态项。运行与报告模式仅在身份、状态及授权范围扩展，为 S7 预留独立岗位身份 | 各阶段调用。模拟资格、清单、外锁与中断 |
+| 05 | P.start 的早期派工、import_role、packet/dispatch/act/advance 与 E.receipt/report 的 S1–5 分支，从整批导入扩至逐岗发包收件，保留旧导入 | Codex 主控调用。模拟缺早期回执与重复身份，集成真实 02–04 |
+| 05 | P.merge/remediate/repaired 内容分支负责内容问题汇合、可写整改和新候选复审，从批准后直接派构建改为 S5 持原锁重核同课动态资格。建页达标才交 S6，内容交 S8 | P.advance 汇合同版双审。模拟 S6 接收端、异锁与失效先修，核 S5 不重选 |
+| 06 | D.build_inputs/build_commands、E.build、P.packet/dispatch/act/advance 的 S6 分支，从旧预览扩至显式 Toolkit 构建派发、执行与收件 | S5 后调用。模拟已批准快照与错包，接 03/04 |
+| 06 | toolkit_evidence_inputs.freeze/verify_inputs 与 toolkit_evidence_domain.archive 由限定历史输入扩至按来源分流，历史路径原样保留 | S6 取源与独立复核分别调用。替换三提交或清单 blob 必须拒绝，回归历史固定样本 |
 | 06 | D.protected_paths 保留只读，由 04 的 E.workspace 用作基础保护。06 仅写 S6 取证消费与全量比对 | E.build 及独立取证。模拟树、引用、外证漂移 |
-| 07 | D.required_checks 页面项、P 派工收件及 E.browser/report 的 S7–8 分支，从双席扩至三席与交付回读 | 主控调用。模拟错页、错回执、未决交付，接 05/06 |
+| 07 | D.required_checks 页面项、P.packet/dispatch/act/advance、E.receipt/browser/report 的 S7–8 分支及 run.schema.json、review.schema.json 的角色校验，从页面双席扩至三席派工与收件。E.browser_log 按目标验日志，MAR 独有的 D.validate_smoke 按新旧页面分流，MBI 沿 E.browser_log 核实物 | 主控调用。模拟漏席、错页与错回执，接 05/06 |
+| 07 | P.merge 页面与交付分支、remediate/repaired 页面整改与重建分支，从页面双审及交付问题汇合扩至三席同版通过、独立交付复算及主控交付后回读 | P.advance 触发，调用 04 身份与记录接口。模拟未决交付、重复回执和目标漂移 |
+
+04 在运行记录中区分同角色的子职责，以 taskId 关联独立检查矩阵、写权和回执，不共用 agentId 或沿用另一任务的结果。05 为 S3 发两个 author 类任务，写作席仅写稿，冻结席只读稿件、仅写获准冻结提交与清单。06 为 S6 发两个 build 类任务，执行席写临时产物，复算席只读候选、产物与保护证据，无执行或提升权。每席另写自己的记录。05、06 各在本阶段核任务包摘要、身份、子职责、独立检查结果与回执，漏席、换席冒用或复算席执行构建均拒收。S6 使用现有回执校验，复算结果由 P.act/advance 分支收取。
 
 02、03、04 可并行后按号合入。05 与 06 独立接线，07 汇合。08 只依赖 02–04，09 等 07、08 通过，双方 10 各等两仓 09，无相互等待。
