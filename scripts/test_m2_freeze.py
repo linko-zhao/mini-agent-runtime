@@ -394,3 +394,20 @@ class Freeze(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "^S3: reserved image name: mermaid"):
             D.candidate_files(**self.args)
         self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
+
+    def test_markdown_management_records(self):
+        draft = self.body.read_text()
+        record = '{"runId":"x","agentId":"y","taskId":"z","approval":true}'
+        nested = '\ufeff[\n  {"record": ' + record + '}\n]'
+        before = io.tree(self.repo)
+        for block in (record, nested, "前文\n"+record+"\n后文", "`"+record+"`",
+                      "```text\n"+nested+"\n```", "```json\n"+record+"\n```",
+                      "```text\n日志\n\ufeff"+record+"\n结束\n```"):
+            self.body.write_text(draft+"\n"+block+"\n")
+            with self.subTest(block=block), self.assertRaisesRegex(ValueError, "^S3: management metadata"):
+                D.candidate_files(**self.args)
+        self.body.write_text(draft)
+        self.assertEqual(before, io.tree(self.repo))
+        self.body.write_text(draft+'\n说明 runId、agentId、taskId 的含义。\n'
+                             '\n```text\nconst sample = {"runId":"x"};\n[{"reading":1.5}]\n```\n')
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)

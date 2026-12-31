@@ -103,6 +103,14 @@ def _teaching_json(raw, *, required=True):
     json.loads(raw.decode("utf-8-sig"), object_pairs_hook=fields, parse_float=finite, parse_constant=finite)
 
 
+def _markdown_records(text):
+    """Check a complete Markdown block and any standalone JSON records within it."""
+    _teaching_json(text.strip().encode(), required=False)
+    if "\n" in text:
+        for line in text.splitlines():
+            _teaching_json(line.strip().encode(), required=False)
+
+
 def _svg(raw):
     """Embedded images must be self-contained, including their decoded XML references."""
     text = raw.decode("utf-8-sig")
@@ -160,6 +168,8 @@ def _markdown(data, research):
     mermaid = False
     for index, token in enumerate(tokens):
         require(token.type != "html_block", "raw HTML")
+        if token.type in ("inline", "fence"):
+            _markdown_records(token.content)
         if token.type == "heading_open":
             n = int(token.tag[1:])
             title = "".join(c.content for c in tokens[index+1].children
@@ -218,6 +228,8 @@ def _markdown(data, research):
                     title = child.attrGet("title")
                     if title and title.startswith("https://"):
                         titles.append((name, title))
+        if line != token.content:
+            _markdown_records(line)
         display.append(line.strip())
         if tokens[index-1].type != "heading_open":
             visible.append(line.strip())
