@@ -249,10 +249,15 @@ class Content(unittest.TestCase):
         for bad in ('FAIL\nfailed', 'BLOCKED.', 'NOT APPLICABLE', 'FAIL', 'skip'):
             verdicts = {**report['verdicts'], 'transfer': bad}
             self.assertRaises(ValueError, E.m2_content_report, packet, dict(report, verdicts=verdicts))
-        for bad in ('FAIL\nfailed', 'BLOCKED.', 'NOT APPLICABLE'):
+        for bad in ('FAIL\nfailed', 'BLOCKED.', 'NOT APPLICABLE', '未通过：迁移依据缺失'):
             findings = {**report['findings'], 'transfer': bad}
             self.assertRaises(ValueError, E.m2_content_report, packet, dict(report, findings=findings))
         self.assertRaises(ValueError, E.m2_content_report, packet, dict(report, verdicts={}))
+        hard = [dict(severity='P1', reason='missing transfer', resume='S3')]
+        self.assertRaisesRegex(ValueError, 'failed check requires hard defect', E.m2_content_report,
+                               packet, dict(report, defects=hard))
+        failed = dict(report['verdicts'], transfer='FAIL')
+        E.m2_content_report(packet, dict(report, defects=hard, verdicts=failed))
         right = self.dispatch('technical')
         statuses = dict.fromkeys(right['checks'], 'PASS')
         statuses[right['checks'][0]] = 'BLOCKED'

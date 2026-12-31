@@ -727,7 +727,7 @@ def m2_content_report(packet, report):
         if issue['severity'] == 'P2':
             for key in ('attempt', 'reason', 'risk', 'impact', 'recommendation', 'retest'):
                 validate('text', issue[key])
-    negative = re.compile(r'^(?:FAIL|BLOCKED|SKIPPED|NOT\s+APPLICABLE|N/A)\b|^(?:未执行|未验证|不通过|失败|不适用)', re.I)
+    negative = re.compile(r'^(?:FAIL|BLOCKED|SKIPPED|NOT\s+APPLICABLE|N/A)\b|^(?:未执行|未验证|未通过|不通过|失败|不适用)', re.I)
     if duty in CONTENT:
         verdicts = report['verdicts']
         require(isinstance(verdicts, dict) and set(verdicts) == set(findings)
