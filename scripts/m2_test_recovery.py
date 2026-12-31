@@ -86,6 +86,10 @@ class Recovery(unittest.TestCase):
         q = {k: dict(ok=False) for k in ('content', 'build', 'handoff', 'publish')}
         q['content']['ok'] = bool(context['prerequisites'] and auth['lessons'] == [lesson])
         q['build']['ok'] = auth['target'] != 'content' and context['states'][lesson]['content'] == 'Content Ready'
+        self.observed = state = context['states'][lesson]
+        q['handoff']['ok'] = (state['content'] == 'Content Ready' and
+                              (auth['target'] == 'content' or state.get('page') == 'Verified') and
+                              all(state.get(k) for k in ('materials', 'professional', 'practice', 'transfer')))
         return dict(selection=fixed, qualifications=q)
 
     def start(self):
@@ -170,6 +174,48 @@ class Recovery(unittest.TestCase):
             s.record('S6', self.proof(s, 'S6'), product=self.product, entry='index.html', tool=tool())
             s.record('S7', self.proof(s, 'S7'))
         return s
+
+    def handoff_evidence(self, s):
+        r = s.run
+        state = dict(courseId='C', version='1', target=self.auth['target'],
+                     candidateId=r['candidate']['origin']['candidateId'],
+                     approval=r['approvals']['S5']['receipt']['sha256'])
+        if r['page']:
+            state['pageId'] = r['page']['pageId']
+        for field in ('materials', 'professional', 'practice', 'transfer'):
+            state[field] = io.digest(field)
+        return state
+
+    def test_content_handoff_requires_current_approval(self):
+        self.auth.update(target='content', mode=None, builder=None)
+        s = self.ready()
+        evidence = self.handoff_evidence(s)
+        for key, old in [('approval', io.digest('old approval')), ('candidateId', io.digest('old draft')),
+                         ('courseId', 'another'), ('version', 'old'), ('target', 'plain')]:
+            with self.subTest(key=key):
+                self.context['states']['B'] = dict(evidence, **{key: old})
+                self.assertEqual(self.audit(s), 'S8')
+                self.assertEqual(s.run['status'], 'Running')
+                self.assertTrue(s.run['qualifications']['content']['ok'])
+                self.assertFalse(s.run['qualifications']['handoff']['ok'])
+        self.context['states']['B'] = dict(evidence, content='Draft', delivery='Delivered',
+                                           page='Verified', publication='Published', untrusted=True)
+        self.assertEqual(self.audit(s), 'S8')
+        self.assertTrue(s.run['qualifications']['handoff']['ok'])
+        self.assertEqual(self.observed, dict(evidence, content='Content Ready'))
+        self.assertEqual(self.context['states']['B']['content'], 'Draft')
+
+    def test_page_handoff_requires_current_verified_page(self):
+        s = self.ready()
+        evidence = self.handoff_evidence(s)
+        for stale in (None, io.digest('old page')):
+            self.context['states']['B'] = dict(evidence, pageId=stale)
+            self.assertEqual(self.audit(s), 'S8')
+            self.assertFalse(s.run['qualifications']['handoff']['ok'])
+        self.context['states']['B'] = evidence
+        self.assertEqual(self.audit(s), 'S8')
+        self.assertTrue(s.run['qualifications']['handoff']['ok'])
+        self.assertEqual(self.observed, dict(evidence, content='Content Ready', page='Verified'))
 
     def test_identity_and_interrupted_delivery(self):
         s = self.ready()
