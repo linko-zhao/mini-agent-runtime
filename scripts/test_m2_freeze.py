@@ -386,3 +386,11 @@ class Freeze(unittest.TestCase):
             with self.subTest(heading=heading):
                 self.rejected("S2")
         self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
+
+    def test_reserved_image_name_even_when_linked_for_download(self):
+        self._resource("mermaid", b"diagram")
+        self.args["research"]["figures"] = {"mermaid": "只读一次"}
+        self.body.write_text(self.body.read_text()+"\n![图](./mermaid) [下载](mermaid)\n")
+        with self.assertRaisesRegex(ValueError, "^S3: reserved image name: mermaid"):
+            D.candidate_files(**self.args)
+        self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))

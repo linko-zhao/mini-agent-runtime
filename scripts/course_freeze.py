@@ -207,6 +207,7 @@ def _markdown(data, research):
                 name = _path(unquote(target.path, errors="strict"))
                 require(name in data and name not in ("content.md", "render.json"), f"resource {name}")
                 if image:
+                    require(name != "mermaid", "reserved image name: mermaid")
                     require(child.content.strip() and not any(c.type in ("image", "html_inline")
                             for c in child.children), "missing or unsafe alternative text")
                     images.append(name)
