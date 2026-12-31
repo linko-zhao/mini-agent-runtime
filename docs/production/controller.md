@@ -122,3 +122,12 @@ python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 ## 末轮试修边界
 
 同一根因预算已满又发现新的 P2 时，控制器只派空写权的隔离试修。原产物保持不变，并重新派发独立双审。试修后同一问题仍开放或两席无法一致关闭时，恢复命令返回阻断并保留原因，禁止在同一条件下重复试修。使用 `COURSE_TEST_TRACE=1 python3 -B tests/test_trial_stop.py` 验证末轮试修、复验分歧与新问题隔离。
+
+## m2.v1 · 获权 S1–5 派工
+
+仅供显式获权调用，既有 1.0.0 CLI、构建缺省、发布和调度不变。主控先核本次授权原件、时限、工具版本、真实源与门禁，按[记录接口](records.md#m2-04-离线记录接口)准备五区。嵌套根的父目录须在预检前获权准备好。传给脚本的 context、basis、research 为本次核实的领域事实、批准依据与原件证明，缺证不代填。入口为 scripts/course.py 的 Python 接口。
+
+1. 主控使用 `with M2Content.start(auth, requested, context=context, controller=controller, basis=basis, research=research) as flow`。保管 flow.session.root.name 和 flow.context，重启时以原 ID、原课锁和当前核准证据调用 `M2Content.recover(auth, run_id, context=..., controller=..., basis=..., research=...)`。待对账或有在途任务时先核对实物，不能凭超时接管。
+2. 从 `flow.next_roles()` 取待派职责，按 `flow.dispatch(duty, agentId)` 预留新席，确认落盘再用全新空上下文直派。仅给本席 tasks/任务号/packet.json、该职责说明及获准输入。真实启动后按上文 receipt.json 留 tool、fork_turns、平台返回原件、UTC、任务与派工摘要。执行者只写自己的 result.json 及 packet 所列授权对象。退出失败、报告缺失、证据错版均不作通过。
+3. 用 `flow.receive(duty, agentId, launch)` 核实际派工回执与本席产物。主控仍须核实真实来源、空上下文和检查实质。S4 两席先分派再收件，审查污染时先停原席，`flow.reject(duty, agentId, reason)` 封存错件，换新席。P0 先隔离，未知原因派 diagnose 只读，硬伤按最早阶段重做。内容和页面预算默认各三轮，首派 repair 时落账，不因恢复重置。超限、输入无进展或未知写入先停。
+4. 同版双审及专业项齐全自动记录 Reviewed 和 Content Ready。内容目标另派 delivery 复算既有内容清单与目标身份，不向 out 写入，不记正式交付。页面目标只在原锁重核建页资格后交 flow.session 给 S6。未实现阶段不以派工成功代签。

@@ -198,6 +198,10 @@ def receipt(root, run, task, data, packet):
             'invalid identity, context or dispatch receipt')
     start = parse(verify(root, packet))['at']
     require(stamp(data['registeredAt']) >= stamp(start), 'receipt predates dispatch')
+    if run.get('version') == 'm2.v1':
+        require(created == task['agentId'] and all(
+            other['agentId'] != created for other in run['tasks'] if other != task), 'reused m2 agent')
+        return created
     for other in run['tasks']:
         if other != task and other['receipt']:
             previous = parse(verify(root, other['receipt']))
@@ -610,6 +614,124 @@ def m2_delivery(run, destination, product):
     data.update(schema='delivery.v1', candidateId=candidate['origin']['candidateId'],
                 pageId=page_id, target=auth['target'], destination=destination, files=files)
     return dict(data, deliveryId=io.digest(data))
+
+
+# M2-05: checked task envelopes; the Codex controller alone creates independent seats.
+CONTENT_CHECKS = {
+    'preflight': 'authority baseline roots lock mapping prerequisites facts',
+    'research': 'version method tests evidence-grade counterexample limitations',
+    'design': 'goals prerequisites steps independent-practice criteria migration',
+    'write': 'markdown resources source-bindings',
+    'freeze': 'inventory archive manifest',
+    'repair': 'before after regression',
+    'diagnose': 'cause earliest-stage',
+    'teaching': 'hidden-answer input prediction state failure termination transfer gate-b-content',
+    'technical': 'accepted-sha methods call-chain write-owner line-ranges negative-cases '
+                 'scripted-boundary plan-boundary failure scenario-grade gate-b-content',
+    'delivery': 'content-only',
+}
+
+
+def m2_source(packet):
+    return at(Path(packet['auth']['roots']['git']), packet['selection']['resourceRoot'])
+
+
+def m2_freeze(packet, frozen=None):
+    """Only the freeze seat writes objects. Controller passes frozen for read-only replay."""
+    require(packet['duty'] == 'freeze', 'not freeze seat')
+    selected = packet['selection']
+    return domain.candidate_files(Path(packet['auth']['roots']['git']),
+                                  selected['lessonId'], selection=selected, current=packet['current'],
+                                  authorization=packet['auth'], research=packet['research'], frozen=frozen)
+
+
+def m2_content_domain(packet, report):
+    if packet['duty'] == 'research':
+        require(packet['research']['sourceSha'] == packet['selection']['sourceSha'],
+                'S2: Accepted SHA')
+    if packet['duty'] != 'technical':
+        return
+    # Deterministic backstop for explicit false claims. Meaning and provenance still
+    # require independent source review, including differently worded assertions.
+    text = read(m2_source(packet) / 'content.md').decode()
+    if re.search(r'Scripted.{0,20}(?:证明|等同|代表).{0,10}Driver|(?:计划|规划).{0,12}已实测', text, re.I):
+        require(any(d['severity'] in ('P0', 'P1') and d['resume'] == 'S2'
+                    for d in report['defects']), 'S2: unsupported engineering claim')
+
+
+def m2_submit(packet, findings, *, defects=None, frozen=None, blind=True, enhancements=None):
+    """Called by the assigned seat, once, in its own output directory."""
+    import toolkit_evidence_inputs as io
+    result = dict(packet=fingerprint(packet), findings=findings, frozen=frozen, blind=blind,
+                  defects=[] if defects is None else defects, enhancements=enhancements)
+    for field in ('taskId', 'agentId', 'runId', 'duty', 'candidateId'):
+        result[field] = packet[field]
+    if packet['duty'] == 'delivery':
+        result['delivery'] = m2_delivery(packet['goods'], packet['destination'], m2_source(packet))
+    if packet['duty'] in ('repair', 'write'):
+        result['files'] = io.inventory(m2_source(packet))
+    io.write(safe(packet['output']), encode(result))
+
+
+def m2_content_report(packet, report):
+    """Reject stale, cross-seat, incomplete and unbound approvals before adjudication."""
+    import toolkit_evidence_inputs as io
+    duty = packet['duty']
+    identity = ('taskId', 'agentId', 'runId', 'duty', 'candidateId')
+    fields = set(identity) | {'packet', 'findings', 'frozen', 'blind', 'defects', 'enhancements'}
+    if duty in ('repair', 'write'):
+        fields.add('files')
+        require(report['files'] == io.inventory(m2_source(packet)), 'S3: changed author inputs')
+    if duty == 'delivery':
+        fields.add('delivery')
+        require(report['delivery'] == m2_delivery(packet['goods'], packet['destination'], m2_source(packet)),
+                'S8: wrong content receipt')
+    require(set(report) == fields and report['packet'] == fingerprint(packet)
+            and all(report[k] == packet[k] for k in identity), 'wrong seat or version')
+    require(report['blind'] is True, 'contaminated review')
+    findings = report['findings']
+    require(isinstance(findings, dict) and set(findings) == set(packet['checks'])
+            and all(isinstance(v, str) and v.strip() for v in findings.values()), 'missing hard checks')
+    defects = report['defects']
+    require(isinstance(defects, list) and (not defects or duty in CONTENT or duty == 'diagnose'),
+            'invalid defect report')
+    for issue in defects:
+        require(issue['resume'] in ('S2', 'S3', 'unknown') and issue['severity'] in ('P0', 'P1', 'P2', 'P3'),
+                'invalid content defect')
+        validate('text', issue['reason'])
+        require(set(issue) <= {'severity', 'reason', 'resume', 'impact', 'decision', 'attempt', 'risk',
+                               'recommendation', 'retest'}, 'unexpected identifying review field')
+        if issue['severity'] == 'P3':
+            validate('text', issue['impact'])
+            validate('text', issue['decision'])
+        if issue['severity'] == 'P2':
+            for key in ('attempt', 'reason', 'risk', 'impact', 'recommendation', 'retest'):
+                validate('text', issue[key])
+    if not any(d['severity'] in ('P0', 'P1') for d in defects):
+        require(not any(re.match(r'^(FAIL|BLOCKED|SKIPPED|未执行|未验证|不通过|失败)(?:$|[ ：:])', v.strip(), re.I)
+                        for v in findings.values()), 'hard check not passed')
+    if duty == 'diagnose':
+        require(not defects, 'diagnosis unresolved')
+        require(findings['earliest-stage'] in ('S2', 'S3'), 'unresolved cause')
+    if duty == 'freeze':
+        require(report['frozen'] is not None, 'missing archive')
+        m2_freeze(packet, report['frozen'])
+    else:
+        require(report['frozen'] is None, 'unexpected archive')
+    enhancements = packet.get('enhancements')
+    if enhancements:
+        rows = report['enhancements']
+        require(isinstance(rows, dict) and set(rows) == set(enhancements), 'incomplete enhancement review')
+        for name, sha in enhancements.items():
+            row = rows[name]
+            require(row['sha256'] == sha and row['offline'] is True and row['safe'] is True,
+                    'changed or unsafe enhancement')
+            for field in ('purpose', 'binding', 'wholePageAccess'):
+                validate('text', row[field])
+    else:
+        require(report['enhancements'] is None, 'unrequested enhancement')
+    m2_content_domain(packet, report)
+# End M2-05
 
 
 def legacy_alias(repo, oid, paths):

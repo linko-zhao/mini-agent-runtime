@@ -267,3 +267,13 @@ preview 核实隔离页面与正式区未变。publish 另审独立授权、发�
 核对一致性、幂等及受保护路径未变。按 records.md 交 result.json 与实际输出。
 缺失、差异、部分写入或未验证立即报告，不补写、不重发。
 ```
+
+## m2.v1 内容席位补充
+
+仅用于[授权接口](controller.md#m2v1--获权-s15-派工)。主控分发当前一席的说明与任务包。执行席用 `course_engine.m2_submit(packet, findings, defects=...)` 一次性封存。findings 按 checks 每项写可核实的实际证据与判断，空缺或未做不能报通过。无硬缺陷声明表示逐项通过。失去互盲时报告 blind=False，禁止继续。问题逐条给 severity、reason、resume（S2、S3 或 unknown）。P2 附 attempt、risk、impact、recommendation、retest，P3 附 impact、decision。复验逐条给修复依据，禁止泄露身份。
+
+- preflight 核授权与原课资格。research 按固定 SHA 查方法、测试、反例与证据等级。design 依原件定目标、前置、步骤、独立实践、迁移与判据。
+- write 仅写获权草稿和必要资源，repair 只改所列输入，给前后差异及回归。另派 freeze 核原件后用 `m2_freeze(packet)` 的结果作为 frozen 参数。主控只读重算。
+- teaching 遮住源码与答案，独推输入、状态、计数、终止、失败路径与迁移题。technical 查原始行、调用链、写权、Scenario 与失败反例，禁止 Scripted 外推 Driver、计划冒充实测。两席分别逐项核[单元 Gate B](../../TEACHING-GUIDE.md#gate-b-教学质量检查)内容部分，实页与完整 Gate B 留待后验。
+- 增强稿技术席按 packet.enhancements 逐件附 enhancements，列 sha256、purpose、binding、wholePageAccess，实核离线且安全才给 offline 与 safe 为真。逐项核 AI 代码、数据、脚本绑定及整页读写风险。外联、错件、漏审均停。
+- diagnose 仅查因并给 earliest-stage。内容目标 delivery 只复算实物、批准与交付前身份，S6、S7 未执行。
