@@ -62,3 +62,73 @@ hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False,
 派工、收件、状态变化、汇合和外部副作用前后持锁原子保存。断点 `checkpoint` 的 `next` 记录下一动作或恢复条件（完成填 null），`reason` 说明依据与阻断点，`evidence` 引用未决事务、差异和可恢复版本。跨会话交接前确认旧主控已停止写入，记录新旧主控标识、时间、交接凭证和锁的转移，再更新 `controllerId`，始终仅一个活跃主控。
 
 恢复时若有未决外部写入，`next` 优先记录只读对账。即使基线或输入同时变化，也须先在读权内按原幂等键、回执、目标与预期摘要核实实际结果。目标显示缺失不能抹去已尝试写入或发布后回读的记录。同键冲突、部分写入、回读失败、结果不明或无法核实均记 Blocked，保存差异，不得重写。对账完成后重核权限、主线、任务及预算，重算清单与证据，按最早失效点续行。只有目标所需阶段均有有效证据且交付通过才可完成。
+
+## m2.v1
+
+**未来接入，未生效。** production 1.0.0 与 legacy 默认不变。以下为[未来流程](README.md#m2v1)的逻辑接口，不要求新服务、重复台账或作者维护状态文件。
+
+### 五区与保护
+
+S1 按授权逐根绑定稳定根标识、解析后的绝对路径、实际对象、允许岗位和相对范围，逐层拒链接、别名、嵌套、逃逸与越权。启停及每次写前后复核。授予某区不推定其他区。仅下表写方可写，审验席只读必要原件、各写自己的记录。
+
+| 根标识 | 读写边界 | 清理与恢复 |
+|---|---|---|
+| main | 主仓只读，预检与复核席核远端、基线和保护快照 | 永不由生产清理，变化留证停写，退 S1 |
+| git | 独立 Git 副本，独立对象库、索引和引用。作者及获权整改席写候选，冻结席封存，S6 适配器和复核席只读 | 主控保留冻结对象及引用，恢复核三提交，失联不得以新头替代 |
+| log | 仓外记录区，主控持锁写状态与决定，各获权席独占任务路径，封存后只读 | 主控按留存授权保管原始流、报告、快照、实物副本及断点，不随临时区删除 |
+| temp | 仓外临时区，构建席独占新调用目录，复核与验页席只读产物 | 构建席经主控确认封存并回读后清理获权副本。失败先隔离，不续用半成品 |
+| out | 最终交付区，独立交付席只读对账，主控在获准位置无覆盖交付并回读 | 主控无另权不得清理。目标部分写入或未知时先停，不靠临时区验证 |
+
+S3 在实际运行适配器的 git 根内完成清点与提交，然后开始保护扫描。保留 [C06](toolkit/integration-contract.md) 的 origin，锁定完整 baseCommit、archiveCommit、recordCommit 及清单 blob。清单在资源根外，领域证明与管理凭据另存，运行证据入 log。S6 取源与复核分别从同一 Git 查提交、清单及实读全树。C04 每次调用的控制、输入、暂存、产物和取证子目录均归 temp，封存到 log 后核摘要，不把日志打包给读者。
+
+转换期间main 与 git 两个根内零写。调用前、提升前、结束及异常时按 C06 尽力独立核 Local 与 external，保留初败和差分。逐根查根权限、全树含忽略与空目录、模式、类型、链接原文、字节、watch/absent、HEAD、分支与全部 refs、索引原流摘要及状态原流。逐项比对[领域](domain.md#m2v1)外部见证的键、来源、类型和摘要。仅证实缺席可用 H(null)，方案 C 只核静态退役依据。保护漂移隔离留证，无法核实同样停交，禁止覆盖回滚。
+
+### 身份、状态与断点
+
+沿用 C06 的 H 和 F[]，路径相对各自根，含隐藏文件，按 UTF-8 字节排序。授权记录冻结 target、builder、mode、render，内容目标后三项为空。页面目标缺省 legacy。显式 toolkit 才适用下列新页算法，旧身份按原算法回读。
+
+| 身份 | 生成与关联 |
+|---|---|
+| runId | 主控独占小写 UUIDv4，续跑沿用。每次适配另开新 UUIDv4 作为 C04 的 runId，关联外层运行 |
+| candidateId | 冻结席 S3 计算，主控核存。新稿取 inputDigest = H({schema:"candidate.v1",files})，files 为冻结全树。历史 ID 保留，另算 inputDigest |
+| buildId | S6 构建席按 C06 取 H({schema:"build.v1",candidateId,inputDigest,mode,render,tool})，tool 严格取 locks、adapter、runtime 原定义，标识配方 |
+| pageId | 构建席提交实物，主控算 H({schema:"page.v1",candidateId,buildId,entry,files})，entry 和完整文件清单相对本次产物根 |
+| deliveryId | S8 主控算 H({schema:"delivery.v1",courseId,lessonId,version,candidateId,pageId,target,destination,files})。version 为课件版本，destination 为授权根标识及相对路径，files 为交付全清单。内容目标 pageId=null |
+
+交付席在交付前按实物与预定位置独立复算适用的页面和交付身份，主控交付后从目标盘再算。审批另绑授权、选择、来源、门禁、审验版本和凭证。相同 candidateId 不继承批准。分存内容（Draft → Reviewed → Content Ready）、构建（Built）、验页（Verified）、交付（HTML Delivered 或内容回执）、发布（Published）、运行与个人学习。Blocked、Failed、Skipped 只记当次结果，不抹历史，不代写个人进度。
+
+派工与副作用前后持锁原子存档。重启先证原执行者停止，按原根、锁、课号与身份只读对账，同键同物不重写，异物、未决或证据不全停，禁止超时抢锁。以下按最早命中点重做及复核所有受影响下游，保留旧版事实。
+
+| 变更 | 最早恢复与失效范围 |
+|---|---|
+| 授权本身、主线或规则基线、映射、外部先修、工程准入 | S1 重核原课及全部资格，不在原运行换课 |
+| 工程事实、研究来源或教学依据 | S2 重做研究设计，即使正文未变也重审 |
+| 正文、附件、增强脚本、配置或绑定 | S3 重冻及双审，旧页面不可用 |
+| 内容审查依据、人员污染或报告错版 | S4 重派受影响审查，S5 重判 |
+| 仅主控判定错 | S5 复算批准 |
+| 授权内配方、工具、构建环境或纯呈现输入 | S6 重建并重新验页交付，内容依据不变才保留批准 |
+| 仅验页浏览器环境或页面验收依据 | S7 重验同页 |
+| 仅授权内交付位置或交付核验依据 | S8 重新核对与计算回执 |
+
+现行 scripts/course.py 的 rules() 对 README、domain、records 等取全文凭据，不含 tests。追加章节也会改变摘要。Session.audit 校验 origin/main、规则、完整选择和矩阵，旧运行跨版 S1 拒续。按原检出和凭证只读回查，无法满足原条件则重新授权开新运行，禁止移动引用或改旧批准绕过。
+
+### 函数归属与集成
+
+下表 D、E、P 依次指 scripts 下的 course_domain.py、course_engine.py、course.py（含 Session 方法）。每行责任任务仅写所列分支，负责替身回归，接入方合入后重测调用链。以[文档夹具](tests.md#m2v1)为界，按原 Issue 白名单实施。
+
+| 唯一任务 | 当前接口及目标分支 | 调用方与回归替身 |
+|---|---|---|
+| 02 | D.select、身份识别与 D.required_checks 课号守卫（MBI 保留旧 _directory 校验，MAR 现按角色查表，课号守卫在选择层）从旧编号分流到固定选择与四资格重核 | P.start/audit、03 冻结。模拟授权图、目录及锁 |
+| 03 | D.candidate_files、来源校验及 S3 输入冻结从旧结构扩展至独立原件清单 | P.freeze、06 取源。模拟固定选择与 Git 对象 |
+| 04 | P.import_auth、owner、start 的授权记录和状态初始化、freeze 的身份落账、save、audit、recover 与 E.workspace。扩展记录与锁，audit 从整对象强等改为核不变量、调用 02 重算动态项。运行与报告模式仅在身份、状态及授权范围扩展，为 S7 预留独立岗位身份 | 各阶段调用。模拟资格、清单、外锁与中断 |
+| 05 | P.start 的早期派工、import_role、packet/dispatch/act/advance 与 E.receipt/report 的 S1–5 分支，从整批导入扩至逐岗发包收件，保留旧导入 | Codex 主控调用。模拟缺早期回执与重复身份，集成真实 02–04 |
+| 05 | P.merge/remediate/repaired 内容分支负责内容问题汇合、可写整改和新候选复审，从批准后直接派构建改为 S5 持原锁重核同课动态资格。建页达标才交 S6，内容交 S8 | P.advance 汇合同版双审。模拟 S6 接收端、异锁与失效先修，核 S5 不重选 |
+| 06 | D.build_inputs/build_commands、E.build、P.packet/dispatch/act/advance 的 S6 分支，从旧预览扩至显式 Toolkit 构建派发、执行与收件 | S5 后调用。模拟已批准快照与错包，接 03/04 |
+| 06 | toolkit_evidence_inputs.freeze/verify_inputs 与 toolkit_evidence_domain.archive 由限定历史输入扩至按来源分流，历史路径原样保留 | S6 取源与独立复核分别调用。替换三提交或清单 blob 必须拒绝，回归历史固定样本 |
+| 06 | D.protected_paths 保留只读，由 04 的 E.workspace 用作基础保护。06 仅写 S6 取证消费与全量比对 | E.build 及独立取证。模拟树、引用、外证漂移 |
+| 07 | D.required_checks 页面项、P.packet/dispatch/act/advance、E.receipt/browser/report 的 S7–8 分支及 run.schema.json、review.schema.json 的角色校验，从页面双席扩至三席派工与收件。E.browser_log 按目标验日志，MAR 独有的 D.validate_smoke 按新旧页面分流，MBI 沿 E.browser_log 核实物 | 主控调用。模拟漏席、错页与错回执，接 05/06 |
+| 07 | P.merge 页面与交付分支、remediate/repaired 页面整改与重建分支，从页面双审及交付问题汇合扩至三席同版通过、独立交付复算及主控交付后回读 | P.advance 触发，调用 04 身份与记录接口。模拟未决交付、重复回执和目标漂移 |
+
+04 在运行记录中区分同角色的子职责，以 taskId 关联独立检查矩阵、写权和回执，不共用 agentId 或沿用另一任务的结果。05 为 S3 发两个 author 类任务，写作席仅写稿，冻结席只读稿件、仅写获准冻结提交与清单。06 为 S6 发两个 build 类任务，执行席写临时产物，复算席只读候选、产物与保护证据，无执行或提升权。每席另写自己的记录。05、06 各在本阶段核任务包摘要、身份、子职责、独立检查结果与回执，漏席、换席冒用或复算席执行构建均拒收。S6 使用现有回执校验，复算结果由 P.act/advance 分支收取。
+
+02、03、04 可并行后按号合入。05 与 06 独立接线，07 汇合。08 只依赖 02–04，09 等 07、08 通过，双方 10 各等两仓 09，无相互等待。
