@@ -110,7 +110,7 @@ class Dispatch(unittest.TestCase):
         s = self.session
         for stage in ('S4', 'S5'):
             path = s.root / stage
-            io.write(path, io.encode(dict(status='Content Ready', candidateId='0' * 64,
+            io.write(path, io.encode(dict(stage=stage, status='Content Ready', candidateId='0' * 64,
                                           inputDigest='0' * 64, runId=s.run['runId'])))
             s.record(stage, E.ref(s.root, path))
         self.assertEqual(self.h.audit(s), 'S6')
