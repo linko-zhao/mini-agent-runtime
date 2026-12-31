@@ -735,6 +735,10 @@ class M2Content:
                 self._reset(stage)
             s._save(stage + ': displaced content inputs')
         s._guard()
+        if self.state.get('trialCopy'):
+            import toolkit_evidence_inputs as io
+            trial = self.state['trialCopy']
+            require(io.inventory(at(s.root, trial['path'])) == trial['files'], 'changed isolated trial')
         for key, pointer in s.run['receipts'].items():
             if key.startswith(('send.', 'launch.')):
                 verify(s.root, pointer)
@@ -769,10 +773,13 @@ class M2Content:
         require(validate('text', agent) != r['controllerId'] and
                 all(t['agentId'] != agent for t in r['tasks']), 'reused identity')
         role = {'write': 'author', 'freeze': 'author', 'repair': 'content-fix',
-                'diagnose': 'technical'}.get(duty, duty)
+                'trial': 'content-fix', 'diagnose': 'technical'}.get(duty, duty)
         checks = list(dict.fromkeys(r['matrix'][role] + engine.CONTENT_CHECKS[duty].split()))
         if duty in CONTENT and state['defects']:
             checks.extend('retest-' + str(i) for i in range(1, 1 + len(state['defects'])))
+        if duty in ('repair', 'trial'):
+            checks.extend('attempt-' + str(i) for i, issue in enumerate(state['defects'], 1)
+                          if issue['severity'] == 'P2')
         task_id = str(uuid.uuid4())
         directory = at(s.root, 'tasks/' + task_id)
         selected = r['selection']
@@ -792,7 +799,9 @@ class M2Content:
         if duty in ('freeze', 'preflight'):
             packet['current'] = dict(selection=selected, qualifications=r['qualifications'])
         if duty in CONTENT:
-            visible = encode([packet['inputs'], packet['defects'], packet['research']])
+            if state.get('attempts'):
+                packet['attempts'] = state['attempts']
+            visible = encode([packet['inputs'], packet['defects'], packet['research'], packet.get('attempts')])
             require(not any(t['agentId'].encode() in visible for t in r['tasks']),
                     'review packet discloses identity')
             packet['candidate'] = frozen
@@ -803,6 +812,8 @@ class M2Content:
             packet.update(goods={k: r[k] for k in ('selection', 'candidate', 'authorization')},
                           destination=self.basis['destination'], approvals=r['approvals'])
         packet['writes'] = ['tasks/' + task_id + '/result.json']
+        if duty == 'trial':
+            packet['writes'].append('tasks/' + task_id + '/trial')
         if duty in ('write', 'repair'):
             packet['writes'].append(selected['resourceRoot'])
         if duty == 'freeze':
@@ -881,6 +892,14 @@ class M2Content:
             self._reset(stage)
             s._save(stage + ': failed freeze reconciled')
             return
+        if duty == 'trial':
+            state['trialCopy'] = dict(path=packet['writes'][1], files=report['trial'])
+        if duty in ('trial', 'repair'):
+            state['attempts'] = {
+                'retest-' + str(i): dict(digest=result['sha256'], reason=issue['reason'],
+                                        resume=issue['resume'], evidence=report['findings']['attempt-' + str(i)])
+                for i, issue in enumerate(state['defects'], 1) if issue['severity'] == 'P2'
+            }
         state['accepted'][duty] = result
         s._save('received ' + duty)
         self._advance()
@@ -942,27 +961,38 @@ class M2Content:
             return self._stop('S4: required check blocked')
         defects = [d for report in reports for d in report['defects']]
         hard = [d for d in defects if d['severity'] in ('P0', 'P1')]
-        if hard:
+        pending = hard + [d for d in defects if d['severity'] == 'P2' and 'attempt' not in d]
+        if pending:
             if 'diagnose' in self.state['accepted']:
                 point = min([self._report('diagnose')['findings']['earliest-stage']] +
-                            [d['resume'] for d in hard if d['resume'] != 'unknown'])
-            elif any(d['resume'] == 'unknown' for d in hard):
+                            [d['resume'] for d in pending if d['resume'] != 'unknown'])
+            elif any(d['resume'] == 'unknown' for d in pending):
                 self.state['defects'] = defects
                 self.state['due'] = ['diagnose']
                 s._save('S4: isolate and diagnose')
                 return
             else:
-                point = min(d['resume'] for d in hard)
+                point = min(d['resume'] for d in pending)
             self.state['defects'] = defects
             budget = self.state['budgets']['content']
             if budget['used'] >= budget['limit']:
-                return self._stop('S5: content budget exhausted')
+                if hard or point != 'S3' or self.state.get('trialCopy'):
+                    return self._stop('S5: content budget exhausted')
+                for duty in CONTENT:
+                    self.state['accepted'].pop(duty)
+                self.state['due'] = ['trial']
+                s._save('S4: final isolated P2 trial, no draft edits')
+                return
             s._invalidate(point)
             self._reset(point)
             s._save(point + ': isolate failed draft and correct')
             return
         require(all(set(report['verdicts'].values()) == {'PASS'} for report in reports),
                 'S4: incomplete or failed checks')
+        for issue in defects:
+            if issue['severity'] == 'P2':
+                require(all(report['verdicts'].get(issue['retest']) == 'PASS' for report in reports),
+                        'missing independent P2 retest')
         s.record('S4', self._decision('Reviewed'))
         self._approve()
 

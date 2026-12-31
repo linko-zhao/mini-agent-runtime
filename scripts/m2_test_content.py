@@ -266,3 +266,67 @@ class Content(unittest.TestCase):
         self.receive(right)
         self.assertEqual(self.journal['status'], 'Blocked')
         self.assertFalse(self.journal['approvals'])
+
+    def test_p2_needs_actual_attempt_and_p3_needs_disposition(self):
+        self.prepare(limit=1)
+        self.draft()
+        issue = dict(severity='P2', reason='legend overlaps note', resume='S3')
+        self.review([issue])
+        self.assertEqual(self.flow.next_roles(), ['repair'])
+        self.assertFalse(self.journal['approvals'])
+        fix = self.dispatch('repair')
+        self.assertIn('attempt-1', fix['checks'])
+        with (self.src / 'content.md').open('a') as out:
+            out.write('\n## 补充说明\n题注移至下方。\n')
+        self.submit(fix)
+        self.receive(fix)
+        self.step('freeze')
+        left, right = [self.dispatch(d) for d in E.CONTENT]
+        trial = left['attempts']['retest-1']
+        residual = dict(issue, attempt=trial['digest'], retest='retest-1',
+                        decision='long title remains', risk='line wraps', impact='narrow screens',
+                        recommendation='shorten in next revision')
+        minor = dict(severity='P3', resume='S3', reason='optional phrasing',
+                     decision='暂缓', impact='no change to meaning')
+        self.submit(left, defects=[residual, minor])
+        raw = P.load(left['output'])
+        for bad in (dict(residual, attempt='未试修'), dict(residual, reason='other'),
+                    dict(residual, retest='未复验'), dict(residual, risk='未复验'),
+                    dict(minor, decision='随意'), dict(minor, impact='待定')):
+            self.assertRaises(ValueError, E.m2_content_report, left, dict(raw, defects=[bad]))
+        self.submit(right)
+        self.receive(left)
+        self.receive(right)
+        self.assertEqual(self.journal['contentStatus'], 'Content Ready')
+
+    def test_exhausted_p2_only_isolated_trial_once(self):
+        import shutil
+        self.prepare(limit=1)
+        self.draft()
+        self.review([dict(severity='P1', reason='missing explanation', resume='S3')])
+        fix = self.dispatch('repair')
+        with (self.src / 'content.md').open('a') as out:
+            out.write('\n## 补充说明\n输入改变时重算。\n')
+        self.submit(fix)
+        self.receive(fix)
+        self.step('freeze')
+        candidate = self.journal['candidate']
+        issue = dict(severity='P2', reason='heading could be shorter', resume='S3')
+        self.review([issue])
+        self.assertEqual(self.flow.next_roles(), ['trial'])
+        self.assertRaises(ValueError, self.dispatch, 'repair')
+        packet = self.dispatch('trial')
+        self.assertTrue(all(path.startswith('tasks/' + packet['taskId'] + '/') for path in packet['writes']))
+        copy = Path(packet['output']).parent / 'trial'
+        shutil.copytree(self.src, copy)
+        with (copy / 'content.md').open('a') as out:
+            out.write('\n## 试修\n')
+        self.submit(packet)
+        self.receive(packet)
+        self.reload()
+        self.assertEqual(self.flow.next_roles(), list(E.CONTENT))
+        self.assertEqual(self.flow.state['budgets']['content']['used'], 1)
+        self.assertEqual(self.journal['candidate'], candidate)
+        self.review([issue])
+        self.assertEqual(self.journal['status'], 'Blocked')
+        self.assertFalse(self.journal['approvals'])

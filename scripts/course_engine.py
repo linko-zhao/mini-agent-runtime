@@ -624,6 +624,7 @@ CONTENT_CHECKS = {
     'write': 'markdown resources source-bindings',
     'freeze': 'inventory archive manifest',
     'repair': 'before after regression',
+    'trial': 'before after regression',
     'diagnose': 'cause earliest-stage',
     'teaching': 'hidden-answer input prediction state failure termination transfer gate-b-content',
     'technical': 'accepted-sha methods call-chain write-owner line-ranges negative-cases '
@@ -686,9 +687,19 @@ def m2_submit(packet, findings, *, verdicts=None, defects=None, frozen=None, bli
         result[field] = packet[field]
     if packet['duty'] == 'delivery':
         result['delivery'] = m2_delivery(packet['goods'], packet['destination'], m2_source(packet))
+    if packet['duty'] == 'trial':
+        result['trial'] = io.inventory(Path(packet['output']).parent / 'trial')
     if packet['duty'] in ('repair', 'write'):
         result['files'] = io.inventory(m2_source(packet))
     io.write(safe(packet['output']), encode(result))
+
+
+def m2_disposition(text):
+    value = validate('text', text).strip()
+    require(not re.search(r'(?:尚?未|没有|无需|不曾|待)(?:进行|完成)?(?:试修|复验|尝试|检查|验证)'
+                          r'|^(?:无|待定|暂无|略|待补|占位|TBD|TODO|NONE|N/A|PASS|[-.]+)$'
+                          r'|^(?:not |no )(?:tested|attempt|retest|verified|tried)', value, re.I),
+            'incomplete disposition')
 
 
 def m2_content_report(packet, report):
@@ -699,6 +710,13 @@ def m2_content_report(packet, report):
     fields = set(identity) | {'packet', 'findings', 'frozen', 'blind', 'defects', 'enhancements'}
     if duty in CONTENT:
         fields.add('verdicts')
+    if duty == 'trial':
+        fields.add('trial')
+        trial = io.inventory(Path(packet['output']).parent / 'trial')
+        original = io.inventory(m2_source(packet))
+        require(report['trial'] == trial and trial != original
+                and [f['path'] for f in trial] == [f['path'] for f in original],
+                'missing or unchanged isolated trial')
     if duty in ('repair', 'write'):
         fields.add('files')
         require(report['files'] == io.inventory(m2_source(packet)), 'S3: changed author inputs')
@@ -712,6 +730,9 @@ def m2_content_report(packet, report):
     findings = report['findings']
     require(isinstance(findings, dict) and set(findings) == set(packet['checks'])
             and all(isinstance(v, str) and v.strip() for v in findings.values()), 'missing hard checks')
+    for key, evidence in findings.items():
+        if key.startswith(('attempt-', 'retest-')):
+            m2_disposition(evidence)
     defects = report['defects']
     require(isinstance(defects, list) and (not defects or duty in CONTENT or duty == 'diagnose'),
             'invalid defect report')
@@ -722,11 +743,16 @@ def m2_content_report(packet, report):
         require(set(issue) <= {'severity', 'reason', 'resume', 'impact', 'decision', 'attempt', 'risk',
                                'recommendation', 'retest'}, 'unexpected identifying review field')
         if issue['severity'] == 'P3':
-            validate('text', issue['impact'])
-            validate('text', issue['decision'])
-        if issue['severity'] == 'P2':
-            for key in ('attempt', 'reason', 'risk', 'impact', 'recommendation', 'retest'):
-                validate('text', issue[key])
+            m2_disposition(issue['impact'])
+            require(issue.get('decision') in ('采纳', '暂缓'), 'invalid P3 decision')
+        if issue['severity'] == 'P2' and set(issue) - {'severity', 'reason', 'resume'}:
+            check = issue.get('retest')
+            evidence = packet.get('attempts', {}).get(check)
+            require(evidence and evidence['digest'] == issue.get('attempt')
+                    and evidence['reason'] == issue['reason'] and evidence['resume'] == issue['resume']
+                    and report['verdicts'].get(check) == 'PASS', 'unbound P2 disposition')
+            for key in ('reason', 'decision', 'risk', 'impact', 'recommendation'):
+                m2_disposition(issue.get(key))
     negative = re.compile(r'^(?:FAIL|BLOCKED|SKIPPED|NOT\s+APPLICABLE|N/A)\b|^(?:未执行|未验证|未通过|不通过|失败|不适用)', re.I)
     if duty in CONTENT:
         verdicts = report['verdicts']

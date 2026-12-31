@@ -135,3 +135,10 @@ python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 S4 收件细则优先于旧版仅凭问题清单判断的约定。每席须在 `m2_submit` 另交 `verdicts`，键与 `findings` 一样完整覆盖任务包检查和逐项复验，值只能为 PASS、FAIL 或 BLOCKED。每项均需独立证据。FAIL 必须关联 P0/P1 整改，BLOCKED 停止批准，不接受省略、默认通过或不适用。旧式报告不得沿用为新版结论，变更 contentReview 依据，重派两席。只变更研究批准依据时重走研究、设计、同稿冻结核对和盲审，不派可写整改，不扣次数。
 
 S3 冻结异常由冻结席的 `m2_freeze` 封存原始错误。主控先查旧席已停和写入副作用，确认后方可用 `receive('freeze', agent, launch, stopped=True)` 收失败记录。仅可定位为 S2 或 S3、且临时稿件及 Git 对象和冻结引用均与派工时相符时允许重派。否则保留现场、停止写入。首冻失败同样保留首败，退至对应阶段后按首次派可写整改扣预算。
+
+### m2.v1 的 S4 调用与试修
+
+本节替代 prompts.md 中 S4 的旧调用示例和 P2 填表方式。教学、技术两席独立提交 `course_engine.m2_submit(packet, findings, verdicts=verdicts, defects=defects, blind=True, enhancements=enhancements)`。每项检查在 findings 填具体证据，在 verdicts 独立声明 PASS、FAIL 或 BLOCKED。未指定增强检查时 enhancements 给 None，有增强检查时逐件给出核验依据。不得省略复验项。
+
+- 新 P2 只给 severity、reason 和 resume。主控按根因退回，整改席在 attempt-N 记录第 N 项具体尝试，改稿须重冻并重派双审。预算用尽后仅允许一次 trial，将原稿及资源复制到本任务 result.json 同级的 trial 目录，只改副本并保留全件。不得改动交付输入、重置预算或用旧审查结论。原件不变也须重派两席；仍需试修则停止。
+- 两席对原问题分别填写 retest-N 及证据。确认残留时沿用原 reason 与 resume，补 decision 说明保留原因、risk、impact、recommendation，并填 retest 为对应 retest-N、attempt 为本包 attempts 中该项的 digest。主控核对同一尝试和两席该项 PASS 后才可保留。占位说明无效。P3 列出具体影响 impact，decision 只收“采纳”或“暂缓”。
