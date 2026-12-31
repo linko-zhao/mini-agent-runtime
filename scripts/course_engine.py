@@ -360,7 +360,104 @@ def environment():
     return versions
 
 
+def s6_request(root, run):
+    """Pin the original lesson and S5 evidence before either S6 duty."""
+    import toolkit_evidence_inputs as io
+    import toolkit_evidence as evidence
+
+    auth, frozen = run['authorization'], run['candidate']
+    validate('m2Authorization', auth)
+    require(run['stage'] == 'S6' and run['status'] == 'Running' and run['pending'] is None
+            and run['contentStatus'] == 'Content Ready' and run['qualifications']['build']['ok'] is True
+            and all(k in run['approvals'] for k in ('S4', 'S5')), 'S6: Content Ready and build authority required')
+    require(root == at(Path(auth['roots']['log']), run['runId']) and
+            parse(read(root / 'run.json')) == run, 'S1: stale S6 request')
+    workspace(run)
+    selection = run['selection']
+    cid = m2_candidate(Path(auth['roots']['git']), selection, frozen)
+    require(frozen['origin']['kind'] == 'new' and auth['builder'] == 'toolkit',
+            'S6: legacy or historical identity cannot enter native build')
+    approval = parse(verify(root, run['approvals']['S5']['receipt']))
+    require(approval['candidateId'] == cid and approval['inputDigest'] == frozen['inputDigest']
+            and approval['runId'] == run['runId'] and approval['status'] == 'Content Ready', 'S5: wrong approval')
+    if auth['render']:
+        report = parse(verify(root, approval['reviews']['technical']))
+        require(report['candidateId'] == cid and report['runId'] == run['runId']
+                and report['blind'] is True and report['duty'] == 'technical'
+                and any(t['taskId'] == report['taskId'] and t['agentId'] == report['agentId']
+                        and t['role'] == 'technical' and t['stage'] == 'S4' for t in run['tasks']),
+                'S4: technical review missing')
+        enhanced = report['enhancements']
+        for f in frozen['files']:
+            if f['path'] != 'content.md':
+                review = enhanced[f['path']]
+                require(review['sha256'] == f['sha256'] and review['offline'] is True
+                        and review['safe'] is True and all(validate('text', review[k])
+                            for k in ('purpose', 'binding', 'wholePageAccess')), 'S4: unreviewed enhancement')
+    temp = Path(auth['roots']['temp'])
+    repo = at(temp, 'adapter')
+    for key, directory in (('TOOLKIT_RUN_ROOT', 'runs'), ('TOOLKIT_FAILURE_ROOT', 'failures')):
+        require(evidence.safe_root(repo, key) == at(temp, directory), 'S1: incorrect build root')
+    inputs = domain.build_inputs(repo, selection['lessonId'], s6=run)
+    require(inputs['tool'] == evidence.audit.tool_files(REPO), 'S6: adapter or locks changed')
+    m2_archive(repo, selection, frozen)
+    return dict(lesson=selection['lessonId'], runId=run['runId'], approval=run['approvals']['S5'],
+                recipe=run['basis']['recipe'], inputs=io.digest(inputs), checks=run['matrix']['build'],
+                calls=run['calls'][-2:])
+
+
+def s6_result(root, run, task, *, invoke=False):
+    """Reconstruct both native invocations. The verify seat has no build operation."""
+    import toolkit_evidence as evidence
+    import toolkit_evidence_inputs as io
+
+    require(task == run['tasks'][-1] and task['role'] == 'build' and task['stage'] == 'S6'
+            and (not invoke or task['duty'] == 'execute'), 'S6: wrong duty')
+    spec = s6_request(root, run)
+    packet = parse(verify(root, task['receipt']))
+    stamp(packet.pop('at'))
+    require(packet == dict(spec, duty=task['duty'], agent=task['agentId'])
+            and task['checks'] == spec['checks'], 'S6: wrong task binding')
+    auth, frozen = run['authorization'], run['candidate']
+    temp = Path(auth['roots']['temp'])
+    repo, runs = temp / 'adapter', temp / 'runs'
+    plan = domain.build_commands(repo, spec['lesson'], runs, s6=run)
+    sealed = []
+    for uid, options in zip(spec['calls'], plan, strict=True):
+        r = at(runs, uid)
+        if invoke:
+            require(not os.path.lexists(r), 'S6: occupied invocation')
+            code = evidence.main(dict(options), repo=repo, invocation=uid)
+            require(code == 0, f'S6: inspect {uid} failure and raw logs ({code})')
+        rows = evidence.verify(repo, r)
+        facts = evidence.load(r / 'control/call.json')
+        expected = dict(options)
+        expected.pop('run')
+        require(facts['options'] == expected and rows['reproducibility']['runExit'] == 0
+                and rows['inputs']['origin'] == frozen['origin'] and rows['inputs']['files'] == frozen['files']
+                and rows['inputs']['inputDigest'] == frozen['inputDigest']
+                and all(rows[k]['status'] == 'pass' for k in evidence.NAMES if k != 'reproducibility'),
+                'S6: wrong evidence or failed build')
+        env = rows['environment']
+        tool = dict(locks=env['locks'], adapter=env['adapter'], runtime=env['actual']['runtime'])
+        require(m2_build(auth, frozen, tool) == rows['outputs']['buildId'], 'S6: recipe mismatch')
+        sealed.append(io.sha(io.read(r / 'handoff.json')))
+    require(rows['reproducibility']['equal'] is True, 'S6: non-reproducible output')
+    require(s6_request(root, run) == spec, 'S6: inputs changed')
+    entry = rows['outputs']['entry'].removeprefix('product/')
+    product = r / 'product'
+    page = m2_page(frozen['origin']['candidateId'], rows['outputs']['buildId'], entry, product)
+    require(page['files'] == rows['outputs']['files'], 'S6: product changed')
+    return dict(task=task, sealed=sealed, page=page, tool=tool, product=str(product))
+
+
 def build(root, run, task, execute=False):
+    if run.get('version') == 'm2.v1':
+        import toolkit_evidence_inputs as io
+        require(execute is (task['duty'] == 'execute'), 'S6: duty cannot change')
+        result = s6_result(root, run, task, invoke=execute)
+        io.write(at(root, task['writes'][0]), io.encode(result))
+        return result
     lesson = run['lessonId']
     base = at(root, 'tasks/' + task['taskId'])
     out, log = base / 'artifacts', base / 'evidence/build.json'

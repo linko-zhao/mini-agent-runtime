@@ -244,9 +244,13 @@ def _manifest(repo, origin):
     return raw
 
 
-def freeze(repo, r):
+def freeze(repo, r, *, native=None):
     import toolkit_evidence_domain as domain
-    origin, files, mermaid = domain.archive(repo, r / "source")
+    if native is None:
+        origin, files, mermaid = domain.archive(repo, r / "source")
+    else:
+        write(r / "control/native.json", encode(native))
+        origin, files, mermaid = domain.native_archive(repo, r / "source", native)
     write(r / "control/manifest", _manifest(repo, origin))
     return origin, files, mermaid
 
@@ -357,7 +361,14 @@ def verify_inputs(repo, r, request, before, after):
     if request is not None:
         require(encode(request["before"]) == encode(before["local"]), "before mismatch")
         if request["action"] != "doctor":
-            origin, files, mermaid = domain.archive(repo, None)
+            if request["origin"]["kind"] == "new":
+                raw = read(control / "native.json")
+                native = decode(raw)
+                require(raw == encode(native), "native copy")
+                origin, files, mermaid = domain.native_archive(repo, None, native)
+            else:
+                require(not os.path.lexists(control / "native.json"), "historical source substitution")
+                origin, files, mermaid = domain.archive(repo, None)
             require(encode([request[k] for k in ("origin", "files", "mermaid")])
                     == encode([origin, files, mermaid]), "origin mismatch")
             require(read(control / "manifest") == _manifest(repo, origin), "manifest witness")

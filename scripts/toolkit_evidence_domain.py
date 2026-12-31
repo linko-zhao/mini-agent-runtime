@@ -135,3 +135,18 @@ def validate(repo, proof):
                 dict(directory=str(path.parent), missing=path.name), 'absence proof')
     else:
         require(preview['kind'] in ('file', 'tree') and preview['value'], 'preview')
+
+
+def native_archive(repo, source, native):
+    """Reopen the S3 objects in the adapter's Git, never copy the working draft."""
+    import course_engine as engine
+
+    selection, frozen = native["selection"], native["candidate"]
+    origin = frozen["origin"]
+    io.require(origin["kind"] == "new" and selection["contract"] == "m2.v1"
+               and origin["archiveCommit"] != ARCHIVE and origin["recordCommit"] != RECORD
+               and origin["candidateId"] != CANDIDATE, "S3: historical substitution")
+    engine.m2_archive(repo, selection, frozen)
+    files = io.extract(repo, origin["archiveCommit"], origin["resourceRoot"], source)
+    io.require(files == frozen["files"], "S3: changed archive")
+    return origin, files, frozen["evidence"]["mermaid"]
