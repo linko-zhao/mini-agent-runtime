@@ -76,14 +76,16 @@ def _read(root):
     return data
 
 
+_CONTROL_KEYS = {"runId", "agentId", "taskId", "candidateId", "buildId", "pageId",
+                 "authorization", "reviewStatus", "approval", "contentStatus"}
+
+
 def _teaching_json(raw, *, required=True):
     """JSON data may contain decimals. Control records still use the strict C06 codec."""
     def fields(pairs):
         obj = dict(pairs)
         require(len(pairs) == len(obj), "duplicate data key")
-        require(not obj.keys() & {"runId", "agentId", "taskId", "candidateId", "buildId", "pageId",
-                                 "authorization", "reviewStatus", "approval", "contentStatus"},
-                "management metadata")
+        require(not obj.keys() & _CONTROL_KEYS, "management metadata")
         return obj
 
     def finite(number):
@@ -104,23 +106,37 @@ def _teaching_json(raw, *, required=True):
 
 
 def _markdown_records(text):
-    """Recognize whole records spanning one or more lines between prose or log entries."""
-    decoder = json.JSONDecoder()
+    """Check complete JSON values, including those embedded in log messages."""
+    control = False
+
+    def inspect(obj):
+        nonlocal control
+        control |= len(obj.keys() & _CONTROL_KEYS) >= 2
+        return obj
+
+    decoder = json.JSONDecoder(object_hook=inspect)
     end = 0
-    for match in re.finditer(r"(?m)^[ \t\ufeff]*([\[{])", text):
-        start = match.start(1)
+    for match in re.finditer(r"[\[{]", text):
+        start = match.start()
         if start < end:
-            continue  # nested fields are checked by _teaching_json
+            continue  # the decoder already visited nested objects
+        control = False
         try:
             _, end = decoder.raw_decode(text, start)
         except json.JSONDecodeError:
             continue
         except RecursionError as error:
             raise ValueError("JSON nesting limit") from error
-        # A trailing expression such as .map(...) makes this source, not a record.
+        prefix = text[text.rfind("\n", 0, start)+1:start].strip().lstrip("\ufeff").strip()
         line_end = text.find("\n", end)
-        if not text[end:line_end if line_end >= 0 else None].strip():
+        suffix = text[end:line_end if line_end >= 0 else None].strip()
+        if not prefix and not suffix:
             _teaching_json(text[start:end].encode())
+        elif control:
+            # Preserve literal assignments, function arguments and array operations.
+            expression = (prefix.endswith(("=", "(", "return", "yield"))
+                          or re.match(r"\.[A-Za-z_$]|\[|\(", suffix))
+            require(expression, "management metadata in prose")
 
 
 def _svg(raw):
@@ -159,6 +175,8 @@ def _markdown(data, research):
         raise ValueError("S3 needs markdown-it-py (3 or 4)") from error
     body = data["content.md"].decode("utf-8-sig")
     require("\x00" not in body, "invalid text")
+    # JSON whitespace may span several Markdown paragraphs. Inspect it before tokenization.
+    _markdown_records(body.replace("\r\n", "\n").replace("\r", "\n"))
     parser = MarkdownIt("commonmark").enable(["table", "strikethrough"])
     # Unsafe schemes normally fall back to plain text in CommonMark. Fail closed here.
     validate = parser.validateLink
@@ -210,6 +228,11 @@ def _markdown(data, research):
         line = ""
         for child in token.children:
             require(child.type != "html_inline", "raw HTML")
+            # Markdown delimiters and adjacent prose can mask a complete record.
+            if child.type in ("code_inline", "image", "text") and child.content != token.content:
+                _markdown_records(child.content)
+            if child.attrGet("title"):
+                _markdown_records(child.attrGet("title"))
             if child.type in ("text", "code_inline"):
                 line += child.content
             image = child.type == "image"

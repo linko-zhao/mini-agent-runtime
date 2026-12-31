@@ -427,3 +427,19 @@ class Freeze(unittest.TestCase):
         example = "日志\n{\n \"reading\":1.5\n}\n结束\n[" + record + "].map(x => x.runId)"
         self.body.write_text(draft+"\n```text\n"+example+"\n```\n")
         self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
+
+    def test_records_across_paragraphs_and_in_inline_code(self):
+        draft = self.body.read_text()
+        record = '{"runId":"x","taskId":"z","approval":true}'
+        multiline = '{\n "runId":"x",\n\n "taskId":"z",\n "approval":true\n}'
+        before = io.tree(self.repo)
+        for block in ("日志："+record+"。结束", "// 审批日志 "+record,
+                      "日志 [1.5] 记录 "+multiline+" 结束", "日志\n"+multiline+"\n结束", "日志\n`"+record+"`\n结束",
+                      "前文 `[1.5]`，再看 ``"+record+"``。", "日志\n**"+record+"**\n结束"):
+            self.body.write_text(draft+"\n"+block+"\n")
+            with self.subTest(block=block), self.assertRaisesRegex(ValueError, "^S3: management metadata"):
+                D.candidate_files(**self.args)
+        self.body.write_text(draft)
+        self.assertEqual(before, io.tree(self.repo))
+        self.body.write_text(draft+'\n说明 `runId`、`const x = '+record+';` 和 `{"reading":1.5}`。\n')
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
