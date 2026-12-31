@@ -470,6 +470,35 @@ class M2Run:
         self._save(stage + ': evidence archived')
         self.used.add(receipt['sha256'])
 
+    def _lesson_state(self, external):
+        """Project journal facts first. External handoff proofs must name this approval."""
+        from course_engine import validator
+
+        r = self.run
+        fixed = r['selection']
+        state = {key: fixed[key] for key in ('courseId', 'version', 'target')}
+        state['content'] = r['contentStatus']
+        if r['candidate']:
+            state['candidateId'] = r['candidate']['origin']['candidateId']
+        if 'S5' in r['approvals']:
+            state['approval'] = r['approvals']['S5']['receipt']['sha256']
+        if 'S7' in r['approvals'] and r['verificationStatus'] == 'Verified':
+            state.update(page='Verified', pageId=r['page']['pageId'])
+        if r['deliveryStatus']:
+            receipt = r['receipts'][r['deliveryStatus']['key']]
+            state.update(delivery=r['deliveryStatus']['status'], deliveryId=receipt['deliveryId'])
+
+        # A lesson key alone cannot distinguish courses, revisions or renewed reviews.
+        binding = ['courseId', 'version', 'target', 'candidateId', 'approval']
+        if state['target'] != 'content':
+            binding.append('pageId')
+        if (isinstance(external, dict) and state['content'] == 'Content Ready'
+                and all(k in state and external.get(k) == state[k] for k in binding)):
+            for key in ('materials', 'professional', 'practice', 'transfer'):
+                if validator('sha').is_valid(external.get(key)):
+                    state[key] = external[key]
+        return state
+
     def audit(self, authorization, basis, *, select, context):
         """Read pending effects before testing any changed authorization or inputs."""
         import course_engine as engine
@@ -490,22 +519,9 @@ class M2Run:
                     and fixed['authorizationDigest'] == fingerprint(authorization)
                     and checks(lesson, authorization['target'], r['matrix'], selection=fixed) == r['matrix'],
                     'selection or mandatory matrix changed')
-            # Only this journal can supply approval, build and delivery facts.
             context = parse(encode(context))
-            state = context.setdefault('states', {}).setdefault(lesson, {})
-            for field in ('approval', 'pageId', 'page', 'delivery', 'deliveryId', 'candidateId'):
-                state.pop(field, None)
-            state.update(courseId=fixed['courseId'], version=fixed['version'], target=fixed['target'],
-                         content=r['contentStatus'])
-            if r['candidate']:
-                state['candidateId'] = r['candidate']['origin']['candidateId']
-            if 'S5' in r['approvals']:
-                state['approval'] = r['approvals']['S5']['receipt']['sha256']
-            if r['verificationStatus']:
-                state.update(page='Verified', pageId=r['page']['pageId'])
-            if r['deliveryStatus']:
-                receipt = r['receipts'][r['deliveryStatus']['key']]
-                state.update(delivery=r['deliveryStatus']['status'], deliveryId=receipt['deliveryId'])
+            states = context.setdefault('states', {})
+            states[lesson] = self._lesson_state(states.get(lesson))
             current = select(Path(authorization['roots']['main']), lesson, authorization,
                              context=context, selection=parse(encode(fixed)))
             q = current['qualifications']
