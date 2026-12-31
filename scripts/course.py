@@ -106,7 +106,10 @@ def checks(lesson, target, matrix, *, selection=None):
     result = {}
     require(isinstance(matrix, dict) and set(matrix) <= set(ROLES), 'unknown check matrix role')
     for role in ROLES:
-        ids = matrix[role] if role in EARLY and role in matrix else domain.required_checks(role, lesson, target, **options)
+        if selection is None and role in EARLY and role in matrix:
+            ids = matrix[role]
+        else:
+            ids = domain.required_checks(role, lesson, target, **options)
         require(isinstance(ids, list) and ids and len(set(ids)) == len(ids), 'invalid matrix: ' + role)
         extra = matrix.get(role, [])
         require(isinstance(extra, list) and len(set(extra)) == len(extra), 'invalid matrix: ' + role)
@@ -196,7 +199,7 @@ class M2Run:
                 'S1: reservation mismatch')
         run = dict(version='m2.v1', runId=run_id, controllerId=controller, authorization=auth,
                    selection=fixed, qualifications=current['qualifications'], roots=identities,
-                   matrix=matrix if matrix is not None else checks(lesson, auth['target'], {}, selection=fixed),
+                   matrix=checks(lesson, auth['target'], {} if matrix is None else matrix, selection=fixed),
                    rules=rules(), basis=basis, stage='S1', status='Running', candidate=None, page=None,
                    tasks=[], calls=[], approvals={}, pending=None, receipts={}, previous=None,
                    deliveryStatus=None, learning=None, **dict.fromkeys(AXES))

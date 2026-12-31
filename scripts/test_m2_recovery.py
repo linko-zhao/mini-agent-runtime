@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 import uuid
+from unittest.mock import patch
 
 import course as P
 import course_engine as E
@@ -56,6 +57,26 @@ class Recovery(unittest.TestCase):
         self.fixed = dict(contract='m2.v1', courseId='C', version='1', lessonId='B', target='plain',
                           resourceRoot='src', main=base, baseline=base, prerequisites='prev', gate='Gate A')
         self.context = dict(prerequisites='prev', gate='Gate A', states={'B': {'content': 'Draft'}})
+
+        # Isolate 04 from 02's new course guard until the two implementations are integrated.
+        def required_checks(role, lesson, target, *, selection=None):
+            if (role not in E.ROLES or lesson != selection['lessonId'] or target != selection['target']
+                    or selection['contract'] != 'm2.v1'):
+                raise ValueError('invalid selection')
+            return [role]
+
+        guard = patch.object(P.domain, 'required_checks', required_checks)
+        guard.start()
+        self.addCleanup(guard.stop)
+
+    def test_matrix_only_adds_checks(self):
+        s = self.start()
+        self.assertEqual(s.run['matrix']['teaching'], ['teaching', 'transfer'])
+        matrix = {role: ['extra'] for role in E.ROLES}
+        self.assertEqual(P.checks('B', 'plain', matrix, selection=self.fixed),
+                         {role: [role, 'extra'] for role in E.ROLES})
+        with self.assertRaises(ValueError):
+            P.checks('other', 'plain', matrix, selection=self.fixed)
 
     def select(self, repo, lesson, auth, *, context, selection=None):
         self.assertEqual(lesson, 'B')
