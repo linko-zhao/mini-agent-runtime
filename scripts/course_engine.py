@@ -493,7 +493,7 @@ def m2_destination(auth, destination):
 
     validate('m2Destination', destination)
     path = io.relative(destination['path'])
-    require(within(path, auth.get('destinations', [])), 'S8: destination outside scope')
+    require(within(path, auth.get('destinations', [])), 'S1: destination outside scope')
     return at(Path(auth['roots']['out']), path)
 
 

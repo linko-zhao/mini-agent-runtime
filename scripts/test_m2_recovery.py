@@ -287,6 +287,35 @@ class Recovery(unittest.TestCase):
         self.assertFalse(s.run['approvals'])
         self.assertEqual(io.git(self.repo, 'rev-parse', ref).decode().strip(), record)
 
+    def test_missing_product_on_recovery(self):
+        s = self.ready()
+        s.close()
+        (self.product / '.hidden').unlink()
+        s = self.recover()
+        self.assertEqual(self.audit(s), 'S6')
+        self.assertEqual(s.run['status'], 'Blocked')
+        self.assertEqual(s.run['contentStatus'], 'Content Ready')
+        self.assertIsNone(s.run['buildStatus'])
+        self.assertIsNone(s.run['verificationStatus'])
+        self.assertIsNone(s.run['page'])
+
+    def test_destination_scope_precedes_page_checks(self):
+        s = self.ready()
+        (self.product / '.hidden').unlink()
+        self.assertEqual(self.audit(s, destination=dict(root='out', path='three')), 'S1')
+        self.assertEqual(s.run['status'], 'Blocked')
+
+    def test_content_destination_scope(self):
+        self.auth.update(target='content', mode=None, builder=None)
+        s = self.ready()
+        s.close()
+        s = self.recover()
+        self.assertEqual(self.audit(s, destination=dict(root='out', path='two')), 'S8')
+        self.assertEqual(s.run['status'], 'Running')
+        self.assertEqual(s.run['contentStatus'], 'Content Ready')
+        self.assertEqual(self.audit(s, destination=dict(root='out', path='three')), 'S1')
+        self.assertEqual(s.run['status'], 'Blocked')
+
     def test_delivery_preconditions(self):
         s = self.ready()
         receipt = E.m2_delivery(s.run, basis()['destination'], self.product)

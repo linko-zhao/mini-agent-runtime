@@ -197,6 +197,7 @@ class M2Run:
         require(required <= basis.keys() <= M2_BASIS.keys() and all(basis[k] for k in required),
                 'missing approval basis')
         identities = engine.m2_roots(auth)
+        engine.m2_destination(auth, basis['destination'])
         run_id = run_id or fixed.get('runId')
         require(run_id and run_id == fixed.get('runId'), 'S1: selection for another run')
         root = at(Path(auth['roots']['log']), validate('m2UUID', run_id))
@@ -381,8 +382,17 @@ class M2Run:
                         previous, basis, receipt, page_id, product, call]))
 
     def _check_approval(self, stage):
-        saved = self.run['approvals'][stage]
+        import course_engine as engine
+        r = self.run
+        saved = r['approvals'][stage]
         require(self._approval(stage, saved['receipt'], saved['product']) == saved, 'approval changed')
+        # Before delivery, even S7 depends on the complete S6 product. Once
+        # delivered, S8 verifies the actual destination independently of temp.
+        if stage == 'S6' and not r['deliveryStatus']:
+            product = at(Path(r['authorization']['roots']['temp']), saved['product'])
+            page = r['page']
+            require(engine.m2_page(saved['candidateId'], page['buildId'], page['entry'], product) == page,
+                    'S6: product changed')
 
     def _invalidate(self, stage):
         r = self.run
@@ -445,6 +455,7 @@ class M2Run:
             fixed = r['selection']
             require(m2_auth(authorization) == r['authorization'] and r['rules'] == rules()
                     and context['lock'] == context['runId'] == r['runId'], 'authority or lock')
+            engine.m2_destination(authorization, basis['destination'])
             lesson = fixed['lessonId']
             require(fixed['runId'] == r['runId']
                     and fixed['authorizationDigest'] == fingerprint(authorization)
@@ -496,10 +507,8 @@ class M2Run:
                     self._check_approval(stage)
                 if stage == 'S6':
                     require(q['build']['ok'] is True, 'build ineligible')
-                if stage == 'S8':
-                    engine.m2_destination(authorization, basis['destination'])
-                    if r['deliveryStatus']:
-                        self.readback(r['receipts'][r['deliveryStatus']['key']])
+                if stage == 'S8' and r['deliveryStatus']:
+                    self.readback(r['receipts'][r['deliveryStatus']['key']])
             if changed and changed <= r['stage']:
                 self._invalidate(changed)
                 if changed == 'S6':

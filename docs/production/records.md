@@ -139,11 +139,11 @@ S3 在实际运行适配器的 git 根内完成清点与提交，然后开始保
 
 1. 主控在获权五区就绪后调用 `M2Run.reserve(auth)` 独占外层 UUID。将该值交给 02，首选时 lock 为空。用 `with M2Run.start(auth, current, controller=..., basis=..., run_id=...)` 登记 02 的选择、检查矩阵、规则、根对象和主仓快照。运行目录、按课程及课号分开的锁均存 log。保留持久占用凭据，释放进程锁不代表允许另一个运行接管。外层身份、课号、主控不允许就地替换。
 2. `freeze(frozen)` 接 03 原始结果。主控重查 Git 提交、清单、全件、来源和身份。阶段责任方独立核准任务与回执后才调用 `record` 归档 S4–7 的有效证据引用。记录层不作业务裁决。S5 后 `audit(auth, basis, select=domain.select, context=...)` 从当前有效记录重建本课状态，使用原锁与固定选择重核。通过后 `adapter_id()` 给每次适配分配新编号，追加到 calls 并登记为 activeCall。S6 落账时把当前编号绑入批准并清空 activeCall。退回 S6 或其上游会清空当前编号，重建必须另取新号。构建实装及环境另由 06 查验。
-3. basis 必含 engineering、research、contentReview、approval、destination、delivery，页面目标另须 recipe、browser。各项取当前独立核准的原件版本或摘要。交付位置用 `{"root":"out","path":"相对目录"}`，S8 必须核对授权显式列出的 destinations。E.m2_page 和 E.m2_delivery 读取实际根全件。派工或写入前 `begin(key, expected)` 落盘，返回 false 时不得重做。完成后 `reconcile(observe=...)` 只读核原键及实物，交付由主控直接读 out，其他操作须由调用方交只读取证函数。
+3. basis 必含 engineering、research、contentReview、approval、destination、delivery，页面目标另须 recipe、browser。各项取当前独立核准的原件版本或摘要。交付位置用 `{"root":"out","path":"相对目录"}`，S1 首选及恢复先核对授权显式列出的 destinations，越界即阻断。E.m2_page 和 E.m2_delivery 读取实际根全件。派工或写入前 `begin(key, expected)` 落盘，返回 false 时不得重做。完成后 `reconcile(observe=...)` 只读核原键及实物，交付由主控直接读 out，其他操作须由调用方交只读取证函数。
 4. `with M2Run.recover(log, run_id, controller=...)` 在原执行者停止后重取排他锁，核存档链。存在 pending 时先对账，再 audit。发现依据漂移时保留原件并撤下受影响批准，按返回阶段交回责任方。缺少原件、根或锁不符时隔离，不以当前树补档。因稿件变化退 S3 时再次 audit 仍须核清旧 Git 对象及其引用，原件失联继续阻断。复核通过后用 03 的新清单调用 freeze，按新稿实物重验后回到 S4。旧运行用 E.legacy_snapshot 只读查验原身份、原提交中全部候选和历次页面输入及归档别名，不据旧完成状态授予交付、发布、Gate B 或个人学习结论。
 
 #### 失效与恢复约束
 
 - 先 reserve，02 首选与重核均绑定同一 runId。既有矩阵必须全部保留，任务只能增列检查。主仓与隔离 Git 都按基线查 HEAD、索引、状态与引用。隔离区仅豁免原选择的草稿目录与 S3 按完整对象号登记的专用引用。除合成课程 C 外，授权须携带已独立核准的 protectedRefs 和 protectedTrees（main、git 两份受保护快照的 H），并核对本仓固定归档指向。外部实时见证仍由获权方另核，不能由本地引用推定。
 - 断点须与 log 锁区的独立链头、完整无分叉的 history 相符。部分存档、回退或断链先隔离。恢复先对账，再 audit，阻断中不得继续派工、冻结或写入。audit 比对到当前最早未完阶段，逐一复核任务回执和批准依据。核准的新依据与作废范围同次落盘，旧凭证不得重用。后续阶段单独变化不会跳过未完项。内容目标不依赖 recipe 和 browser。
-- 交付的 destinations 必须显式授权。begin 先查新目标确实缺席、父目录可枚举、Git 候选与实物全件一致，再记未决意图。页面原件取 S6 登记的 temp 相对目录。真正交付仍须由 07 在写入时保证独占无覆盖。对账只读 out，原键同物不重写。旧运行按 L01 的 pageId 分别核对 lds-0.1.0、lds-0.2.0/v020、iterations/header 及验收版 v030 的原始 run.json 与提交。即使 runId 相同，改变清单或基线也不能自行重算续用。
+- 交付的 destinations 必须显式授权。begin 先查新目标确实缺席、父目录可枚举、Git 候选与实物全件一致，再记未决意图。交付前每次审核 S6 批准时从登记的 temp 相对目录重算页面入口与全件，缺件或错件退 S6。交付后改从 out 与封存记录回读，不依赖 temp。真正交付仍须由 07 在写入时保证独占无覆盖。对账只读 out，原键同物不重写。旧运行按 L01 的 pageId 分别核对 lds-0.1.0、lds-0.2.0/v020、iterations/header 及验收版 v030 的原始 run.json 与提交。即使 runId 相同，改变清单或基线也不能自行重算续用。
