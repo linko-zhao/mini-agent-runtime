@@ -114,8 +114,96 @@ def _check_blob(repo, commit, name):
         raise ValueError(f"engineering original differs from {commit}: {name}")
 
 
-def candidate_files(repo, lesson):
-    """Validate links and bindings as the renderer does, without generating a preview."""
+def _mar_sources(repo, selection, research, *, doc=None, data=None):
+    """Account separately for accepted code, main's handoff and actual teaching claims."""
+    import toolkit_evidence_inputs as io
+    from toolkit_evidence_inputs import require
+    from toolkit_evidence_domain import REPOSITORY
+
+    main, source = selection["main"], selection["sourceSha"]
+    require(research["main"] == main and research["sourceSha"] == source
+            and research["lessonId"] == selection["lessonId"], "research version")
+    if doc is not None:
+        for case in research["scenarios"]:
+            for field in ("id", "mode", "input", "prediction", "steps", "counts",
+                          "snapshot", "feedback", "answer"):
+                require(case[field].strip() and case[field] in doc["text"], f"Scenario {field}")
+            require(doc["text"].index(case["prediction"]) < doc["text"].index(case["answer"]),
+                    "Scenario prediction")
+        if "实测" in doc["text"]:
+            require(all(case["mode"] == "实测" for case in research["scenarios"]), "false measurement")
+        citations = research["citations"]
+        require(all(block in [c["excerpt"] for c in citations] for block in doc["code"]),
+                "unverified source fence")
+        for path, url in doc["titles"] + [(None, url) for url in doc["urls"]]:
+            if url.startswith(REPOSITORY + "/blob/"):
+                require(any((path is None or c.get("attachment") == path) and
+                            url == f"{REPOSITORY}/blob/{source}/{c['path']}#L{c['start']}-L{c['end']}"
+                            for c in citations), "wrong source link")
+        for c in citations:
+            if "attachment" in c:
+                require(data[c["attachment"]] == c["excerpt"].encode(), "wrong local excerpt")
+        for path in data:
+            if path.endswith(".go"):
+                require(any(c.get("attachment") == path for c in citations), "unbound Go file")
+        return
+
+    io.full_oid(repo, source)
+    require(io.git(repo, "cat-file", "-t", source) == b"commit\n", "Accepted SHA")
+
+    def original(commit, name):
+        blob = io.git(repo, "cat-file", "blob", f"{commit}:{name}")
+        require(blob == io.read(repo / name), f"original changed: {name}")
+        return blob
+
+    gate = original(main, GATE)
+    handoff = original(main, HANDOFF)
+    record = io.decode(handoff)
+    require(source.encode() in gate and b"Gate A" in gate and record["kind"] == "implementation"
+            and record["handoff"]["commitSha"] == source and GATE in record["handoff"]["artifacts"]
+            and any(r["id"] == "scenario" and r["sha"] == source and r["exitCode"] == 0
+                    for r in record["results"]), "Gate A mismatch")
+    paths = io.git(repo, "ls-tree", "-rz", "--name-only", source, "--", *RUNTIME)
+    module = {name: original(source, name) for name in paths.decode().split("\0") if name}
+    require("go.mod" in module and all(any(n.startswith(d+"/") for n in module)
+            for d in RUNTIME[:-1]) and set(module) <= set(record["scope"]["paths"]), "incomplete module")
+    actual = {str(path.relative_to(repo)) for folder in RUNTIME[:-1]
+              for path in (repo / folder).rglob("*") if path.is_file() or path.is_symlink()}
+    require(actual | {"go.mod"} == module.keys(), "unexpected module contents")
+    require(research["citations"], "missing fixed references")
+    for c in research["citations"]:
+        raw = module[c["path"]]
+        lines = raw.splitlines(keepends=True)
+        start, end = c["start"], c["end"]
+        require(c["sha"] == source and type(start) == type(end) == int and 1 <= start <= end <= len(lines)
+                and c["excerpt"].encode() == b"".join(lines[start-1:end]), "source lines")
+    scenarios = research["scenarios"]
+    require(scenarios and [case["id"] for case in scenarios] == selection["scenarioIds"],
+            "Scenario IDs")
+    for case in scenarios:
+        require(case["mode"] in ("实测", "推演"), "unknown evidence level")
+        if case["mode"] == "实测":
+            # Only a matching original observation can substantiate a measured trace.
+            path = io.relative(case["observation"])
+            require(path.startswith("docs/architecture/") and path.endswith(".json")
+                    and io.decode(original(main, path)) == dict(sourceSha=source,
+                        kind="driver-observation", scenario=case), "unverified measurement")
+    return dict(repository=REPOSITORY, main=main, sourceSha=source,
+                module=[io.file_info(k, v) for k, v in sorted(module.items())],
+                gate=io.file_info(GATE, gate), handoff=io.file_info(HANDOFF, handoff),
+                scenarios=scenarios, citations=research["citations"])
+
+
+def candidate_files(repo, lesson, *, selection=None, current=None, authorization=None,
+                    research=None, frozen=None):
+    """New path takes a pinned S1 result. Keep legacy Lesson validation intact."""
+    if any(v is not None for v in (selection, current, authorization, research, frozen)):
+        from course_freeze import freeze
+        if not isinstance(selection, dict) or not isinstance(authorization, dict) or (
+                not selection.get("sourceSha") or selection.get("sourceSha") != authorization.get("baseline")):
+            raise ValueError("S1: invalid source selection")
+        return freeze(repo, lesson, selection=selection, current=current, authorization=authorization,
+                      research=research, frozen=frozen, domain=_mar_sources)
     from course_render.lesson import Lesson
     from course_render.mar import _ORIGIN, _source_url
 

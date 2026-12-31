@@ -99,3 +99,15 @@ python3 docs/course-v2/course_map.py check
 | C08 | 专业证据、阅读复核和真实实测记录 |
 
 以公共输入语义与回归结果判定兼容而非 HTML、正文或文档摘要相同。修改公共契约时记录变动及影响，更新对应语义夹具；领域数据和证据验证留在 MAR，不通过额外 Markdown 语法扩展适配器。
+
+## m2.v1 原生稿与 S3 冻结
+
+仅供[新路](production/README.md#m2v1)显式调用。现行生产入口、上文角色围栏、Lesson 与历史绑定保持原样。普通稿按[作者规范 1.0](../tools/learning-toolkit/authoring/learning-toolkit-authoring-1.0.md)交 UTF-8 `content.md`，按需附本地原件。无需作者生成课程元数据、AST 或配置。S3 使用已有 Python 解析器 markdown-it-py（兼容 3 与 4，仓内锁定 4.0.0），缺包即停，不执行脚本、不转换页面。
+
+**交接。** 冻结席在 04 核根且持锁后，传入 02 固定的 `selection`、同课重新核权的完整 `current`、原 `authorization` 和根外 S2 `research`。调用 `course_domain.candidate_files(git根Path, 课号, selection=..., current=..., authorization=..., research=...)`。由 05 负责实际派工。S2 原件的可执行合成例见 [fixture](../scripts/test_m2_freeze.py)。
+
+- 研究席分别记课号、main 与 Accepted SHA。冻结席对照 main 的 Gate A 及工程交接，逐件核 Accepted 的 go.mod、cmd、internal 和 integration。citations 逐条给出 sha、path、起止行 start/end、保留换行的 excerpt 和可选本地 attachment。真实源码围栏逐字对应引文。固定链接使用完整 SHA 和 `#L起行-L止行`。本地资源另列 resources 来源与 SHA-256。只有 optionalLinks 明列的读者主动查证 HTTPS 链接可选用。
+- 设计席从静态正文定位 teaching 的目标、条件、步骤、状态、结果、结论、答案、限制，figures 记录每幅图的正文解释。scenarios 按选择顺序列 ID、输入、预测、步骤、计数、快照、反馈、答案与推演或实测标识。推演不用运行证据。实测还须提供 main 下 docs/architecture 内与该 SHA 和该条记录逐项相符的 Driver 观察原件，缺证拒冻。Scripted 或教学模拟不得外推。机器检查定位与字节，S4 另核实际推理、教学充分性和证据真伪。
+- 只有显式选择 render.json 才收增强。设计席提供 enhancement 的设计目的 purpose、依据 basis 和配置 config。按章节或既有资源唯一绑定，逐件冻结脚本、数据、样式及来源。离线静态检查仅拦截已知危险构造。脚本可访问整页，S4 必须另审代码、数据、外联风险及无脚本解法，S6 不补写配置。
+
+**复算。** 独占 Git 从 main 基线生成仅增加资源的归档提交，再加根外 `.m2/manifest.json` 与 `.m2/domain.json` 生成记录提交。合成提交沿用基线时间，执行时间只查运行日志。冻结席核实归档、记录、清单 blob、全树和引用后保留 `refs/m2/<记录提交>`，不移动 HEAD、不暂存。返回 [C06](production/toolkit/integration-contract.md) origin、files、inputDigest、manifestBlob、领域证据及根身份。重启加传原结果 `frozen` 只读核对，拒绝以新头补旧档。选择、授权或根失效退 S1，工程或教学依据错退 S2，正文、资源、增强或清单变动退 S3 重冻双审，后续签验不得沿用。04 负责持久化与失效管理，06 负责取档与保护差分。
