@@ -476,3 +476,19 @@ class Freeze(unittest.TestCase):
             self._resource("data.txt", raw)
             with self.subTest(raw=raw):
                 self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
+
+    def test_visible_image_alternative(self):
+        draft = self.body.read_text()
+        self._resource("fig.svg", b"<svg><text>1</text></svg>")
+        self.args["research"].setdefault("figures", {})["fig.svg"] = "只读一次"
+        for alt in ("&nbsp;", "&#160; &#xA0;", "**&nbsp;**"):
+            with self.subTest(alt=alt):
+                self.body.write_text(draft+f"\n![{alt}](fig.svg)\n")
+                with self.assertRaisesRegex(ValueError, "^S3: missing or unsafe alternative text"):
+                    D.candidate_files(**self.args)
+        self.body.write_text(draft+'\n![{&quot;runId&quot;:&quot;x&quot;}](fig.svg)\n')
+        with self.assertRaisesRegex(ValueError, "^S3: management metadata"):
+            D.candidate_files(**self.args)
+        self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
+        self.body.write_text(draft+'\n![**只读一次**，*到达* `乙`](fig.svg)\n')
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 3)
