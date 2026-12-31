@@ -567,7 +567,9 @@ def s6_submit(root, run, task, checks):
     import toolkit_evidence_inputs as io
     require(task == run['tasks'][-1] and parse(read(root / 'run.json')) == run
             and 'stop.' + task['taskId'] not in run['receipts']
-            and task['taskId'] not in run['receipts'] and run['stage'] == 'S6', 'S6: stale seat')
+            and task['taskId'] not in run['receipts'] and run['stage'] == 'S6'
+            and run['activeCall'] and run['activeCall'] == parse(verify(root, task['receipt']))['calls'][-1],
+            'S6: stale seat')
     observed = parse(read(at(root, task['writes'][1])))
     report = s6_report(root, task, observed, checks)
     io.write(at(root, task['writes'][0]), io.encode(report))

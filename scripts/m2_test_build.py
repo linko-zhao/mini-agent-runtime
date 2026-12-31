@@ -179,3 +179,70 @@ class S6Controls(unittest.TestCase):
         P.stop_build(session, task, stopped=True, observed=seen, reason='interrupted before write')
         self.assertIn('stop.' + task['taskId'], session.run['receipts'])
         self.assertRaises(ValueError, E.s6_result, session.root, session.run, task, invoke=True)
+
+    def _content_ready(self):
+        h = m2_test_integration.Handoffs()
+        self.addCleanup(h.doCleanups)
+        session = self.enterContext(h.prepare())
+        session.freeze(h.candidate())
+        h.review(session)
+        self.assertEqual(h.audit(session), 'S6')
+        return h, session
+
+    def _reserved_fixture(self, session, duty, calls, writes):
+        packet = session.root / 'build' / calls[-1] / duty / 'packet.json'
+        E.persist(packet, io.encode(dict(calls=calls, duty=duty)))
+        session.task('build', duty, duty + calls[-1], session.run['matrix']['build'],
+                     writes, E.ref(session.root, packet))
+        return session.run['tasks'][-1]
+
+    def test_bad_product_after_execute_requires_quarantine(self):
+        h, s = self._content_ready()
+        calls = [s.adapter_id(), s.adapter_id()]
+        before = copy.deepcopy(s.run['approvals'])
+        recipe = s.run['basis']['recipe']
+        output = 'build/' + calls[-1] + '/execute/result.json'
+        execute = self._reserved_fixture(s, 'execute', calls, [output, 'temp/runs/' + calls[-1]])
+        # Stand-in at the execute/verify boundary only. No invocation or real agent claimed.
+        E.persist(s.root / output, b'synthetic result')
+        s.run['receipts'][execute['taskId']] = dict(agentId=execute['agentId'],
+                                                    result=E.ref(s.root, s.root / output))
+        s._save('synthetic executor fixture')
+        check = self._reserved_fixture(s, 'verify', calls, ['build/' + calls[-1] + '/verify/result.json'])
+        self.assertRaisesRegex(ValueError, 'outstanding work', P.build_attempt, s)
+        P.stop_build(s, check, stopped=True, observed=E.s6_effects(s.root, s.run, check),
+                     reason='verify interrupted')
+        self.assertEqual(P._build_executor(s), execute)
+        self.assertRaisesRegex(ValueError, 'quarantine', P.dispatch_build, s, 'execute', 'new')
+        product = h.root / 'temp/runs' / calls[-1] / 'product/lesson.html'
+        E.persist(product, b'truncated')
+        first = P.build_attempt(s)
+        product.write_bytes(b'')
+        self.assertRaisesRegex(ValueError, 'unresolved', P.quarantine_build, s, stopped=True,
+                               observed=first, reason='changed product')
+        seen = P.build_attempt(s)
+        self.assertRaises(ValueError, P.quarantine_build, s, stopped=False, observed=seen, reason='running')
+        P.quarantine_build(s, stopped=True, observed=seen, reason='damaged product')
+        self.assertIsNone(s.run['activeCall'])
+        self.assertEqual(s.run['calls'], calls)
+        self.assertEqual((s.run['stage'], s.run['approvals'], s.run['basis']['recipe']), ('S6', before, recipe))
+        self.assertEqual(product.read_bytes(), b'')
+        self.assertNotIn(s.adapter_id(), calls)
+
+    def test_interrupted_reservation_after_prior_task(self):
+        h, s = self._content_ready()
+        previous = [s.adapter_id(), s.adapter_id()]
+        task = self._reserved_fixture(s, 'execute', previous, ['build/' + previous[-1] + '/execute/result.json'])
+        P.stop_build(s, task, stopped=True, observed=E.s6_effects(s.root, s.run, task),
+                     reason='never started')
+        P.quarantine_build(s, stopped=True, observed=P.build_attempt(s), reason='cancelled')
+        orphan = s.adapter_id()
+        s.close()
+        with h.recover() as resumed:
+            self.assertEqual(h.audit(resumed), 'S6')
+            seen = P.build_attempt(resumed)
+            self.assertEqual(seen['calls'], [orphan])
+            self.assertEqual(seen['tasks'], [])
+            P.quarantine_build(resumed, stopped=True, observed=seen, reason='reserved before interruption')
+            self.assertIn('quarantine.' + orphan, resumed.run['receipts'])
+            self.assertNotIn(resumed.adapter_id(), previous + [orphan])

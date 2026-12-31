@@ -1587,6 +1587,48 @@ def stop_build(session, task, *, stopped, observed, reason):
     session._save('S6: stopped and reconciled')
 
 
+def build_attempt(session):
+    """Read the whole active S6 write scope, including interrupted reservations."""
+    import course_engine as engine
+    session._idle()
+    r = session.run
+    active = r['activeCall']
+    require(r['stage'] == 'S6' and active and active == r['calls'][-1], 'S6: no active build')
+    retired = {uid for key, item in r['receipts'].items() if key.startswith('quarantine.')
+               for uid in item['observed']['calls']}
+    tasks, claimed = [], set()
+    for task in r['tasks']:
+        if task['role'] != 'build':
+            continue
+        packet = parse(verify(session.root, task['receipt']))
+        if active not in packet['calls']:
+            claimed.update(packet['calls'])
+            continue
+        tid = task['taskId']
+        stop = r['receipts'].get('stop.' + tid)
+        require(tid in r['receipts'] or stop and stop['stopped'] is True
+                and stop['observed'] == engine.s6_effects(session.root, r, task),
+                'S6: outstanding work or unresolved writes')
+        tasks.append(tid)
+    calls = [uid for uid in r['calls'][-2:] if uid not in retired | claimed]
+    require(active in calls, 'S6: stale invocation')
+    paths = [prefix + uid for uid in calls
+             for prefix in ('temp/runs/', 'temp/failures/', 'build/evidence/', 'build/')]
+    effects = engine.s6_effects(session.root, r, dict(writes=paths))
+    return dict(runId=r['runId'], calls=calls, tasks=tasks, effects=effects)
+
+
+def quarantine_build(session, *, stopped, observed, reason):
+    """Withdraw a broken invocation without invalidating S5 or rewriting its recipe."""
+    require(stopped is True and validate('text', reason), 'S6: stop the former agents first')
+    actual = build_attempt(session)
+    require(observed == actual, 'S6: unresolved build effects')
+    r = session.run
+    r['receipts']['quarantine.' + r['activeCall']] = dict(observed=actual, reason=reason)
+    r['activeCall'] = None
+    session._save('S6: previous invocation quarantined')
+
+
 def _build_executor(session):
     run = session.run
     previous = _build_last(run, 'execute')
@@ -1612,8 +1654,7 @@ def dispatch_build(session, duty, agent):
         stop = r['receipts'].get('stop.' + tid)
         require(tid in r['receipts'] or stop and stop['observed'] == engine.s6_effects(session.root, r, last),
                 'S6: previous seat still active or side effects unknown')
-        if duty == 'execute' and r['activeCall']:
-            require(last['duty'] == 'execute' and stop, 'S6: verification pending')
+    require(duty != 'execute' or not r['activeCall'], 'S6: verification or quarantine pending')
     request = engine.s6_request(session.root, r)
     if duty == 'execute':
         request['calls'] = [session.adapter_id(), session.adapter_id()]
