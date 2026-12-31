@@ -142,6 +142,7 @@ def _mapping(graph):
                  "knowledge references")
         size = unit["segments"]
         _require(type(size) is int and size > 0, "unit segments")
+        _require(_unique([(a["version"], a["id"]) for a in unit["legacyIds"]]), "duplicate legacy ID")
         for alias in unit["legacyIds"]:
             _require(_identifier(alias["id"]) and _identifier(alias["version"])
                      and 1 <= alias["first"] <= alias["last"] <= size, "legacy range")
@@ -190,11 +191,19 @@ def _resource(value):
     return path
 
 
+def _candidate_root(resource):
+    path = _resource(resource)
+    protected = {*RUNTIME, "docs", "scripts", "tests", "tools", "AGENTS.md", "STATUS.md",
+                 "README.md", "DESIGN.md", "TEACHING-GUIDE.md"}
+    _require(path.parts[0].casefold() not in {p.casefold() for p in protected}, "protected root")
+    return path
+
+
 def _guard(lesson, selection):
     _require(selection["contract"] == "m2.v1" and lesson == selection["lessonId"]
              and _identifier(lesson) and selection["resources"][lesson] == selection["resourceRoot"],
              "lesson outside fixed selection")
-    _resource(selection["resourceRoot"])
+    _candidate_root(selection["resourceRoot"])
 
 
 def _authorize(auth, ctx, graph, lessons):
@@ -218,15 +227,19 @@ def _authorize(auth, ctx, graph, lessons):
     main = Path(auth["roots"]["main"])
     _require(root.is_absolute() and root.resolve() == root and main.is_absolute() and main.resolve() == main
              and not root.is_relative_to(main) and not main.is_relative_to(root), "isolation")
+    occupied = {p.name.casefold() for p in main.iterdir()}
+    if (main / ".git").exists():
+        names = _run(main, "git", "ls-tree", "-z", "--name-only", auth["main"])
+        occupied.update(os.fsdecode(n).casefold() for n in names.split(b"\0"))
     paths = []
     for resource in auth["resources"].values():
-        path = root / _resource(resource)
-        _require(path.relative_to(root).parts[0] != "docs" or not any(
-            path.is_relative_to(root / old) or (root / old).is_relative_to(path)
-            for old in (COURSE, "docs/course-archive")), "legacy path")
-        _require(path.resolve() == path and not path.is_symlink() and all(not path.is_relative_to(p) and not p.is_relative_to(path)
-                                                for p in paths), "resource escape or alias")
-        paths.append(path)
+        relative = _candidate_root(resource)
+        _require(relative.parts[0].casefold() not in occupied, "existing main path")
+        path = root / relative
+        _require(path.resolve() == path and not path.is_symlink(), "resource escape")
+        key = Path(resource.casefold())
+        _require(all(not key.is_relative_to(p) and not p.is_relative_to(key) for p in paths), "resource alias")
+        paths.append(key)
 
 
 def _proof(value):
@@ -270,7 +283,8 @@ def _qualify(auth, ctx, item, blockers, publication):
         "publication authorization": (_proof(auth.get("publish", {}).get(name)), "S1"),
     })
     reached = ready and (not page or verified)
-    return dict(content=content, build=build, handoff=handoff, publish=publish), reached
+    progress = content["ok"] and not reached and (not ready or build["ok"])
+    return dict(content=content, build=build, handoff=handoff, publish=publish), reached, progress
 
 
 def _evaluate(repo, auth, ctx, graph, units, item):
@@ -281,7 +295,8 @@ def _evaluate(repo, auth, ctx, graph, units, item):
     if level != "base":
         checkpoint = ctx.get("checkpoint", {})
         checks["optional entry"] = (
-            auth.get("enter") == name and checkpoint.get("unitId") == group[0]["checkpoint"]
+            auth.get("enter") == name and auth.get("checkpoint") == checkpoint
+            and checkpoint.get("unitId") == group[0]["checkpoint"]
             and _proof(checkpoint.get("snapshot")) and _proof(checkpoint.get("isolation")), "S1")
         evidence["checkpoint"] = checkpoint
     # A split continuation needs evidence for the preceding segment.
@@ -303,8 +318,9 @@ def _evaluate(repo, auth, ctx, graph, units, item):
                     evidence[label] = fact
     engineering = _engineering(repo, auth, ctx, group)
     checks["engineering"] = (bool(engineering), "S1")
-    qualifications, reached = _qualify(auth, ctx, item, checks, publication)
-    fixed = dict(contract="m2.v1", courseId=graph["courseId"], lessonId=name, version=item["version"],
+    qualifications, reached, progress = _qualify(auth, ctx, item, checks, publication)
+    fixed = dict(contract="m2.v1", runId=ctx["runId"], courseId=graph["courseId"],
+                 lessonId=name, version=item["version"],
                  parts=item["parts"], units=group, level=level, stageId=group[0]["stageId"],
                  graphVersion=graph["version"], mappingDigest=auth["mappingDigest"],
                  authorizationDigest=_digest(auth), gateVersion=ctx["gateVersion"], main=ctx["main"],
@@ -312,7 +328,7 @@ def _evaluate(repo, auth, ctx, graph, units, item):
                  sourceSha=auth["baseline"], baseline=auth["baseline"], target=auth["target"],
                  scenarioIds=list(dict.fromkeys(s for u in group for s in u["scenarioIds"])),
                  prerequisites=evidence, engineering=engineering)
-    return fixed, qualifications, reached
+    return fixed, qualifications, reached, progress
 
 
 def _select_v3(repo, lesson, auth, ctx, selection):
@@ -326,9 +342,12 @@ def _select_v3(repo, lesson, auth, ctx, selection):
                 _require(item["parts"] == [["U-" + item["lessonId"], 1]], "reserved MAR legacy ID")
     units, lessons = _mapping(graph)
     _authorize(auth, ctx, graph, lessons)
+    _require(re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+                          ctx["runId"]), "missing or invalid runId")
     lock = ctx["lock"]
     if selection is not None:
-        _require(lock and lock == ctx["runId"] and lesson in ("next", selection["lessonId"]), "lock or lesson")
+        _require(lock == ctx["runId"] == selection["runId"] and lesson in ("next", selection["lessonId"]),
+                 "lock or lesson")
         lesson = selection["lessonId"]
     else:
         _require(lock is None, "occupied run")
@@ -340,10 +359,10 @@ def _select_v3(repo, lesson, auth, ctx, selection):
     for name, item in lessons.items():
         if name not in auth["lessons"] or lesson not in ("next", name):
             continue
-        fixed, q, reached = _evaluate(repo, auth, ctx, graph, units, item)
+        fixed, q, reached, progress = _evaluate(repo, auth, ctx, graph, units, item)
         if selection is not None:
             _require(_digest(fixed) == _digest(selection), "changed selection or prerequisite")
-        if q["content"]["ok"] and (selection is not None or not reached):
+        if progress or (selection is not None and q["content"]["ok"]):
             return json.loads(json.dumps(dict(selection=fixed, qualifications=q)))
         rejected[name] = dict(qualifications=q, reached=reached)
     return dict(selection=None, qualifications=q, rejected=rejected, resume="S1")
@@ -372,8 +391,12 @@ def _mar_graph(repo, graph):
         for name in (mapping.PLAN, mapping.ROADMAP):
             _file(repo, name)
         expected = mapping.projection(repo, electives="K18" in graph["knowledge"])
-        # Lesson composition may vary. The prescribed base
-        # units and local evidence cannot be dropped, renamed or replaced.
+        # Only subdivision and the corresponding full legacy span may
+        # change in the authorized composition. Keep all local evidence.
+        for ref, unit in zip(expected["units"], graph["units"]):
+            ref["segments"] = unit.get("segments")
+            for alias in ref["legacyIds"]:
+                alias["last"] = ref["segments"]
         for key in ("courseId", "version", "topics", "knowledge", "stages", "units"):
             _require(graph[key] == expected[key], "changed MAR route: " + key)
     except mapping.MapError as error:

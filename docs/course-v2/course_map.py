@@ -2,6 +2,7 @@
 """Join the canonical learning plan, engineering status, and publication manifest."""
 
 import argparse
+import hashlib
 from functools import lru_cache
 import json
 from pathlib import Path, PurePosixPath
@@ -448,7 +449,13 @@ R0_SHA = "78be98ad43752c007767bf1e66d4d8bd3e09ab59"
 
 
 def projection(root, *, electives=True):
-    plan, roadmap = (root / PLAN).read_text(), (root / ROADMAP).read_text()
+    # These names and ranges refer to the approved originals. A changed
+    # design needs a new mapping review before it can acquire the same IDs.
+    plan, roadmap = (root / PLAN).read_bytes(), (root / ROADMAP).read_bytes()
+    if (hashlib.sha256(plan).hexdigest() != "25acaeaf3b78af4af15ec30e514f3c1993d941de5c42de53dca3d3f88f45ed8c"
+            or hashlib.sha256(roadmap).hexdigest() != "50fce2e3eb7e9002e0e00fa1fc1798fd7718636372547a75a02c2863e0b4d692"):
+        raise MapError("unapproved MAR plan or roadmap")
+    plan, roadmap = plan.decode(), roadmap.decode()
     graph = {}
     topics = {}
     for row in plan.splitlines():
@@ -469,20 +476,38 @@ def projection(root, *, electives=True):
     rows = unique_rows(table_rows(roadmap, r"^\| \[(R\d+[a-z]?)\].*$"), "station")
     if list(rows) != list(STATIONS):
         raise MapError("incomplete base route")
-    units, lessons, taught = [], [], set()
+    units, lessons, taught, mastered = [], [], set(), set()
+    # §2.2: requirements for the local introduction only. Full topic
+    # dependencies remain mandatory at the designated mastery station.
+    local_deps = {"K13": ["K3"], "K11": ["K5"], "K16": ["K8"]}
 
     def add(name, uid, stage, keys, scenarios, evidence, *, legacy=False, level="base", checkpoint=None):
         first = [k for k in keys if k not in taught]
         if level == "base":
             taught.update(keys)
         before = [checkpoint] if checkpoint else [units[-1]["unitId"]] if units else []
-        needed = sorted({k for key in keys for k in graph[key] if k not in keys})
+        mastery = []
+        if level == "base":
+            needed = set()
+            for key in keys:
+                complete = topics[key]["mastery"] == stage
+                deps = graph[key] if complete else local_deps.get(key, graph[key])
+                needed.update(set(deps) - set(keys))
+                if complete and key not in mastered:
+                    if not set(deps) <= mastered:
+                        raise MapError("unreachable mastery: " + key)
+                    mastery.append(key)
+                    mastered.add(key)
+            if not needed <= mastered:
+                raise MapError("unreachable unit: " + uid)
+        else:
+            needed = set(keys) - {"K18"}
         old = [dict(id=name, version="v2", first=1, last=1)] if legacy else []
         units.append(dict(unitId=uid, stageId=stage, level=level, segments=1, legacyIds=old,
                           kind="review" if name == "L06" else "implementation",
-                          knowledge=keys, first=first, transfer={k: topics[k]["transfer"] for k in keys},
+                          knowledge=keys, first=first, mastery=mastery, transfer={k: topics[k]["transfer"] for k in keys},
                           scenarioIds=scenarios, evidence=evidence, checkpoint=checkpoint,
-                          prerequisites=dict(knowledge=needed, handoff=before, publish=before)))
+                          prerequisites=dict(knowledge=sorted(needed), handoff=before, publish=before)))
         lessons.append(dict(lessonId=name, version="1", parts=[[uid, 1]], capacity=1))
 
     local = ["01A 01B 02", "01A 01B 02 04 05", "01A 01B", "02 03 04 05", "01A 01B 02 03 04 05 06 07"]
@@ -500,6 +525,8 @@ def projection(root, *, electives=True):
         if stage == "R0":
             name, row, _ = table_rows(plan, r"^\| (L06) \|.*$")[0]
             add(name, "U-L06", stage, re.findall(r"K\d+", row[3]), scenarios.split(), row[4], legacy=True)
+    if mastered != graph.keys() - {"K18"}:
+        raise MapError("incomplete base mastery")
     if not electives:
         del graph["K18"], topics["K18"]
     else:

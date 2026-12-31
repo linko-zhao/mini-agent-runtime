@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from uuid import uuid4
 
 import course_domain as D
 
@@ -27,7 +28,7 @@ def fixture(roots, main, *, lesson="B", target="plain", resource="src"):
                 resources={lesson: resource, "C2": "second"}, target=target, build=page,
                 builder="toolkit" if page else None, mode="single" if page else None, render=None,
                 mappingDigest=D._digest(graph), courseId="C")
-    ctx = dict(graph=graph, main=main, lock=None, runId="outer", gateVersion="1", builder="toolkit",
+    ctx = dict(graph=graph, main=main, lock=None, runId=str(uuid4()), gateVersion="1", builder="toolkit",
                engineering={"G": dict(sourceSha=main, kind="theory", approval=PROOF, units=["Prior", "U", "V"])},
                facts=dict(knowledge={"K": PROOF}, handoff={"Prior": PROOF}),
                toolLock=PROOF, environment=PROOF,
@@ -64,6 +65,10 @@ class Selection(unittest.TestCase):
         for role in D.CHECKS:
             self.assertTrue(D.required_checks(role, "B", selection=fixed))
         self.assertRaises(ValueError, D.required_checks, "author", "C2", selection=fixed)
+        self.assertEqual(fixed["runId"], self.ctx["runId"])
+        self.ctx["runId"] = self.ctx["lock"] = str(uuid4())
+        self.assertRaisesRegex(ValueError, "S1", self.choose, "B", fixed)
+        self.ctx["runId"] = fixed["runId"]
         self.ctx["lock"] = "another"
         self.assertRaises(ValueError, self.choose, "next", fixed)
         self.ctx["lock"] = self.ctx["runId"]
@@ -85,6 +90,22 @@ class Selection(unittest.TestCase):
         self.graph["version"] = "g2"
         self.bind()
         self.assertRaisesRegex(ValueError, "S1", self.choose, "B", fixed)
+
+    def test_only_progressable_page(self):
+        self.ctx["facts"]["handoff"]["U"] = PROOF
+        fixed = self.choose()["selection"]
+        for source, key in ((self.auth, "build"), (self.ctx, "toolLock"), (self.ctx, "environment")):
+            old = source.pop(key)
+            self.state["content"] = "Draft"
+            self.assertEqual(self.choose()["selection"]["lessonId"], "B")
+            self.state.update(content="Content Ready", approval=PROOF)
+            self.assertIsNone(self.choose("B")["selection"])
+            self.assertEqual(self.choose()["selection"]["lessonId"], "C2")
+            if source is self.ctx:
+                self.ctx["lock"] = self.ctx["runId"]
+                self.assertEqual(self.choose(fixed=fixed)["selection"], fixed)
+                self.ctx["lock"] = None
+            source[key] = old
 
     def test_four_qualifications(self):
         self.reset("domain")
@@ -144,13 +165,18 @@ class Selection(unittest.TestCase):
             self.assertIsNone(self.choose("C2")["selection"])
             self.auth["enter"] = "C2"
             self.ctx["checkpoint"] = dict(unitId="U", snapshot=PROOF, isolation=PROOF)
+            self.auth["checkpoint"] = dict(self.ctx["checkpoint"], snapshot="b" * 64)
+            self.assertIsNone(self.choose("C2")["selection"])
+            self.auth["checkpoint"] = self.ctx["checkpoint"].copy()
             self.ctx["facts"]["handoff"].pop("U")
             self.assertIsNone(self.choose("C2")["selection"])
             self.ctx["facts"]["handoff"]["U"] = PROOF
             fixed = self.choose("C2")["selection"]
             current = dict(checkpoint=self.ctx["checkpoint"], quarantine=PROOF, normal=PROOF, fault=PROOF)
             for outcome in ("completed", "aborted", "failed"):
-                self.assertEqual(D.return_to_base(fixed, current, outcome), self.ctx["checkpoint"])
+                self.assertEqual(D.return_to_base(fixed, current, outcome), self.auth["checkpoint"])
+            for key in ("normal", "fault", "quarantine"):
+                self.assertRaisesRegex(ValueError, "S1", D.return_to_base, fixed, dict(current, **{key: None}), "failed")
             current["checkpoint"]["snapshot"] = "0" * 64
             self.assertRaisesRegex(ValueError, "S1", D.return_to_base, fixed, current, "failed")
 
@@ -161,6 +187,7 @@ class Selection(unittest.TestCase):
         self.assertIn(("C2", "U", 2), D.legacy_lookup(self.graph, "v1", "old"))
         for obj, key, value in ((lessons[2], "parts", [["V", 1]]), (lessons[2], "capacity", 1),
                                 (lessons[2], "lessonId", "B"), (units[2], "unitId", "U"),
+                                (units[1], "legacyIds", units[1]["legacyIds"] * 2),
                                 (units[1], "knowledge", ["?"]), (units[1], "level", "expert"),
                                 (units[1], "prerequisites", dict(handoff=["V"])),
                                 (self.graph["knowledge"], "K", ["K"]), (self.graph, "retired", ["B"])):
@@ -176,9 +203,15 @@ class Selection(unittest.TestCase):
         self.assertRaises(ValueError, self.choose, "U")
         self.assertRaises(ValueError, self.choose, "old")
         (self.repo.parent / "git" / "escape").symlink_to(self.repo)
-        for root in ("../l02", "/l02", "src/../../a", "second", ".git", "docs/course-v2/l02", "escape"):
+        (self.repo / "existing").mkdir()
+        for root in ("../l02", "/l02", "src/../../a", "second", ".git", "docs/course-v2/l02", "escape",
+                     "existing/new", "internal", "internal/runtime", "tools/learning-toolkit", "cmd",
+                     "docs", "docs/acceptance/L01", "scripts", "scripts/course_render", "STATUS.md"):
             self.auth["resources"]["B"] = root
-            self.assertRaises(ValueError, self.choose, "B")
+            self.assertRaisesRegex(ValueError, "S1", self.choose, "B")
+        for root in ("src", "native/l02"):
+            self.auth["resources"]["B"] = root
+            self.assertEqual(self.choose("B")["selection"]["resourceRoot"], root)
 
     def snapshot(self):
         for name in [M.PLAN, M.ROADMAP, "STATUS.md", D.GATE, D.HANDOFF, D.COURSE + "/knowledge-map.json"]:
@@ -204,18 +237,60 @@ class Selection(unittest.TestCase):
             route = [u for u in graph["units"] if u["level"] == "base"]
             self.assertEqual(list(dict.fromkeys(u["stageId"] for u in route)), list(M.STATIONS))
             self.assertEqual(route[-1]["first"], ["K17"])
+            mastered, completed = set(), set()
             for u in route:
+                self.assertLessEqual(set(u["prerequisites"]["knowledge"]), mastered, u["unitId"])
+                self.assertLessEqual(set(u["prerequisites"]["handoff"]), completed)
+                completed.add(u["unitId"])
+                for k in u["mastery"]:
+                    self.assertLessEqual(set(edges[k]), mastered, k)
+                    self.assertEqual(graph["topics"][k]["mastery"], u["stageId"])
+                    mastered.add(k)
                 if u["stageId"] != "R0":
                     self.assertIsNone(D._r0(self.repo, SHA, [u]))
                 original = u.pop("evidence")
                 self.assertRaises(ValueError, D._mar_graph, self.repo, graph)
                 u["evidence"] = original
+            self.assertEqual(mastered, {f"K{i}" for i in range(18)})
             route[-1]["prerequisites"]["handoff"] = ["O-velora"]
             self.assertRaises(ValueError, D._mapping, graph)
         original = (self.repo / M.ROADMAP).read_text()
-        for term in ("审批绑定", "有界并行", "只读脱敏观测", "重规划与停止"):
+        for term in ("审批绑定", "有界并行", "只读脱敏观测", "重规划与停止", "真实闭环与", "和组合故障"):
             (self.repo / M.ROADMAP).write_text(original.replace(term, ""))
             self.assertRaises(M.MapError, M.projection, self.repo)
+
+        roadmap = self.repo / M.ROADMAP
+        roadmap.write_text(original.replace("R7 的 K14", "R7 和 Velora 必修的 K14"))
+        self.assertRaises(M.MapError, M.projection, self.repo)
+        roadmap.write_text(original)
+        plan = self.repo / M.PLAN
+        lines = plan.read_text().splitlines(keepends=True)
+        for prefix in ("| Multi-Agent |", "| L02 |"):
+            plan.write_text("".join(line for line in lines if not line.startswith(prefix)))
+            self.assertRaises(M.MapError, M.projection, self.repo)
+
+    def test_mar_split_and_merge(self):
+        self.snapshot()
+        self.ctx["graph"] = self.graph = M.projection(self.repo)
+        u = self.graph["units"][1]
+        u["segments"] = u["legacyIds"][0]["last"] = 2
+        self.graph["lessons"][1:3] = [
+            dict(lessonId="A", version="1", parts=[["U-L02", 1]], capacity=1),
+            dict(lessonId="B", version="1", parts=[["U-L02", 2], ["U-L03", 1]], capacity=2)]
+        self.auth.update(courseId=D.REPO, resources={"A": "src", "B": "second"}, lessons=["A", "B"])
+        self.ctx["facts"] = dict(knowledge={"K0": PROOF}, handoff={"U-L01": PROOF})
+        self.assertRaises(ValueError, self.choose)
+        self.bind()
+        self.assertEqual(D.legacy_lookup(self.graph, "v2", "L02"), [("A", "U-L02", 1), ("B", "U-L02", 2)])
+        self.assertEqual(self.choose()["selection"]["lessonId"], "A")
+        self.assertIsNone(self.choose("B")["selection"])
+        self.ctx["facts"]["segments"] = {"U-L02:1": PROOF}
+        self.assertIsNone(self.choose("B")["selection"])
+        self.ctx["facts"]["handoff"]["U-L02"] = PROOF
+        self.assertEqual(self.choose("B")["selection"]["lessonId"], "B")
+        u["legacyIds"][0]["last"] = 1
+        self.bind()
+        self.assertRaises(ValueError, self.choose)
 
     def test_legacy_blocks_but_v3_skips(self):
         self.snapshot()
@@ -240,6 +315,10 @@ class Selection(unittest.TestCase):
     def test_mar(self):
         self.snapshot()
         self.ctx["graph"] = self.graph = M.projection(self.repo)
+        self.auth.update(courseId=D.REPO, resources={"Lab-R0": "src"}, lessons=["Lab-R0"])
+        self.bind()
+        self.ctx["facts"] = dict(handoff={"U-L05": PROOF}, knowledge={"K0": PROOF, "K1": PROOF})
+        self.assertEqual(self.choose()["selection"]["lessonId"], "Lab-R0")
         self.auth.update(courseId=D.REPO, resources={"L02": "src"}, lessons=["L02"])
         self.bind()
         for published in ({}, {"U-L01": PROOF}):

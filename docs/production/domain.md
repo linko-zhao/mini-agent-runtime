@@ -96,4 +96,6 @@ sha256sum "$out/preview.html"
 - `course_map.projection(root)` 从 03 总纲、路线表派生 MAR v3 单元、首教、迁移、局部场景及证据要求。`electives=False` 去掉 K18 和选修目录。Lab、Opt 条目为设计投影。容量以获权片段数计，`parts` 按表序列单元与从 1 起的段号。`legacy_lookup` 按旧版与旧号反查各段。退役号登记在 `retired`。新增映射须重新核权。R0 只接受已核 SHA 和原件范围，L06 复盘等非实现课另核单元范围、原件提交、审批记录摘要及文件摘要。
 - 授权固定命名空间、main、baseline、门禁适用目标、五区、课件白名单及逐课隔离根 `resources`。按 C06 的 H 对全图取 `mappingDigest`。课件 ID 与旧号同名时须完整对应。只读 `context` 提供 graph、main、gateVersion、lock、runId、engineering、facts 和 states。共同夹具 C/g1 仅演示隔离输入，MAR 使用 `mini-agent-runtime`。示例见 [fixture](../../scripts/test_m2_selection.py)。
 - 调用方按同版原件先验真，传入已核凭据的 SHA-256。未验、过期、PARTIAL 和缺失均不得提供通过凭据。`facts` 按知识键或单元键分列 knowledge、handoff、practice、publish。拆段续制另取 `segments[单元:前段号]`。个人进度不作为隐含先修。`states[lessonId]` 绑定课程、版本和目标，按轴给出审批、原件、签核、练习、迁移、页面与交付证据。授权内的环境和锁由调用方逐次重核。无签发或继承审批功能。
-- 无锁新选只看授权内目标未达的首个合格课件。无结果返回空 selection 及逐课 rejected。原锁恢复须传原 selection，改课、身份漂移或先修失效退 S1。只更新 qualifications。进阶或高级按 enter 指定课件，须提供基础 checkpoint 和隔离凭据。完成、失败或中止均先由隔离执行方封存改动、回到原快照并复验，再由 `return_to_base` 核对快照与隔离、正常、故障凭据。返回的断点不含选修改动。
+- 先预留小写 UUIDv4 作为 runId 并传入 context。新选只取授权内目标未达且当前可推进的首课。内容尚未达标时允许续制，内容达标而建页条件不足时跳过。持锁重核时锁、context 与固定快照的 runId 须相同。无结果返回空 selection 及逐课 rejected。原锁恢复须传原 selection，改课、身份漂移或先修失效退 S1。只更新 qualifications。进阶或高级按 enter 指定课件，授权与 context 须绑定相同的基础 checkpoint（unitId、snapshot、isolation）。完成、失败或中止均先由隔离执行方封存改动、回到原快照并复验，再由 `return_to_base` 核对快照与隔离、正常、故障凭据。返回的断点不含选修改动。
+
+v3 的单元及选修键绑定已批准的 03 总纲和路线表两份原件的完整 SHA-256，任一原件变化均须重新核准。局部引入只需相应阶段的知识，mastery 按完整主题图另核，逐站可达不构成工程验收。授权可细分单元并相应扩展旧号范围，合并仍逐项核原先修。资源目录须使用主仓基线和当前树均未占用的新顶层路径，避开全部保护区。
