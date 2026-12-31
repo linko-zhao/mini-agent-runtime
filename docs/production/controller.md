@@ -122,3 +122,11 @@ python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 ## 末轮试修边界
 
 同一根因预算已满又发现新的 P2 时，控制器只派空写权的隔离试修。原产物保持不变，并重新派发独立双审。试修后同一问题仍开放或两席无法一致关闭时，恢复命令返回阻断并保留原因，禁止在同一条件下重复试修。使用 `COURSE_TEST_TRACE=1 python3 -B tests/test_trial_stop.py` 验证末轮试修、复验分歧与新问题隔离。
+
+### m2.v1 候选 S6（M2-06，显式授权的隔离入口）
+
+现行 CLI 和缺省 legacy 不变。新稿缺省 legacy 时暂停，禁止强喂旧渲染器。限同一运行 S5 已批准，控制席经 M2Run.audit 同课重核建页资格后，按以下步骤使用 Python 接口。无授权或保护凭据退 S1，事实变化退 S2，改源或换件退 S3，漏审增强退 S4，配方、输出、调用中断或证据损坏退 S6。保留原始双流、退出码、现场及合格预览，查清未知副作用后重新派工，不覆盖旧调用目录。
+
+1. 按 [M1 取证](toolkit/evidence.md) 备好外证、固定版本及只读实装。由于 04 要求课程主仓和 S3 副本保持原清单，先在授权临时根下准备独立 Git 转换副本 `adapter`，用只读导入方式从 S3 副本取齐固定三提交和 `refs/m2/<recordCommit>`，不共享对象目录，不修改工作稿。扫描开始后至复核结束全区禁写，临时根下另建互斥的 0700 `runs`、`failures` 分别设为 TOOLKIT_RUN_ROOT、TOOLKIT_FAILURE_ROOT。三个锁、作者规范、正式五件及安装证据按 C01，缺证拒绝。
+2. 控制席 `task = course.dispatch_build(session, duty, agentId)`。先 execute，再 verify，按上方身份规则各派新席。每席只取自己的任务及相应只读证据，核包内矩阵，以 `course_engine.build(session.root, session.run, task, execute=(duty == 'execute'))` 生成独立结果。执行席独占两个新调用，各按同一授权配方进行 check 和 build；复算席只读取档、保护、实物、原始流和七份 C06 记录，禁止再次转换。无增强只验 Plain，四组合仅在接入迁移或相关条件失效时执行。
+3. 每席返回后，主控用 `course.receive_build(session, task, launch)` 核本席结果及真实派工凭据，launch 的 dispatchSha256 取 task.receipt.sha256。重启先在原锁下重新 audit。仅双席同版且实物一致记 Built。停于 S7 入口，不签页面、专业、交付、默认切换或发布。专项回归用 `python3 -B -m unittest discover -s scripts -p m2_test_build.py`，真实四组合、双引擎和外证另核。
