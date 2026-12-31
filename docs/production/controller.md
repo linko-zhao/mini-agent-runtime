@@ -131,3 +131,7 @@ python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 2. 从 `flow.next_roles()` 取待派职责，按 `flow.dispatch(duty, agentId)` 预留新席，确认落盘再用全新空上下文直派。仅给本席 tasks/任务号/packet.json、该职责说明及获准输入。真实启动后按上文 receipt.json 留 tool、fork_turns、平台返回原件、UTC、任务与派工摘要。执行者只写自己的 result.json 及 packet 所列授权对象。退出失败、报告缺失、证据错版均不作通过。
 3. 用 `flow.receive(duty, agentId, launch)` 核实际派工回执与本席产物。主控仍须核实真实来源、空上下文和检查实质。S4 两席先分派再收件，审查污染时先停原席，`flow.reject(duty, agentId, reason)` 封存错件，换新席。P0 先隔离，未知原因派 diagnose 只读，硬伤按最早阶段重做。内容和页面预算默认各三轮，首派 repair 时落账，不因恢复重置。超限、输入无进展或未知写入先停。
 4. 同版双审及专业项齐全自动记录 Reviewed 和 Content Ready。内容目标另派 delivery 复算既有内容清单与目标身份，不向 out 写入，不记正式交付。页面目标只在原锁重核建页资格后交 flow.session 给 S6。未实现阶段不以派工成功代签。
+
+S4 收件细则优先于旧版仅凭问题清单判断的约定。每席须在 `m2_submit` 另交 `verdicts`，键与 `findings` 一样完整覆盖任务包检查和逐项复验，值只能为 PASS、FAIL 或 BLOCKED。每项均需独立证据。FAIL 必须关联 P0/P1 整改，BLOCKED 停止批准，不接受省略、默认通过或不适用。旧式报告不得沿用为新版结论，变更 contentReview 依据，重派两席。只变更研究批准依据时重走研究、设计、同稿冻结核对和盲审，不派可写整改，不扣次数。
+
+S3 冻结异常由冻结席的 `m2_freeze` 封存原始错误。主控先查旧席已停和写入副作用，确认后方可用 `receive('freeze', agent, launch, stopped=True)` 收失败记录。仅可定位为 S2 或 S3、且临时稿件及 Git 对象和冻结引用均与派工时相符时允许重派。否则保留现场、停止写入。首冻失败同样保留首败，退至对应阶段后按首次派可写整改扣预算。

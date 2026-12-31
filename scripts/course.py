@@ -704,6 +704,7 @@ class M2Content:
         require(not self.state.get('blocked'), self.state.get('blocked'))
         before = r['stage']
         changed = self.state['research'] != fingerprint(self.research)
+        approved = 'S5' in r['approvals']
         expected = min((point for k, point in M2_BASIS.items()
                         if self.basis.get(k) != r['basis'].get(k)), default='S9')
         stage = s.audit(self.auth, self.basis, select=domain.select, context=self.context)
@@ -728,6 +729,9 @@ class M2Content:
                 self.state.update(due=[])
             elif stage <= 'S4':
                 s._invalidate(stage)
+                # A new approval basis alone needs new evidence, not a writable edit.
+                if stage == 'S2' and not changed and r['candidate'] and approved:
+                    self.state['revalidate'] = True
                 self._reset(stage)
             s._save(stage + ': displaced content inputs')
         s._guard()
@@ -738,6 +742,10 @@ class M2Content:
     def _reset(self, stage):
         order = dict(preflight='S1', research='S2', design='S2', write='S3', repair='S3',
                      freeze='S3', teaching='S4', technical='S4', delivery='S8')
+        if stage == 'S2' and self.state.get('revalidate'):
+            order.update(write='S1', repair='S1')
+        else:
+            self.state.pop('revalidate', None)
         accepted = self.state['accepted']
         self.state.update(accepted={k: v for k, v in accepted.items() if order.get(k, 'S4') < stage},
                           due={'S1': ['preflight'], 'S2': ['research'], 'S3': ['repair'],
@@ -799,6 +807,7 @@ class M2Content:
             packet['writes'].append(selected['resourceRoot'])
         if duty == 'freeze':
             packet['writes'].append('refs/m2')
+            packet['beforeFreeze'] = engine.m2_freeze_state(packet)
         path = directory / 'packet.json'
         reference = dict(path=str(path.relative_to(s.root)), sha256=fingerprint(packet))
         task = {k: packet[k] for k in ('taskId', 'role', 'duty', 'agentId', 'stage', 'checks', 'writes')}
@@ -832,7 +841,7 @@ class M2Content:
         self.state['active'].pop(duty)
         self.session._save('S4: quarantine ' + duty + ': ' + reason)
 
-    def receive(self, duty, agent, launch):
+    def receive(self, duty, agent, launch, *, stopped=False):
         import course_engine as engine
         self._audit()
         task, packet = self._packet(duty, agent)
@@ -844,8 +853,15 @@ class M2Content:
         receipt(s.root, s.run, task, launch, task['receipt'])
         result = ref(s.root, Path(packet['output']))
         report = parse(verify(s.root, result))
-        engine.m2_content_report(packet, report)
-        if duty == 'freeze':
+        failure = duty == 'freeze' and 'error' in report
+        if failure:
+            require(stopped is True and report['packet'] == fingerprint(packet)
+                    and report['error'].startswith(('S2: ', 'S3: '))
+                    and packet['beforeFreeze'] == engine.m2_freeze_state(packet),
+                    'unresolved freeze side effects')
+        else:
+            engine.m2_content_report(packet, report)
+        if duty == 'freeze' and not failure:
             require(report['frozen']['files'] == self._report('repair' if 'repair' in state['accepted']
                                                               else 'write')['files'], 'author draft replaced')
         path = Path(packet['output']).with_name('launch.json')
@@ -854,6 +870,17 @@ class M2Content:
         task['receipt'] = result
         state['active'].pop(duty)
         state['due'].remove(duty)
+        if failure:
+            stage = report['error'][:2]
+            state.update(defects=[dict(severity='P1', reason=report['error'], resume=stage)],
+                         charged=False, correction=True)
+            if state['budgets']['content']['used'] >= state['budgets']['content']['limit']:
+                return self._stop('S3: content budget exhausted')
+            state.pop('revalidate', None)
+            s._invalidate(stage)
+            self._reset(stage)
+            s._save(stage + ': failed freeze reconciled')
+            return
         state['accepted'][duty] = result
         s._save('received ' + duty)
         self._advance()
@@ -875,17 +902,24 @@ class M2Content:
             if 'design' not in done:
                 self.state['due'] = ['design']
             else:
-                self.state['due'] = ['repair' if s.run['candidate'] else 'write']
+                if self.state.get('revalidate'):
+                    self.state['due'] = ['freeze']
+                else:
+                    self.state['due'] = ['repair' if s.run['candidate'] or self.state.get('correction') else 'write']
                 s.run['stage'] = 'S3'
         elif stage == 'S3':
             if 'freeze' not in done:
                 self.state['due'] = ['freeze']
             else:
                 frozen = self._report('freeze')['frozen']
-                if (s.run['candidate'] and frozen['inputDigest'] == s.run['candidate']['inputDigest']
+                if self.state.get('revalidate'):
+                    require(frozen == s.run['candidate'], 'S3: recheck changed the draft')
+                elif (s.run['candidate'] and frozen['inputDigest'] == s.run['candidate']['inputDigest']
                         and frozen['evidence'] == s.run['candidate']['evidence']):
                     return self._stop('S3: no progress')
                 s.freeze(frozen)
+                self.state.pop('revalidate', None)
+                self.state.pop('correction', None)
                 self.state.update(due=list(CONTENT), charged=False)
         elif stage == 'S4':
             if not all(d in done for d in CONTENT):
@@ -903,7 +937,10 @@ class M2Content:
 
     def _decide(self):
         s = self.session
-        defects = [d for duty in CONTENT for d in self._report(duty)['defects']]
+        reports = [self._report(duty) for duty in CONTENT]
+        if any('BLOCKED' in report['verdicts'].values() for report in reports):
+            return self._stop('S4: required check blocked')
+        defects = [d for report in reports for d in report['defects']]
         hard = [d for d in defects if d['severity'] in ('P0', 'P1')]
         if hard:
             if 'diagnose' in self.state['accepted']:
@@ -924,6 +961,8 @@ class M2Content:
             self._reset(point)
             s._save(point + ': isolate failed draft and correct')
             return
+        require(all(set(report['verdicts'].values()) == {'PASS'} for report in reports),
+                'S4: incomplete or failed checks')
         s.record('S4', self._decision('Reviewed'))
         self._approve()
 

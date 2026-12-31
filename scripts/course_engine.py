@@ -636,13 +636,28 @@ def m2_source(packet):
     return at(Path(packet['auth']['roots']['git']), packet['selection']['resourceRoot'])
 
 
+def m2_freeze_state(packet):
+    """A failed writer may be replaced only when no Git publication was left in doubt."""
+    import toolkit_evidence_inputs as io
+    repo = Path(packet['auth']['roots']['git'])
+    return fingerprint(dict(files=io.inventory(m2_source(packet)),
+                            refs=io.git(repo, 'for-each-ref', 'refs/m2').decode(),
+                            objects=io.tree(repo / '.git' / 'objects')))
+
+
 def m2_freeze(packet, frozen=None):
     """Only the freeze seat writes objects. Controller passes frozen for read-only replay."""
     require(packet['duty'] == 'freeze', 'not freeze seat')
     selected = packet['selection']
-    return domain.candidate_files(Path(packet['auth']['roots']['git']),
-                                  selected['lessonId'], selection=selected, current=packet['current'],
-                                  authorization=packet['auth'], research=packet['research'], frozen=frozen)
+    try:
+        return domain.candidate_files(Path(packet['auth']['roots']['git']),
+                                      selected['lessonId'], selection=selected, current=packet['current'],
+                                      authorization=packet['auth'], research=packet['research'], frozen=frozen)
+    except ValueError as exc:
+        if frozen is None:
+            import toolkit_evidence_inputs as io
+            io.write(safe(packet['output']), encode(dict(packet=fingerprint(packet), error=str(exc))))
+        raise
 
 
 def m2_content_domain(packet, report):
@@ -654,16 +669,19 @@ def m2_content_domain(packet, report):
     # Deterministic backstop for explicit false claims. Meaning and provenance still
     # require independent source review, including differently worded assertions.
     text = read(m2_source(packet) / 'content.md').decode()
-    if re.search(r'Scripted.{0,20}(?:证明|等同|代表).{0,10}Driver|(?:计划|规划).{0,12}已实测', text, re.I):
+    if re.search(r'Scripted\s*(?:行为|结果)?\s*(?:已|能|可|可以|足以)?(?:证明|等同|代表)'
+                 r'[^。！？\n]{0,10}Driver|(?:计划|规划)\s*(?:能力|功能)?\s*已实测', text, re.I):
         require(any(d['severity'] in ('P0', 'P1') and d['resume'] == 'S2'
                     for d in report['defects']), 'S2: unsupported engineering claim')
 
 
-def m2_submit(packet, findings, *, defects=None, frozen=None, blind=True, enhancements=None):
+def m2_submit(packet, findings, *, verdicts=None, defects=None, frozen=None, blind=True, enhancements=None):
     """Called by the assigned seat, once, in its own output directory."""
     import toolkit_evidence_inputs as io
     result = dict(packet=fingerprint(packet), findings=findings, frozen=frozen, blind=blind,
                   defects=[] if defects is None else defects, enhancements=enhancements)
+    if packet['duty'] in CONTENT:
+        result['verdicts'] = verdicts
     for field in ('taskId', 'agentId', 'runId', 'duty', 'candidateId'):
         result[field] = packet[field]
     if packet['duty'] == 'delivery':
@@ -679,6 +697,8 @@ def m2_content_report(packet, report):
     duty = packet['duty']
     identity = ('taskId', 'agentId', 'runId', 'duty', 'candidateId')
     fields = set(identity) | {'packet', 'findings', 'frozen', 'blind', 'defects', 'enhancements'}
+    if duty in CONTENT:
+        fields.add('verdicts')
     if duty in ('repair', 'write'):
         fields.add('files')
         require(report['files'] == io.inventory(m2_source(packet)), 'S3: changed author inputs')
@@ -707,9 +727,17 @@ def m2_content_report(packet, report):
         if issue['severity'] == 'P2':
             for key in ('attempt', 'reason', 'risk', 'impact', 'recommendation', 'retest'):
                 validate('text', issue[key])
-    if not any(d['severity'] in ('P0', 'P1') for d in defects):
-        require(not any(re.match(r'^(FAIL|BLOCKED|SKIPPED|未执行|未验证|不通过|失败)(?:$|[ ：:])', v.strip(), re.I)
-                        for v in findings.values()), 'hard check not passed')
+    negative = re.compile(r'^(?:FAIL|BLOCKED|SKIPPED|NOT\s+APPLICABLE|N/A)\b|^(?:未执行|未验证|不通过|失败|不适用)', re.I)
+    if duty in CONTENT:
+        verdicts = report['verdicts']
+        require(isinstance(verdicts, dict) and set(verdicts) == set(findings)
+                and all(v in ('PASS', 'FAIL', 'BLOCKED') for v in verdicts.values()), 'missing check verdict')
+        require(all(v != 'PASS' or not negative.match(findings[k].strip()) for k, v in verdicts.items()),
+                'conflicting evidence')
+        hard = any(d['severity'] in ('P0', 'P1') for d in defects)
+        require(('FAIL' in verdicts.values()) == hard, 'failed check requires hard defect')
+    else:
+        require(not any(negative.match(v.strip()) for v in findings.values()), 'hard check not passed')
     if duty == 'diagnose':
         require(not defects, 'diagnosis unresolved')
         require(findings['earliest-stage'] in ('S2', 'S3'), 'unresolved cause')
