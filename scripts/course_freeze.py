@@ -138,6 +138,10 @@ def _markdown_records(text, *, code=False, standalone=False):
     return text
 
 
+def _alternative(image):
+    return "".join(c.content for c in image.children if c.type in ("text", "text_special", "code_inline"))
+
+
 def _visible_records(tokens):
     """Reconstruct visible text across list, quote, style and paragraph boundaries."""
     stream = []
@@ -150,7 +154,9 @@ def _visible_records(tokens):
                     stream.append("\n")
                 elif child.type == "code_inline":
                     stream.append(_markdown_records(child.content, code=True))
-                elif child.type in ("text", "image"):
+                elif child.type == "image":
+                    stream.append(_alternative(child))
+                elif child.type in ("text", "text_special"):
                     stream.append(child.content)
                 if child.attrGet("title"):
                     _markdown_records(child.attrGet("title"))
@@ -268,11 +274,12 @@ def _markdown(data, research):
                 require(name in data and name not in ("content.md", "render.json"), f"resource {name}")
                 if image:
                     require(name != "mermaid", "reserved image name: mermaid")
-                    require(child.content.strip() and not any(c.type in ("image", "html_inline")
+                    alternative = _alternative(child)
+                    require(alternative.strip() and not any(c.type in ("image", "html_inline")
                             for c in child.children), "missing or unsafe alternative text")
                     images.append(name)
                     maps.append((name, section))
-                    display.append(child.content)
+                    display.append(alternative)
                 else:
                     links.append((name, section))
                     title = child.attrGet("title")
