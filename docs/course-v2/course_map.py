@@ -2,6 +2,7 @@
 """Join the canonical learning plan, engineering status, and publication manifest."""
 
 import argparse
+import hashlib
 from functools import lru_cache
 import json
 from pathlib import Path, PurePosixPath
@@ -423,6 +424,128 @@ def select_next(context, requested_topic=None):
             },
         }
     return {"status": "none", "reason": "all planned units are published"}
+
+
+# Independent from the legacy selector and publication catalog. These are
+# instructional requirements, never claims of implementation or completion.
+STATIONS = {
+    "R0": ("K0 K1 K2 K3 K8 K13", "唯一调用、配对、预算与接纳", "R0-X01A R0-X01B R0-X02 R0-X03 R0-X04 R0-X05 R0-X06 R0-X07"),
+    "R1a": ("K3", "注册、预检、授权、派发与分类", "X02"),
+    "R1b": ("K2 K4", "两端映射、计量与会话管理", "X03"),
+    "R2": ("K5 K15 K11", "纯转移、账本和单写提交 重规划与停止", "X04"),
+    "R3": ("K6 K7", "暂停释放、审批绑定、去重和恢复 验 推演控制权", "X05"),
+    "R4a": ("K7", "原子提交、重载和确认核验", "真重启"),
+    "R4b": ("K7", "操作身份、意图、核验和重放计划", "X06"),
+    "R4c": ("K7", "单活接管、拒旧提交与派发限制", "X07"),
+    "R5a": ("K8 K16", "视图选择与独立计账 标注来源", "X08"),
+    "R5b": ("K9 K16", "检索与维护 来源和缺证处理", "X09"),
+    "R6": ("K10 K11", "队列、取消、续租与有界并行 只读脱敏观测", "X10 X07 X11"),
+    "R7": ("K12 K13 K14", "评分、受限重试、安全、排空迁移、装配与回归", "X12 X13"),
+    "R8": ("K17", "公共接口、交付库、分别写 A/B 适配与验证", "两组消费"),
+}
+PLAN = "docs/refactoring/03-Learning-System-V2-Plan.md"
+ROADMAP = "docs/curriculum/runtime-roadmap.md"
+R0_SHA = "78be98ad43752c007767bf1e66d4d8bd3e09ab59"
+
+
+def projection(root, *, electives=True):
+    # These names and ranges refer to the approved originals. A changed
+    # design needs a new mapping review before it can acquire the same IDs.
+    plan, roadmap = (root / PLAN).read_bytes(), (root / ROADMAP).read_bytes()
+    if (hashlib.sha256(plan).hexdigest() != "25acaeaf3b78af4af15ec30e514f3c1993d941de5c42de53dca3d3f88f45ed8c"
+            or hashlib.sha256(roadmap).hexdigest() != "50fce2e3eb7e9002e0e00fa1fc1798fd7718636372547a75a02c2863e0b4d692"):
+        raise MapError("unapproved MAR plan or roadmap")
+    plan, roadmap = plan.decode(), roadmap.decode()
+    graph = {}
+    topics = {}
+    for row in plan.splitlines():
+        if re.match(r"^\| [^|]+ \| K\d+ \|", row) and "→" in row:
+            _, key, _, deps, stages, transfer, _ = cells(row)
+            dependencies = re.findall(r"K\d+", deps)
+            if key in graph or not set(dependencies) <= graph.keys():
+                raise MapError("invalid topic order or dependency")
+            graph[key] = dependencies
+            first, final = stages.split(" → ")
+            topics[key] = dict(first=first, mastery=final, transfer=transfer)
+    edges = [(a, b) for b, deps in graph.items() for a in deps]
+    drawn = re.findall(r'^  (K\d+)(?:\[.*?\])? --> (K\d+)', plan, re.M)
+    if (set(graph) != {f"K{i}" for i in range(19)} or len(edges) != 30 or sorted(edges) != sorted(drawn)
+            or graph["K18"] != ["K17"] or {a for a, _ in edges} != graph.keys() - {"K18"}
+            or {b for _, b in edges} != graph.keys() - {"K0"}):
+        raise MapError("knowledge graph differs from design")
+    rows = unique_rows(table_rows(roadmap, r"^\| \[(R\d+[a-z]?)\].*$"), "station")
+    if list(rows) != list(STATIONS):
+        raise MapError("incomplete base route")
+    units, lessons, taught, mastered = [], [], set(), set()
+    # §2.2: requirements for the local introduction only. Full topic
+    # dependencies remain mandatory at the designated mastery station.
+    local_deps = {"K13": ["K3"], "K11": ["K5"], "K16": ["K8"]}
+
+    def add(name, uid, stage, keys, scenarios, evidence, *, legacy=False, level="base", checkpoint=None):
+        first = [k for k in keys if k not in taught]
+        if level == "base":
+            taught.update(keys)
+        before = [checkpoint] if checkpoint else [units[-1]["unitId"]] if units else []
+        mastery = []
+        if level == "base":
+            needed = set()
+            for key in keys:
+                complete = topics[key]["mastery"] == stage
+                deps = graph[key] if complete else local_deps.get(key, graph[key])
+                needed.update(set(deps) - set(keys))
+                if complete and key not in mastered:
+                    if not set(deps) <= mastered:
+                        raise MapError("unreachable mastery: " + key)
+                    mastery.append(key)
+                    mastered.add(key)
+            if not needed <= mastered:
+                raise MapError("unreachable unit: " + uid)
+        else:
+            needed = set(keys) - {"K18"}
+        old = [dict(id=name, version="v2", first=1, last=1)] if legacy else []
+        units.append(dict(unitId=uid, stageId=stage, level=level, segments=1, legacyIds=old,
+                          kind="review" if name == "L06" else "implementation",
+                          knowledge=keys, first=first, mastery=mastery, transfer={k: topics[k]["transfer"] for k in keys},
+                          scenarioIds=scenarios, evidence=evidence, checkpoint=checkpoint,
+                          prerequisites=dict(knowledge=sorted(needed), handoff=before, publish=before)))
+        lessons.append(dict(lessonId=name, version="1", parts=[[uid, 1]], capacity=1))
+
+    local = ["01A 01B 02", "01A 01B 02 04 05", "01A 01B", "02 03 04 05", "01A 01B 02 03 04 05 06 07"]
+    for name, row, _ in table_rows(plan, r"^\| (L0[1-5]) \|.*$"):
+        add(name, "U-" + name, "R0", re.findall(r"K\d+", row[3]),
+            ["R0-X" + s for s in local[int(name[1:]) - 1].split()], row[4], legacy=True)
+    for stage, (keys, required, scenarios) in STATIONS.items():
+        row = rows[stage]["cells"]
+        task = row[2].replace("X12/13", "X12/X13").replace("R0-X01A/B、R0-X02–07", STATIONS["R0"][2])
+        if any(term not in task for term in (required + " " + scenarios).split()):
+            raise MapError("missing required practice at " + stage)
+        if stage == "R3" and ("内存" not in row[1] or not re.search("暂停释放.*审批绑定.*去重.*恢复.*X05.*推演控制权", task)):
+            raise MapError("invalid R3 sequence")
+        add("Lab-" + stage, "U-" + stage, stage, keys.split(), scenarios.split(), row[1:4])
+        if stage == "R0":
+            name, row, _ = table_rows(plan, r"^\| (L06) \|.*$")[0]
+            add(name, "U-L06", stage, re.findall(r"K\d+", row[3]), scenarios.split(), row[4], legacy=True)
+    if mastered != graph.keys() - {"K18"}:
+        raise MapError("incomplete base mastery")
+    if not electives:
+        del graph["K18"], topics["K18"]
+    else:
+        codes = iter("provider graph store search summary scheduling multi evaluation endurance api velora".split())
+        for line in plan.splitlines():
+            if not re.match(r"^\| [^|]+ \| R\w+ 后 K", line):
+                continue
+            row = cells(line)
+            stage = row[1].split()[0]
+            keys = re.findall(r"K\d+", row[1].split("，")[0])
+            for a, b in re.findall(r"K(\d+)–K(\d+)", row[1]):
+                keys.extend(f"K{i}" for i in range(int(a)+1, int(b)))
+            code = next(codes)
+            if code == "velora":
+                keys.append("K18")
+            add("Opt-" + code, "O-" + code, stage, keys, re.findall(r"X\d+", row[4]), row,
+                level="expert" if stage in ("R7", "R8") else "advanced", checkpoint="U-" + stage)
+    return dict(courseId="mini-agent-runtime", version="v3", stages=list(STATIONS), knowledge=graph,
+                topics=topics, retired=[], units=units, lessons=lessons)
 
 
 def main(argv=None):

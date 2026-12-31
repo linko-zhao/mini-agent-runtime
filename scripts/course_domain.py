@@ -36,7 +36,9 @@ CHECKS = {
 }
 
 
-def required_checks(role, lesson, target="preview"):
+def required_checks(role, lesson, target="preview", *, selection=None):
+    if selection is not None:
+        _guard(lesson, selection)
     if role not in CHECKS:
         raise ValueError(f"unknown role: {role}")
     return CHECKS[role].split()
@@ -59,7 +61,10 @@ def _file(repo, name):
     return path
 
 
-def _source(lesson):
+def _source(lesson, *, selection=None):
+    if selection is not None:
+        _guard(lesson, selection)
+        return selection["resourceRoot"] + "/content.md"
     if not re.fullmatch(r"L[0-9]{2,}", lesson):
         raise ValueError(f"invalid MAR unit: {lesson}")
     return f"{COURSE}/{lesson.lower()}-candidate/content.md"
@@ -93,7 +98,421 @@ def _selection(repo):
     return unit
 
 
-def select(repo, lesson, authorization):
+def _digest(value):
+    raw = json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _require(condition, reason):
+    if not condition:
+        raise ValueError("S1: " + reason)
+
+
+def _unique(values):
+    return isinstance(values, list) and len(set(values)) == len(values)
+
+
+def _identifier(value):
+    return isinstance(value, str) and value != "next" and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", value)
+
+
+def _mapping(graph):
+    """Check the complete map, including segments outside today's authorization."""
+    units, lessons, expected = {}, {}, []
+    seen = graph["knowledge"].keys()
+    for key, dependencies in graph["knowledge"].items():
+        _require(_identifier(key) and _unique(dependencies) and set(dependencies) <= seen,
+                 "unknown, repeated or cyclic knowledge prerequisite")
+    remaining = dict(graph["knowledge"])
+    while remaining:
+        ready = [k for k, deps in remaining.items() if not (remaining.keys() & set(deps))]
+        _require(ready, "cyclic knowledge prerequisite")
+        for k in ready:
+            del remaining[k]
+    stages = graph["stages"]
+    _require(_unique(stages) and all(map(_identifier, stages)), "stage IDs")
+    retired = set(graph["retired"])
+    aliases = defaultdict(set)
+    for unit in graph["units"]:
+        uid = unit["unitId"]
+        level = unit["level"]
+        _require(_identifier(uid) and uid not in units and uid not in retired, "unit ID")
+        _require(unit["stageId"] in stages and level in ("base", "advanced", "expert"), "stage or level")
+        _require(unit["knowledge"] and _unique(unit["knowledge"]) and set(unit["knowledge"]) <= seen,
+                 "knowledge references")
+        size = unit["segments"]
+        _require(type(size) is int and size > 0, "unit segments")
+        _require(_unique([(a["version"], a["id"]) for a in unit["legacyIds"]]), "duplicate legacy ID")
+        for alias in unit["legacyIds"]:
+            _require(_identifier(alias["id"]) and _identifier(alias["version"])
+                     and 1 <= alias["first"] <= alias["last"] <= size, "legacy range")
+            aliases[alias["id"]].update((uid, i) for i in range(alias["first"], alias["last"]+1))
+        for category, keys in unit["prerequisites"].items():
+            _require(category in ("knowledge", "handoff", "practice", "publish") and _unique(keys),
+                     "prerequisite type or duplicates")
+            for key in keys:
+                if category == "knowledge":
+                    _require(key in seen, "unknown knowledge")
+                else:
+                    _require(key in units and units[key]["level"] in ("base", level),
+                             "unknown, cyclic or optional prerequisite")
+        units[uid] = unit
+        expected.extend([uid, i] for i in range(1, size + 1))
+
+    actual = []
+    for item in graph["lessons"]:
+        name, parts = item["lessonId"], item["parts"]
+        _require(_identifier(name) and _identifier(item["version"]) and name not in lessons
+                 and name not in units and name not in retired, "lesson identity")
+        _require(parts and type(item["capacity"]) is int and len(parts) <= item["capacity"], "capacity")
+        group = [units[uid] for uid, index in parts if uid in units and type(index) is int]
+        _require(len(group) == len(parts) and len({(u["level"], u["stageId"], u["kind"]) for u in group}) == 1,
+                 "incompatible segments")
+        if name in aliases:
+            _require(aliases[name] == {tuple(p) for p in parts}, "ambiguous legacy identity")
+        actual.extend(parts)
+        lessons[name] = item
+    _require(actual == expected and actual, "missing, duplicate or reordered segment")
+    return units, lessons
+
+
+def legacy_lookup(graph, version, alias):
+    units, lessons = _mapping(graph)
+    return [(name, uid, i) for name, item in lessons.items() for uid, i in item["parts"]
+            for old in units[uid]["legacyIds"] if (version, alias) == (old["version"], old["id"])
+            and old["first"] <= i <= old["last"]]
+
+
+def _resource(value):
+    from pathlib import PurePosixPath
+    path = PurePosixPath(value)
+    _require(path.parts and str(path) == value and not path.is_absolute()
+             and all(_identifier(part) for part in path.parts), "unsafe isolated resource root")
+    return path
+
+
+def _candidate_root(resource):
+    path = _resource(resource)
+    protected = {*RUNTIME, ".github", "docs", "scripts", "tests", "tools", "AGENTS.md", "STATUS.md",
+                 "README.md", "DESIGN.md", "TEACHING-GUIDE.md"}
+    _require(path.parts[0].casefold() not in {p.casefold() for p in protected}, "protected root")
+    return path
+
+
+def _lesson_digest(fixed):
+    return _digest([fixed.get(k) for k in ("lessonId", "version", "parts", "resourceRoot", "mappingDigest")])
+
+
+def _guard(lesson, selection):
+    _require(selection.get("contract") == "m2.v1" and lesson == selection.get("lessonId")
+             and _identifier(lesson) and lesson in selection.get("resources", {})
+             and selection["resources"][lesson] == selection.get("resourceRoot"),
+             "lesson outside fixed selection")
+    _require(selection.get("lessonDigest") == _lesson_digest(selection), "changed lesson binding")
+    _candidate_root(selection["resourceRoot"])
+
+
+def _s1_git(repo, *args):
+    result = subprocess.run(["git", "--no-replace-objects", "--no-lazy-fetch", *args],
+                            cwd=repo, capture_output=True)
+    _require(result.returncode == 0, "unavailable Git evidence")
+    return result.stdout
+
+
+def _authorize(auth, ctx, graph, lessons):
+    from pathlib import Path
+    names = auth["lessons"]
+    _require(names and _unique(names) and set(names) <= lessons.keys()
+             and set(names) == auth["resources"].keys(), "unauthorized or unmapped lesson")
+    _require(auth["courseId"] == graph["courseId"] and auth["mappingDigest"] == _digest(graph)
+             and auth["main"] == ctx["main"] and re.fullmatch("[a-f0-9]{40}|[a-f0-9]{64}", ctx["main"])
+             and ctx["gateVersion"] and graph["version"], "course, mapping, main or gate")
+    target = auth["target"]
+    builder = auth.get("builder", "legacy")
+    if target == "content":
+        _require(builder is auth["mode"] is auth["render"] is None, "content recipe")
+    else:
+        _require(target in ("plain", "domain") and builder in ("legacy", "toolkit")
+                 and auth["mode"] in ("single", "directory")
+                 and auth["render"] in (None, "render.json")
+                 and (target != "plain" or auth["render"] is None), "page recipe")
+    root = Path(auth["roots"]["git"])
+    main = Path(auth["roots"]["main"])
+    _require(root.is_absolute() and root.resolve() == root and main.is_absolute() and main.resolve() == main
+             and not root.is_relative_to(main) and not main.is_relative_to(root), "isolation")
+    occupied = {p.name.casefold() for p in main.iterdir()}
+    if graph["courseId"] == REPO or (main / ".git").exists():
+        _require((main / ".git").exists() and _s1_git(main, "rev-parse", "--verify", "HEAD^{commit}").strip()
+                 == auth["main"].encode(), "main commit mismatch")
+        names = _s1_git(main, "ls-tree", "-z", "--name-only", auth["main"])
+        occupied.update(os.fsdecode(n).casefold() for n in names.split(b"\0"))
+    paths = []
+    for resource in auth["resources"].values():
+        relative = _candidate_root(resource)
+        _require(relative.parts[0].casefold() not in occupied, "existing main path")
+        path = root / relative
+        for parent in relative.parents:
+            directory = root / parent
+            _require(not directory.is_symlink() and (not directory.exists() or directory.is_dir()), "resource parent")
+        _require(path.resolve() == path and not path.is_symlink() and (not path.exists() or path.is_dir()),
+                 "resource escape or file")
+        key = Path(resource.casefold())
+        _require(all(not key.is_relative_to(p) and not p.is_relative_to(key) for p in paths), "resource alias")
+        paths.append(key)
+
+
+def _proof(value):
+    return isinstance(value, str) and bool(re.fullmatch("[a-f0-9]{64}", value))
+
+
+def _qualification(checks):
+    missing = [name for name, (ok, _) in checks.items() if not ok]
+    return dict(ok=not missing, basis=[name for name in checks if name not in missing],
+                reason="ready" if not missing else "missing: " + ", ".join(missing),
+                missing=missing, resume=min((checks[k][1] for k in missing), default=None))
+
+
+def _qualify(auth, ctx, item, blockers, publication):
+    target, name = auth["target"], item["lessonId"]
+    state = ctx["states"].get(name, {})
+    same = (state.get("version") == item["version"] and state.get("target") == target
+            and state.get("courseId") == auth["courseId"])
+    ready = (same and state.get("content") == "Content Ready" and _proof(state.get("approval"))
+             and _proof(state.get("candidateId")))
+    page = target != "content"
+    verified = same and state.get("page") == "Verified" and _proof(state.get("pageId"))
+    content = _qualification({"authorization and route": (True, "S1"), **blockers})
+    base = {"content": (content["ok"], "S1"), "Content Ready": (ready, "S5")}
+    build = _qualification({
+        **base, "page authorization": (page and auth.get("build") is True, "S1"),
+        "builder": (ctx.get("builder") == auth.get("builder", "legacy") and page, "S6"),
+        "tool lock": (_proof(ctx.get("toolLock")), "S6"),
+        "environment": (_proof(ctx.get("environment")), "S6"),
+        "frozen input": (_proof(state.get("candidateId")), "S3"),
+    })
+    handoff = _qualification({
+        **base, **{key: (_proof(state.get(key)), "S5")
+                   for key in ("materials", "professional", "practice", "transfer")},
+        **({"Verified": (verified, "S7")} if page else {}),
+    })
+    publish = _qualification({
+        "domain": (target == "domain", "S1"), "handoff": (handoff["ok"], handoff["resume"]),
+        "Delivered": (same and state.get("delivery") == "Delivered" and _proof(state.get("deliveryId")), "S8"),
+        **publication, "transaction": (_proof(ctx.get("transaction")), "S8"),
+        "publication authorization": (_proof(auth.get("publish", {}).get(name)), "S1"),
+    })
+    reached = ready and (not page or verified)
+    progress = content["ok"] and not reached and (not ready or build["ok"])
+    return dict(content=content, build=build, handoff=handoff, publish=publish), reached, progress
+
+
+def _evaluate(repo, auth, ctx, graph, units, item):
+    name = item["lessonId"]
+    group = [units[key] for key in dict.fromkeys(uid for uid, _ in item["parts"])]
+    level = group[0]["level"]
+    evidence, checks, publication = {}, {}, {}
+    if level != "base":
+        checkpoint = ctx.get("checkpoint", {})
+        checks["optional entry"] = (
+            auth.get("enter") == name and auth.get("checkpoint") == checkpoint
+            and checkpoint.get("unitId") == group[0]["checkpoint"]
+            and _proof(checkpoint.get("snapshot")) and _proof(checkpoint.get("isolation")), "S1")
+        evidence["checkpoint"] = checkpoint
+    # A split continuation needs evidence for the preceding segment.
+    first, index = item["parts"][0]
+    if index > 1:
+        label = f"{first}:{index-1}"
+        prior = ctx["facts"].get("segments", {}).get(label)
+        checks["segment:" + label] = (_proof(prior), "S1")
+        evidence["segment:" + label] = prior
+    for unit in group:
+        for category, keys in unit["prerequisites"].items():
+            for key in keys:
+                label = category + ":" + key
+                fact = ctx["facts"].get(category, {}).get(key)
+                if category == "publish":
+                    publication[label] = (_proof(fact), "S1")
+                else:
+                    checks[label] = (_proof(fact), "S1")
+                    evidence[label] = fact
+    engineering = _engineering(repo, auth, ctx, group)
+    checks["engineering"] = (bool(engineering), "S1")
+    qualifications, reached, progress = _qualify(auth, ctx, item, checks, publication)
+    fixed = dict(contract="m2.v1", runId=ctx["runId"], courseId=graph["courseId"],
+                 lessonId=name, version=item["version"],
+                 parts=item["parts"], units=group, level=level, stageId=group[0]["stageId"],
+                 graphVersion=graph["version"], mappingDigest=auth["mappingDigest"],
+                 authorizationDigest=_digest(auth), gateVersion=ctx["gateVersion"], main=ctx["main"],
+                 resourceRoot=auth["resources"][name], resources=auth["resources"],
+                 sourceSha=auth["baseline"], baseline=auth["baseline"], target=auth["target"],
+                 scenarioIds=list(dict.fromkeys(s for u in group for s in u["scenarioIds"])),
+                 prerequisites=evidence, engineering=engineering)
+    fixed["lessonDigest"] = _lesson_digest(fixed)
+    return fixed, qualifications, reached, progress
+
+
+def _select_v3(repo, lesson, auth, ctx, selection):
+    graph = ctx["graph"]
+    _require(graph["courseId"] in (REPO, "C"), "course namespace")
+    _require(str(repo) == auth["roots"]["main"], "main repository")
+    if graph["courseId"] == REPO:
+        _mar_graph(repo, graph)
+        for item in graph["lessons"]:
+            if re.fullmatch("L[0-9]+", item["lessonId"]):
+                _require(item["parts"] == [["U-" + item["lessonId"], 1]], "reserved MAR legacy ID")
+    units, lessons = _mapping(graph)
+    _authorize(auth, ctx, graph, lessons)
+    _require(re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+                          ctx["runId"]), "missing or invalid runId")
+    lock = ctx["lock"]
+    if selection is not None:
+        _require(lock == ctx["runId"] == selection["runId"] and lesson in ("next", selection["lessonId"]),
+                 "lock or lesson")
+        lesson = selection["lessonId"]
+    else:
+        _require(lock is None, "occupied run")
+    if auth.get("enter") is not None:
+        _require(auth["enter"] in auth["lessons"] and lesson in ("next", auth["enter"]), "different optional lesson")
+        lesson = auth["enter"]
+        _require(units[lessons[lesson]["parts"][0][0]]["level"] != "base", "entry is optional only")
+    _require(lesson == "next" or lesson in auth["lessons"], "lesson is not authorized")
+    rejected = {}
+    for name, item in lessons.items():
+        if name not in auth["lessons"] or lesson not in ("next", name):
+            continue
+        fixed, q, reached, progress = _evaluate(repo, auth, ctx, graph, units, item)
+        if selection is not None:
+            before, after = selection["prerequisites"], fixed["prerequisites"]
+            changed = {key for key in before.keys() | after.keys() if before.get(key) != after.get(key)}
+            changed.update(q["content"]["missing"])
+            _require(not changed, "changed or missing prerequisites: " + ", ".join(sorted(changed)))
+            _require(_digest(fixed) == _digest(selection), "changed selection")
+        if progress or (selection is not None and q["content"]["ok"]):
+            return json.loads(json.dumps(dict(selection=fixed, qualifications=q)))
+        rejected[name] = dict(qualifications=q, reached=reached)
+    return dict(selection=None, qualifications=q, rejected=rejected, resume="S1")
+
+
+def return_to_base(selection, current, outcome):
+    _require(selection["level"] in ("advanced", "expert") and outcome in ("completed", "aborted", "failed"),
+             "optional exit")
+    checkpoint = selection["prerequisites"]["checkpoint"]
+    _require(current["checkpoint"] == checkpoint and _proof(current.get("quarantine"))
+             and _proof(current.get("normal")) and _proof(current.get("fault")), "base snapshot or recheck")
+    return dict(checkpoint)
+
+
+def _module(name, path):
+    from pathlib import Path
+    spec = spec_from_file_location(name, Path(__file__).resolve().parents[1] / path)
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _mar_graph(repo, graph):
+    mapping = _module("course_map", MAP)
+    try:
+        for name in (mapping.PLAN, mapping.ROADMAP):
+            _file(repo, name)
+        expected = mapping.projection(repo, electives="K18" in graph["knowledge"])
+        # Only subdivision and the corresponding full legacy span may
+        # change in the authorized composition. Keep all local evidence.
+        for ref, unit in zip(expected["units"], graph["units"]):
+            ref["segments"] = unit.get("segments")
+            for alias in ref["legacyIds"]:
+                alias["last"] = ref["segments"]
+        for key in ("courseId", "version", "topics", "knowledge", "stages", "units"):
+            _require(graph[key] == expected[key], "changed MAR route: " + key)
+    except mapping.MapError as error:
+        raise ValueError(str(error)) from error
+
+
+def _r0(repo, sha, group):
+    mapping = _module("course_map", MAP)
+    checker = _module("check_handoff", ENGINEERING + "/check_handoff.py")
+    try:
+        return _accepted_scope(repo, sha, group, mapping, checker)
+    except (mapping.MapError, checker.HandoffError, OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _accepted_scope(repo, sha, group, mapping, checker):
+    status = _file(repo, "STATUS.md").read_text()
+    rows = mapping.table_rows(status, r"^\| (R\d+[a-z]?) \|.*$")
+    stages = mapping.unique_rows(rows, "stage")
+    stage = group[0]["stageId"]
+    if stage not in stages or stage != "R0" or sha != mapping.R0_SHA:
+        return None
+    row = stages[stage]["cells"]
+    if len(row) != 6 or row[2] != f"**Accepted**，SHA `{sha}`":
+        return None
+    record = load_json(_file(repo, HANDOFF))
+    proof = record["handoff"]
+    if (checker.validate(record)["status"] != "ready" or record["kind"] != "implementation"
+            or proof["commitSha"] != sha or GATE not in proof["artifacts"]):
+        return None
+    index = f"{COURSE}/knowledge-map.json"
+    topics = {t["id"]: t for t in load_json(_file(repo, index))["topics"]}
+    paths = set()
+    for unit in group:
+        for key in unit["knowledge"]:
+            implemented = [item for item in topics[key]["implemented"] if item["stage"] == stage]
+            if not implemented or not any(item["stage"] == stage for item in topics[key]["acceptedEvidence"]):
+                return None
+            for item in implemented:
+                paths.update(item["paths"])
+        mapping.require_gate_a(_file(repo, GATE), sha, unit["scenarioIds"])
+    if not paths or not paths.issubset(record["scope"]["paths"]):
+        return None
+    for path in sorted(paths):
+        _check_blob(repo, sha, path)
+    # Only the approved local R0 originals, never an arbitrary "ready" JSON.
+    pins = {HANDOFF: "1fc7a896bec317cf428463110747c6d53aebc15f25ad9da36a5225ea60eb583d",
+            GATE: "4b963f0dccbe621215e673fee7cf507be48ad12a3cdeebf75a3b291e40c821d1",
+            index: "587d16a5d150b8fff4017d25028e2f72d69c4f889e9e8528f63c0e1feef80ae1"}
+    if any(hashlib.sha256(_file(repo, k).read_bytes()).hexdigest() != v for k, v in pins.items()):
+        return None
+    return dict(stageId=stage, sourceSha=sha, paths=sorted(paths), originals=pins)
+
+
+def _engineering(repo, auth, ctx, group):
+    stage, kind = group[0]["stageId"], group[0]["kind"]
+    sha = auth["baseline"]
+    if not re.fullmatch("[a-f0-9]{40}|[a-f0-9]{64}", sha):
+        return None
+    if kind == "implementation":
+        return _r0(repo, sha, group)
+    if kind not in ("review", "increment", "theory"):
+        return None
+    record = ctx["engineering"].get(stage, {})
+    if (record.get("sourceSha") != sha or record.get("kind") != kind or not _proof(record.get("approval"))
+            or any(u["unitId"] not in record["units"] for u in group)):
+        return None
+    if auth["courseId"] == REPO:
+        original = record["original"]
+        _resource(original)
+        try:
+            # A tree can resolve <sha>:<path> too. Bind the exact commit first.
+            if _s1_git(repo, "rev-parse", "--verify", sha + "^{commit}").strip() != sha.encode():
+                return None
+            blob = _s1_git(repo, "cat-file", "blob", f"{sha}:{original}")
+            if (auth["approvals"][stage] != _digest(record) or blob != _file(repo, original).read_bytes()
+                    or hashlib.sha256(blob).hexdigest() != record["approval"]):
+                return None
+        except (OSError, ValueError):
+            return None
+    return record
+
+
+def select(repo, lesson, authorization, *, context=None, selection=None):
+    if authorization.get("contract") == "m2.v1":
+        try:
+            return _select_v3(repo, lesson, authorization, context, selection)
+        except (KeyError, TypeError, IndexError, AttributeError, OSError) as error:
+            raise ValueError(f"S1: incomplete mapping or evidence: {error}") from error
+    _require(authorization.get("contract") in (None, "legacy", "1.0.0")
+             and context is None and selection is None, "unsupported selection contract")
     result = dict(lessonId=None, eligible=False, reason="", source=None, baseline=None, prerequisites=[])
     try:
         unit = _selection(repo)
