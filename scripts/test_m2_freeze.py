@@ -443,3 +443,20 @@ class Freeze(unittest.TestCase):
         self.assertEqual(before, io.tree(self.repo))
         self.body.write_text(draft+'\n说明 `runId`、`const x = '+record+';` 和 `{"reading":1.5}`。\n')
         self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
+
+    def test_visible_record_stream_and_log_assignment(self):
+        draft = self.body.read_text()
+        record = '{"runId":"x","agentId":"y","taskId":"z","approval":true}'
+        before = io.tree(self.repo)
+        for block in ("> "+record.replace(",", ",\n> \n> "),
+                      "2026-12-31 12:00:00 INFO 审批记录="+record+"。",
+                      "日志("+record+")", "`审批记录="+record+"`",
+                      '> {**"runId"**:"x",\n> `"taskId"`:"z",  \n> "approval":true}',
+                      "```text\nINFO 审批记录="+record+"\n```"):
+            self.body.write_text(draft+"\n\n"+block+"\n")
+            with self.subTest(block=block), self.assertRaisesRegex(ValueError, "^S3: management metadata"):
+                D.candidate_files(**self.args)
+        self.body.write_text(draft)
+        self.assertEqual(before, io.tree(self.repo))
+        self.body.write_text(draft+'\n示例：`const row = '+record+';`。\n')
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
