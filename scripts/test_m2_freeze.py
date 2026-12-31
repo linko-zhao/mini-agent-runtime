@@ -262,3 +262,101 @@ class Freeze(unittest.TestCase):
         self.rejected("S3", frozen=receipt)
         _save(self.repo, ".git/objects/info/alternates", b"/unapproved\n")
         self.rejected("S1", frozen=receipt, research=research)
+
+    def _resource(self, name, raw):
+        _save(self.args["repo"]/"src", name, raw)
+        self.args["research"]["resources"][name] = dict(origin="local v1", sha256=io.sha(raw))
+
+    def test_nested_records(self):
+        self.body.write_text(self.body.read_text()+"\n[轨迹](trace.json)\n")
+        for container in ([{"runId": "a", "agentId": "b", "taskId": "c"}],
+                          {"series": [1, {"nested": [{"approval": True}]}]}):
+            self._resource("trace.json", io.encode(container))
+            self.rejected("S3")
+        self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
+
+    def test_svg_references(self):
+        self.body.write_text(self.body.read_text()+"\n![图](img.svg)\n")
+        self.args["research"].setdefault("figures", {})["img.svg"] = "只读一次"
+        for body in ('<image href="https&#58;&#47;&#47;example.com/1"/>',
+                     '<image href="missing.png"/>', '<use href="#missing"/>',
+                     '<g xmlns:x="http://www.w3.org/1999/xlink" x:href="//outside/img"/>',
+                     '<script/>', '<animate attributeName="href"/>',
+                     '<g style="fill:u&#114;l(https://outside)"/>', '<g onload="foo()"/>'):
+            with self.subTest(body=body):
+                self._resource("img.svg", f"<svg>{body}</svg>".encode())
+                self.rejected("S3")
+        self._resource("img.svg", b'<!DOCTYPE svg><svg/>')
+        self.rejected("S3")
+        self._resource("img.svg", b'<svg><g id="x"/><use href="#x"/></svg>')
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 3)
+
+    def test_data_floats_and_text_fence(self):
+        parent = self.parent/"enhanced"
+        parent.mkdir()
+        self.args = fixture(parent, enhanced=True)
+        body = self.args["repo"]/"src/content.md"
+        body.write_text(body.read_text()+"\n```text\n计数 = 1\n```\n")
+        for raw in (b"[1e999]", b"[NaN]", b"[Infinity]", b'[{"agentId":"a"}]'):
+            self._resource("data.txt", raw)
+            self.rejected("S3")
+        self._resource("data.txt", b"[1.5]")
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 4)
+
+    def test_each_mermaid_needs_its_own_conclusion(self):
+        draft = self.body.read_text()
+        figures = self.args["research"].setdefault("figures", {})
+        if "mermaid" not in figures:
+            draft += "\n```mermaid\nflowchart LR\nA --> B\n```\n\n请求只读一次。\n"
+            figures["mermaid"] = "请求只读一次"
+        self.body.write_text(draft+"\n```mermaid\nflowchart LR\nP --> Q\n```\n\n流程止于 Q。\n")
+        self.rejected("S3")
+        figures["mermaid"] = ["请求只读一次", "流程止于 Q"]
+        self.assertTrue(D.candidate_files(**self.args)["evidence"]["mermaid"])
+
+    def test_retry_after_ref_publication(self):
+        first = D.candidate_files(**self.args)
+        ref = "refs/m2/" + first["origin"]["recordCommit"]
+        state = io.tree(self.repo)
+        stamps = {path: path.stat().st_mtime_ns for path in (self.repo/".git").rglob("*")}
+        self.assertEqual(D.candidate_files(**self.args), first)
+        self.assertEqual(state, io.tree(self.repo))
+        self.assertEqual({p: p.stat().st_mtime_ns for p in stamps}, stamps)
+        base = first["origin"]["baseCommit"]
+        _git(self.repo, "update-ref", ref, base)
+        self.rejected("S3")
+        self.assertEqual(_git(self.repo, "rev-parse", ref).decode().strip(), base)
+
+    def test_source_precedes_missing_copy(self):
+        frozen = D.candidate_files(**self.args)
+        changed = copy.deepcopy(self.args["research"])
+        changed["citations"][0]["attachment"] = "missing.go"
+        self.rejected("S3", research=changed)
+        self.rejected("S3", frozen=frozen, research=changed)
+        raw = b"[2]"
+        (self.src/"data.txt").write_bytes(raw)
+        self.args["research"]["resources"]["data.txt"]["sha256"] = io.sha(raw)
+        self.rejected("S3", frozen=frozen)
+        (self.src/"data.txt").unlink()
+        self.args["research"]["resources"]["data.txt"]["origin"] = "revised"
+        self.rejected("S2", frozen=frozen)
+
+    def test_exact_scenario_and_visible_measurement_claims(self):
+        draft = self.body.read_text()
+        for old, new in (("R0-X01A", "R0-X01AB"), ("R0-X01A", "other-R0-X01A"),
+                         ("R0-X01A 推演", "R0-X01A 非实测"), ("如何计数", "Driver 实测结果"),
+                         ("如何计数", "Driver **实测**结果"), ("结论", "实测结果")):
+            self.body.write_text(draft.replace(old, new))
+            with self.subTest(new=new):
+                self.rejected("S2")
+        self.body.write_text(draft+"\n本例为推演，非实测。\n")
+        result = D.candidate_files(**self.args)
+        self.assertEqual(result["evidence"]["proof"]["scenarios"][0]["mode"], "推演")
+
+    def test_each_scenario_has_its_own_label(self):
+        cases = [{"id": "R0-X01A", "mode": "实测"}, {"id": "R0-X01B", "mode": "推演"}]
+        D._scenario_markers(cases, ["R0-X01A 实测，R0-X01B 推演"])
+        for lines in (["R0-X01A 推演，R0-X01B 实测"], ["R0-X01A 实测，R0-X01B"],
+                      ["R0-X01A 非实测，R0-X01B 推演"]):
+            with self.assertRaises(ValueError):
+                D._scenario_markers(cases, lines)

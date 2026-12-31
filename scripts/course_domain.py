@@ -114,6 +114,30 @@ def _check_blob(repo, commit, name):
         raise ValueError(f"engineering original differs from {commit}: {name}")
 
 
+def _scenario_markers(cases, display):
+    """Require each visible ID to have its own positive evidence label."""
+    modes = {case["id"]: case["mode"] for case in cases}
+    ids = "|".join(re.escape(key) for key in modes)
+    marker = re.compile(r"(?<![A-Za-z0-9_-])(" + ids + r")(?![A-Za-z0-9_-])")
+    labelled = set()
+    for line in display:
+        line = re.sub(r"(?:非|未|不是|没有|并非|不属于)\s*(?:实测|推演)", "", line)
+        pieces = marker.split(line)
+        prefix = pieces[0]
+        if "实测" in prefix and len(pieces) == 1 and set(modes.values()) != {"实测"}:
+            raise ValueError("unsubstantiated measurement")
+        for index in range(1, len(pieces), 2):
+            key, scope = pieces[index:index+2]
+            if index == 1 and len(pieces) == 3:
+                scope = prefix + scope
+            if "实测" in scope and modes[key] != "实测":
+                raise ValueError(f"false measurement: {key}")
+            if modes[key] in scope:
+                labelled.add(key)
+    if labelled != modes.keys():
+        raise ValueError("missing Scenario ID or evidence label")
+
+
 def _mar_sources(repo, selection, research, *, doc=None, data=None):
     """Account separately for accepted code, main's handoff and actual teaching claims."""
     import toolkit_evidence_inputs as io
@@ -124,14 +148,13 @@ def _mar_sources(repo, selection, research, *, doc=None, data=None):
     require(research["main"] == main and research["sourceSha"] == source
             and research["lessonId"] == selection["lessonId"], "research version")
     if doc is not None:
+        _scenario_markers(research["scenarios"], doc["display"])
         for case in research["scenarios"]:
-            for field in ("id", "mode", "input", "prediction", "steps", "counts",
+            for field in ("input", "prediction", "steps", "counts",
                           "snapshot", "feedback", "answer"):
                 require(case[field].strip() and case[field] in doc["text"], f"Scenario {field}")
             require(doc["text"].index(case["prediction"]) < doc["text"].index(case["answer"]),
                     "Scenario prediction")
-        if "实测" in doc["text"]:
-            require(all(case["mode"] == "实测" for case in research["scenarios"]), "false measurement")
         citations = research["citations"]
         require(all(block in [c["excerpt"] for c in citations] for block in doc["code"]),
                 "unverified source fence")
