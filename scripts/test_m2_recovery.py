@@ -81,7 +81,7 @@ class Recovery(unittest.TestCase):
     def select(self, repo, lesson, auth, *, context, selection=None):
         self.assertEqual(lesson, 'B')
         self.assertEqual(repo, self.root / 'main')
-        fixed = dict(self.fixed, authorizationDigest=io.digest(auth), target=auth['target'],
+        fixed = dict(self.fixed, runId=context['runId'], authorizationDigest=io.digest(auth), target=auth['target'],
                      gate=context['gate'], prerequisites=context['prerequisites'])
         q = {k: dict(ok=False) for k in ('content', 'build', 'handoff', 'publish')}
         q['content']['ok'] = bool(context['prerequisites'] and auth['lessons'] == [lesson])
@@ -89,8 +89,9 @@ class Recovery(unittest.TestCase):
         return dict(selection=fixed, qualifications=q)
 
     def start(self):
-        current = self.select(self.root / 'main', 'B', self.auth, context=self.context)
         self.id = P.M2Run.reserve(self.auth)
+        self.context.update(runId=self.id, lock=None)
+        current = self.select(self.root / 'main', 'B', self.auth, context=self.context)
         self.context.update(runId=self.id, lock=self.id)
         s = P.M2Run.start(self.auth, current, controller='ctl', basis=basis(),
                           matrix={'teaching': ['transfer']}, run_id=self.id)
@@ -114,14 +115,24 @@ class Recovery(unittest.TestCase):
         files = io.inventory(src)
         cid = io.digest(dict(schema='candidate.v1', files=files))
         evidence = dict(repository='fixture')
-        archive = commit(repo)
+        def snapshot(parent):
+            # S3 creates new objects, never changes the primary index or HEAD.
+            env = dict(os.environ, GIT_INDEX_FILE=str(self.root / 'fixture-index'))
+            def git(*args):
+                return subprocess.check_output(['git', '-c', 'user.name=Fixture',
+                    '-c', 'user.email=x@invalid', *args], cwd=repo, env=env).decode().strip()
+            git('read-tree', parent)
+            git('add', '.')
+            return git('commit-tree', git('write-tree'), '-p', parent, '-m', 'fixture [skip ci]')
+        archive = snapshot(self.auth['main'])
         manifest = dict(schema='m2.v1', selection=s.run['selection'], archiveCommit=archive,
                         files=files, candidateId=cid, evidenceDigest=io.digest(evidence))
         (repo / '.m2').mkdir()
         name = '.m2/manifest.json'
         (repo / name).write_bytes(io.encode(manifest))
         (repo / '.m2/domain.json').write_bytes(io.encode(evidence))
-        record = commit(repo)
+        record = snapshot(archive)
+        shutil.rmtree(repo / '.m2')
         io.git(repo, 'update-ref', 'refs/m2/' + record, record)
         origin = dict(repository='fixture', lessonId='B', resourceRoot='src', baseCommit=self.auth['main'],
                       archiveCommit=archive, recordCommit=record, kind='new', candidateId=cid,
@@ -177,6 +188,7 @@ class Recovery(unittest.TestCase):
         shutil.copy(self.product / '.hidden', out)
         shutil.rmtree(self.product)
         s.reconcile()
+        self.assertEqual(self.audit(s), 'S8')
         before = s.path.stat()
         self.assertFalse(s.begin('send', first))
         self.assertEqual(before, s.path.stat())
@@ -192,6 +204,127 @@ class Recovery(unittest.TestCase):
         self.assertEqual(self.audit(s), 'S8')
         self.assertIsNone(s.run['deliveryStatus'])
 
+    def test_stage_ceiling_and_requalification(self):
+        s = self.start()
+        candidate = self.freeze(s)
+        self.assertEqual(self.audit(s, browser='new'), 'S4')
+        self.assertEqual(self.audit(s, research='r2'), 'S2')
+        self.assertEqual(self.audit(s, research='r2', delivery='d2'), 'S2')
+        s.close()
+        s = self.recover()
+        with self.assertRaises(ValueError):
+            s.freeze(candidate)
+        self.context['prerequisites'] = None
+        self.assertEqual(self.audit(s), 'S1')
+        with self.assertRaises(ValueError):
+            s.freeze(candidate)
+        self.context['prerequisites'] = 'prev'
+        self.assertEqual(self.audit(s), 'S1')
+        s.freeze(candidate)
+        self.assertEqual(s.run['stage'], 'S4')
+
+    def test_new_recipe_and_destination_survive_restart(self):
+        s = self.ready()
+        self.assertEqual(self.audit(s, recipe='tool2'), 'S6')
+        s.close()
+        s = self.recover()
+        self.assertEqual(self.audit(s, recipe='tool2'), 'S6')
+        s.adapter_id()
+        with self.assertRaises(ValueError):
+            s.record('S6', E.ref(s.root, s.root / 'S6'), product=self.product, entry='index.html', tool=tool())
+        changed = tool()
+        changed['runtime']['python'] = 'new'
+        s.record('S6', self.proof(s, 'build2'), product=self.product, entry='index.html', tool=changed)
+        s.record('S7', self.proof(s, 'verify2'))
+        self.assertEqual(self.audit(s, recipe='tool2'), 'S8')
+        new = dict(root='out', path='two')
+        self.assertEqual(self.audit(s, recipe='tool2', destination=new), 'S8')
+        receipt = E.m2_delivery(s.run, new, self.product)
+        self.assertTrue(s.begin('new', receipt))
+        shutil.copytree(self.product, self.root / 'out/two')
+        s.reconcile()
+        s.close()
+        s = self.recover()
+        self.assertEqual(self.audit(s, recipe='tool2', destination=new), 'S8')
+        self.assertFalse(s.begin('new', receipt))
+        self.assertEqual(s.run['deliveryStatus']['status'], 'Delivered')
+
+    def test_delivery_preconditions(self):
+        s = self.ready()
+        receipt = E.m2_delivery(s.run, basis()['destination'], self.product)
+        for bad in (dict(receipt, destination=dict(root='out', path='other')),
+                    dict(receipt, deliveryId='0'*64), dict(receipt, files=receipt['files'][1:])):
+            with self.assertRaises(ValueError):
+                s.begin('send', bad)
+        data = self.repo / 'src/data.txt'
+        saved = data.read_bytes()
+        data.write_text('changed')
+        with self.assertRaises(ValueError):
+            s.begin('send', receipt)
+        data.write_bytes(saved)
+        occupied = self.root / 'out/one'
+        occupied.mkdir()
+        with self.assertRaises(ValueError):
+            s.begin('send', receipt)
+        occupied.rmdir()
+        (self.product / '.hidden').unlink()
+        with self.assertRaises(ValueError):
+            s.begin('send', receipt)
+        self.assertIsNone(s.run['pending'])
+
+    def test_task_matrix_and_receipts(self):
+        s = self.start()
+        proof = self.proof(s, 'task')
+        with self.assertRaises(ValueError):
+            s.task('preflight', 'select', 'seat', ['map'], [], proof)
+        s.task('preflight', 'select', 'seat', ['preflight', 'map'], [], proof)
+        self.freeze(s)
+        (s.root / 'task').write_text('tampered')
+        self.assertEqual(self.audit(s), 'S1')
+        self.assertEqual(s.run['status'], 'Blocked')
+
+    def test_chain_rewind_and_branch(self):
+        s = self.start()
+        raw = s.path.read_bytes()
+        s.begin('dispatch', {'task': 'one'})
+        latest = s.path.read_bytes()
+        s.close()
+        s.path.write_bytes(raw)
+        with self.assertRaises(ValueError):
+            self.recover()
+        s.path.write_bytes(latest)
+        branch = E.encode(dict(E.parse(latest), reason='other action'))
+        orphan = s.root / 'history' / (E.digest(branch) + '.json')
+        orphan.write_bytes(branch)
+        with self.assertRaises(ValueError):
+            self.recover()
+        orphan.unlink()
+        s = self.recover()
+        self.assertEqual(self.audit(s), 'reconcile')
+        s.reconcile(observe=lambda key: {'task': 'one'} if key == 'dispatch' else None)
+        self.assertEqual(self.audit(s), 'S1')
+
+    def test_dirty_baseline_and_protected_copy(self):
+        dirty = self.root / 'main/.foreign'
+        dirty.write_bytes(b'dirty')
+        with self.assertRaises(ValueError):
+            self.start()
+        dirty.unlink()
+        s = self.start()
+        (self.repo / '.unexpected').mkdir()
+        self.assertEqual(self.audit(s), 'S1')
+        (self.repo / '.unexpected').rmdir()
+        io.git(self.repo, 'update-ref', 'refs/heads/other', self.auth['main'])
+        self.assertEqual(self.audit(s), 'S1')
+        self.assertEqual(s.run['status'], 'Blocked')
+
+    def test_wrong_reserved_id(self):
+        self.context['runId'] = str(uuid.uuid4())
+        current = self.select(self.root / 'main', 'B', self.auth, context=self.context)
+        with self.assertRaises(ValueError):
+            P.M2Run.start(self.auth, current, controller='ctl', basis=basis(),
+                          run_id=P.M2Run.reserve(self.auth))
+
     def test_content(self):
         self.auth.update(target='content', mode=None, builder=None)
         s = self.ready()
@@ -199,6 +332,8 @@ class Recovery(unittest.TestCase):
         receipt = E.m2_delivery(s.run, basis()['destination'], self.repo / 'src')
         self.assertIsNone(receipt['pageId'])
         self.assertFalse(s.run['calls'])
+        self.assertEqual(self.audit(s, recipe='unused', browser='unused'), 'S8')
+        self.assertEqual(s.run['contentStatus'], 'Content Ready')
         with self.assertRaises(ValueError):
             s.adapter_id()
 
@@ -221,9 +356,9 @@ class Recovery(unittest.TestCase):
         with self.assertRaises(BlockingIOError):
             self.recover()
         receipt = self.proof(s, 'task')
-        s.task('preflight', 'select', 'seat', ['map'], [], receipt)
+        s.task('preflight', 'select', 'seat', ['preflight', 'map'], [], receipt)
         with self.assertRaises(ValueError):
-            s.task('research', 'study', 'seat', ['source'], [], receipt)
+            s.task('research', 'study', 'seat', ['research', 'source'], [], receipt)
         for field in ('gate', 'prerequisites', 'lock'):
             saved = self.context[field]
             self.context[field] = 'other'
@@ -266,3 +401,45 @@ class Original(unittest.TestCase):
         self.assertTrue(all(old[key] is None for key in ('deliveryStatus','publicationStatus','gateB','learning')))
         with self.assertRaises(subprocess.CalledProcessError):
             E.legacy_snapshot(E.REPO, dict(run, mainCommit='f'*40))
+
+    def test_legacy_anchor_and_no_progress(self):
+        run = P.load(E.REPO / 'docs/acceptance/L01/v030/run.json')
+        for change in ('main', 'inputs', 'candidate'):
+            altered = deepcopy(run)
+            if change == 'main':
+                altered['mainCommit'] = run['authorization']['baseline']
+            else:
+                page = altered['pages'][-1]
+                if change == 'inputs':
+                    page['inputs'].pop()
+                else:
+                    page['candidateId'] = '0'*64
+                del page['pageId']
+                page['pageId'] = altered['pageId'] = E.fingerprint(page)
+            with self.assertRaises(ValueError):
+                E.legacy_snapshot(E.REPO, altered)
+        for outcome in ('failed', 'cancelled'):
+            interrupted = deepcopy(run)
+            interrupted.update(status='Blocked', checkpoint=dict(run['checkpoint'], next='review'))
+            interrupted['tasks'][-1].update(execution=outcome, result='fail' if outcome == 'failed' else 'not_run')
+            snapshot = E.legacy_snapshot(E.REPO, interrupted)
+            self.assertTrue(all(snapshot[k] is None for k in
+                                ('deliveryStatus', 'publicationStatus', 'gateB', 'learning')))
+
+    def test_legacy_alias_original_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            io.git(repo, 'init', '-q')
+            name = 'docs/course-v2/pipeline.md'
+            (repo / name).parent.mkdir(parents=True)
+            (repo / name).write_text('fixture')
+            alias = repo / 'docs/course-archive/main-2026-12-14/course-v2/pipeline.md'
+            alias.parent.mkdir(parents=True)
+            alias.symlink_to('../../../course-v2/pipeline.md')
+            original = commit(repo)
+            alias.unlink()
+            alias.symlink_to('../../../course-v2/other.md')
+            changed = commit(repo)
+            with self.assertRaises(ValueError):
+                E.legacy_alias(repo, changed, [name])
+            E.legacy_alias(repo, original, [name])

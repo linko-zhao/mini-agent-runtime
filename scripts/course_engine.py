@@ -443,18 +443,58 @@ def m2_roots(auth, *, recheck=False):
 
 
 def m2_workspace(run):
+    """Anchor main to HEAD, then protect both trees outside the isolated draft."""
     import toolkit_evidence_inputs as io
-    from toolkit_evidence_domain import WATCH
+    import toolkit_evidence_domain as history
 
     auth = run['authorization']
     require(m2_roots(auth, recheck=True) == run['roots'], 'S1: replaced root')
-    main = Path(auth['roots']['main'])
-    watch = sorted(set(WATCH).union(domain.protected_paths(main)))
-    snapshot, _, _ = io.local(main, watch)
-    require(snapshot['head'] == run['selection']['main'], 'S1: main commit')
+    main, repo = (Path(auth['roots'][key]) for key in ('main', 'git'))
+    watch = sorted(set(history.WATCH).union(domain.protected_paths(main)))
+    snapshot, _, status = io.local(main, watch)
+    require(snapshot['head'] == run['selection']['main'] and not status, 'S1: dirty main or wrong HEAD')
+    refs = snapshot['refs']
+    for name, oid in getattr(history, 'REFS', {}).items():
+        ref = 'refs/remotes/origin/' + name
+        if ref in refs or auth['courseId'] != 'C':
+            require(refs.get(ref) == oid, 'S1: archive ref ' + name)
+    if auth['courseId'] != 'C':
+        pins = auth.get('protectedRefs', {})
+        require(refs.get('refs/remotes/origin/main') == auth['main'] and pins and
+                all(refs.get(ref) == validate('commit', oid) for ref, oid in pins.items()),
+                'S1: missing or changed protected references')
+
+    # Ignore only the authorized draft and the immutable, content-addressed
+    # refs added by S3. No ordinary branch, tracked path or index may change.
+    root = io.relative(run['selection']['resourceRoot'])
+    copy, _, status = io.local(repo, [])
+    require(copy['head'] == snapshot['head'] and copy['indexSha256'] == snapshot['indexSha256']
+            and all(row.startswith('?? ') and within(row[3:], [root])
+                    for row in status.decode().split('\0') if row), 'S1: isolated Git drift')
+    copy.pop('gitStatus')
+    copy['entries'] = [item for item in copy['entries'] if not within(item['path'], [root])]
+    copy['refs'] = {ref: oid for ref, oid in copy['refs'].items() if ref != 'refs/m2/' + oid}
+    if 'protection' not in run:
+        def physical_files(data):
+            return [item for item in data['entries'] if item['type'] != 'dir']
+        require(physical_files(copy) == physical_files(snapshot), 'S1: isolated baseline drift')
+        for key, value in (('main', snapshot), ('git', copy)):
+            expected = auth.get('protectedTrees', {}).get(key)
+            if auth['courseId'] != 'C' or expected is not None:
+                require(expected == io.digest(value), 'S1: unverified baseline ' + key)
+    protection = dict(main=snapshot, git=copy)
     if 'protection' in run:
-        require(snapshot == run['protection'], 'S1: protected main changed')
-    return snapshot
+        require(protection == run['protection'], 'S1: protected workspace changed')
+    return protection
+
+
+def m2_destination(auth, destination):
+    import toolkit_evidence_inputs as io
+
+    validate('m2Destination', destination)
+    path = io.relative(destination['path'])
+    require(within(path, auth.get('destinations', [])), 'S8: destination outside scope')
+    return at(Path(auth['roots']['out']), path)
 
 
 def m2_candidate(repo, selection, frozen):
@@ -547,9 +587,7 @@ def m2_delivery(run, destination, product):
     import toolkit_evidence_inputs as io
 
     selection, auth = run['selection'], run['authorization']
-    validate('m2Destination', destination)
-    path = io.relative(destination['path'])
-    require(within(path, auth.get('destinations', [path])), 'S8: destination outside scope')
+    m2_destination(auth, destination)
     files = io.inventory(product)
     candidate = run['candidate']
     page_id = None
@@ -566,6 +604,30 @@ def m2_delivery(run, destination, product):
     return dict(data, deliveryId=io.digest(data))
 
 
+def legacy_alias(repo, oid, paths):
+    import toolkit_evidence_inputs as io
+    alias = 'docs/course-archive/main-2026-12-14/course-v2/pipeline.md'
+    require(io.git(repo, 'ls-tree', oid, '--', alias).startswith(b'120000 blob ')
+            and io.git(repo, 'cat-file', 'blob', oid + ':' + alias) == b'../../../course-v2/pipeline.md'
+            and 'docs/course-v2/pipeline.md' in paths, 'legacy archive alias')
+
+
+def _legacy_blobs(repo, oid, items):
+    """Read all original bytes in one local Git process, with no fallback to HEAD."""
+    import io
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env.update(GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1', GIT_OPTIONAL_LOCKS='0')
+    batch = ''.join(oid + ':' + item['path'] + '\n' for item in items)
+    stream = io.BytesIO(subprocess.check_output(['git', 'cat-file', '--batch'], cwd=repo,
+                                               env=env, input=batch.encode()))
+    for item in items:
+        header = stream.readline().split()
+        require(len(header) == 3 and header[1] == b'blob', 'missing legacy blob: ' + item['path'])
+        data = stream.read(int(header[2]))
+        require(stream.read(1) == b'\n' and digest(data) == item['sha256'], 'legacy blob: ' + item['path'])
+    require(not stream.read(), 'unexpected Git output')
+
+
 def legacy_snapshot(repo, run):
     """Offline replay. No current build_inputs, worktree substitution or status promotion."""
     import toolkit_evidence_inputs as io
@@ -577,8 +639,19 @@ def legacy_snapshot(repo, run):
         io.full_oid(repo, oid)
         require(io.git(repo, 'cat-file', '-t', oid) == b'commit\n', 'missing original commit')
 
+    candidates = {c['candidateId'] for c in run['candidates']}
+    require(all(c['lessonId'] == run['lessonId'] for c in run['candidates'])
+            and all(p['candidateId'] in candidates and
+                    (p['pageId'] != run['pageId'] or p['candidateId'] == run['candidateId'])
+                    for p in run['pages']), 'legacy page candidate mismatch')
     commit(run['mainCommit'])
     commit(run['authorization']['baseline'])
+    raw = io.read(REPO / 'docs/acceptance/L01/v030/run.json')
+    require(digest(raw) == 'e6c160a904df7319e20f613b8ae96eba288cce30f6a7eb1408b0ef884f848c56',
+            'missing original L01 run')
+    original = io.decode(raw)
+    keys = ('runId', 'lessonId', 'authorization', 'mainCommit', 'candidateId', 'pageId', 'candidates', 'pages')
+    require(all(run[k] == original[k] for k in keys), 'legacy snapshot not anchored')
     for group, key, revision, items in [('candidates', 'candidateId', 'sourceCommit', 'files'),
                                         ('pages', 'pageId', 'buildCommit', 'inputs')]:
         for obj in run[group]:
@@ -588,14 +661,9 @@ def legacy_snapshot(repo, run):
                     'legacy identity mismatch')
             paths = [x['path'] for x in obj[items]]
             require(paths == sorted(set(paths)), 'legacy file list')
-            for item in obj[items]:
-                blob = io.git(repo, 'cat-file', 'blob', oid + ':' + item['path'])
-                require(digest(blob) == item['sha256'], 'legacy blob: ' + item['path'])
+            _legacy_blobs(repo, oid, obj[items])
             if group == 'pages':
-                alias = 'docs/course-archive/main-2026-12-14/course-v2/pipeline.md'
-                require(io.git(repo, 'ls-tree', oid, '--', alias).startswith(b'120000 blob ')
-                        and io.git(repo, 'cat-file', 'blob', oid + ':' + alias) == b'../../../course-v2/pipeline.md'
-                        and 'docs/course-v2/pipeline.md' in paths, 'legacy archive alias')
+                legacy_alias(repo, oid, paths)
         require(run[key] is None or any(obj[key] == run[key] for obj in run[group]), 'legacy pointer')
     return dict(runId=run['runId'], status=run['status'], candidateId=run['candidateId'],
                 pageId=run['pageId'], deliveryStatus=None, publicationStatus=None,

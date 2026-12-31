@@ -191,9 +191,14 @@ class M2Run:
                 and fixed['courseId'] == auth['courseId'] and fixed['main'] == auth['main']
                 and fixed['baseline'] == auth['baseline'] and fixed['target'] == auth['target']
                 and fixed['resourceRoot'] == auth['resources'][lesson], 'S1: selection or authority')
-        require(set(basis) == set(M2_BASIS) and all(basis.values()), 'missing approval basis')
+        required = set(M2_BASIS)
+        if auth['target'] == 'content':
+            required -= {'recipe', 'browser'}
+        require(required <= basis.keys() <= M2_BASIS.keys() and all(basis[k] for k in required),
+                'missing approval basis')
         identities = engine.m2_roots(auth)
-        run_id = run_id or cls.reserve(auth)
+        run_id = run_id or fixed.get('runId')
+        require(run_id and run_id == fixed.get('runId'), 'S1: selection for another run')
         root = at(Path(auth['roots']['log']), validate('m2UUID', run_id))
         require(load(root / 'reservation.json') == dict(runId=run_id, auth=fingerprint(auth)),
                 'S1: reservation mismatch')
@@ -206,7 +211,7 @@ class M2Run:
         run['protection'] = workspace(run)
         session = cls(root, run, new=True)
         try:
-            session.save('S1: reserved lesson')
+            session._save('S1: reserved lesson')
             return session
         except BaseException:
             session.close()
@@ -224,14 +229,20 @@ class M2Run:
         try:
             session._guard()
             require(raw == io.read(root / 'run.json'), 'checkpoint changed')
+            chain = set()
             while True:
                 checkpoint = root / 'history' / (digest(raw) + '.json')
                 require(checkpoint.is_file() and io.read(checkpoint) == raw, 'edited checkpoint')
-                previous = io.decode(raw)['previous']
+                require(checkpoint not in chain, 'history cycle')
+                chain.add(checkpoint)
+                history = io.decode(raw)
+                session.used.update(a['receipt']['sha256'] for a in history['approvals'].values())
+                previous = history['previous']
                 if not previous:
                     break
                 raw = io.read(root / 'history' / (validate('sha', previous) + '.json'))
                 require(digest(raw) == previous, 'broken history')
+            require(set((root / 'history').iterdir()) == chain, 'forked or incomplete checkpoint')
             return session
         except BaseException:
             session.close()
@@ -240,11 +251,14 @@ class M2Run:
     def __init__(self, root, run, *, new):
         import course_engine as engine
         self.root, self.run = root, parse(encode(run))
+        self.used = set()
+        self.audited = new
         self.path = root / 'run.json'
         self.head = None if new else fingerprint(run)
         require(engine.m2_roots(run['authorization']) == run['roots'], 'S1: replaced root')
         name = fingerprint([run['selection']['courseId'], run['selection']['lessonId']])
         self.lock = at(root.parent, '.locks/' + name)
+        self.tip = self.lock.with_suffix('.head')
         self.owner = encode(dict(controller=run['controllerId'], runId=root.name))
         if new:
             import toolkit_evidence_inputs as io
@@ -258,12 +272,16 @@ class M2Run:
             self.close()
             raise
 
-    def _guard(self):
+    def _guard(self, *, saving=False):
         import course_engine as engine
         require(not self.handle.closed and os.path.samestat(self.lock.stat(), os.fstat(self.handle.fileno()))
                 and read(self.lock) == self.owner, 'S1: external lock')
         require(engine.m2_roots(self.run['authorization'], recheck=True) == self.run['roots'], 'S1: root drift')
-        require((digest(read(self.path)) if self.path.exists() else None) == self.head, 'stale checkpoint')
+        require((digest(read(self.path)) if self.path.exists() else None) == self.head
+                and (read(self.tip).decode() if self.tip.exists() else None) == self.head,
+                'stale or incomplete checkpoint')
+        if not saving and self.head:
+            require(fingerprint(self.run) == self.head, 'uncommitted record change')
 
     def __enter__(self):
         return self
@@ -275,22 +293,33 @@ class M2Run:
         self.close()
 
     def save(self, reason, *, status='Running'):
-        import toolkit_evidence_inputs as io
         self._guard()
+        require(self.audited and not self.run['pending'], 'audit required')
+        self._save(reason, status=status)
+
+    def _save(self, reason, *, status='Running'):
+        import toolkit_evidence_inputs as io
+        self._guard(saving=True)
         r = self.run
         r.update(reason=reason, status=status, previous=self.head, at=now())
         raw = io.encode(validate('m2Run', r))
         persist(at(self.root, 'history/' + digest(raw) + '.json'), raw)
-        self._guard()
+        self._guard(saving=True)
         persist(self.path, raw, replace=True)
+        persist(self.tip, digest(raw).encode(), replace=True)
         self.head = digest(raw)
         self.run = io.decode(raw)
         self._guard()
 
     def _idle(self):
         self._guard()
-        require(not self.run['pending'], 'reconcile pending action first')
+        require(not self.run['pending'] and self.audited and self.run['status'] == 'Running',
+                'reconcile and audit before continuing')
         workspace(self.run)
+        for task in self.run['tasks']:
+            self._check_task(task)
+        for stage in self.run['approvals']:
+            self._check_approval(stage)
 
     def freeze(self, frozen):
         import course_engine as engine
@@ -301,18 +330,18 @@ class M2Run:
             require(frozen['roots'] == {k: v[0][:2] for k, v in r['roots'].items()}, 'S1: freeze roots')
         self._invalidate('S3')
         r.update(candidate=frozen, contentStatus='Draft', stage='S4')
-        self.save('S3: frozen Draft')
+        self._save('S3: frozen Draft')
 
     def adapter_id(self):
         self._idle()
         r = self.run
-        require(r['authorization']['builder'] == 'toolkit' and r['qualifications']['build']['ok']
+        require(r['stage'] == 'S6' and r['authorization']['builder'] == 'toolkit' and r['qualifications']['build']['ok']
                 and r['contentStatus'] == 'Content Ready', 'S6: no build authority')
         while True:
             call = str(uuid.uuid4())
             if call != r['runId'] and call not in r['calls']:
                 r['calls'].append(call)
-                self.save('S6: reserved invocation')
+                self._save('S6: reserved invocation')
                 return call
 
     def task(self, role, duty, agent, matrix, writes, receipt):
@@ -322,20 +351,40 @@ class M2Run:
         require(agent != r['controllerId'] and not any(
             t['agentId'] == agent or t['receipt']['sha256'] == receipt['sha256'] for t in r['tasks']),
             'repeated task identity')
-        verify(self.root, receipt)
         task = dict(taskId=str(uuid.uuid4()), role=role, duty=duty, agentId=agent, checks=matrix,
                     writes=writes, receipt=receipt, stage=r['stage'])
-        validate('m2Task', task)
+        self._check_task(task)
         r['tasks'].append(task)
-        self.save('task identity')
+        self._save('task identity')
         return task['taskId']
+
+    def _check_task(self, task):
+        validate('m2Task', task)
+        required = self.run['matrix'].get(task['role'])
+        require(required and set(required) <= set(task['checks']), 'missing task checks')
+        require(verify(self.root, task['receipt']).strip(), 'empty task receipt')
+
+    def _approval(self, stage, receipt, product=None):
+        r = self.run
+        require(verify(self.root, validate('file', receipt)).strip(), 'missing receipt')
+        previous = {k: v for k, v in r['approvals'].items() if k < stage}
+        basis = {k: v for k, v in r['basis'].items() if M2_BASIS[k] <= stage}
+        page_id = r['page']['pageId'] if stage >= 'S6' else None
+        return dict(receipt=receipt, candidateId=r['candidate']['origin']['candidateId'],
+                    pageId=page_id, product=product, basis=fingerprint([
+                        r['authorization'], r['selection'], r['matrix'], r['candidate'],
+                        previous, basis, receipt, page_id, product]))
+
+    def _check_approval(self, stage):
+        saved = self.run['approvals'][stage]
+        require(self._approval(stage, saved['receipt'], saved['product']) == saved, 'approval changed')
 
     def _invalidate(self, stage):
         r = self.run
         r['stage'] = stage
         r['approvals'] = {s: v for s, v in r['approvals'].items() if s < stage}
         if stage <= 'S5':
-            r['contentStatus'] = 'Draft' if r['candidate'] else None
+            r['contentStatus'] = 'Reviewed' if 'S4' in r['approvals'] else ('Draft' if r['candidate'] else None)
         if stage <= 'S6':
             r.update(page=None, buildStatus=None)
         if stage <= 'S7':
@@ -352,8 +401,9 @@ class M2Run:
         r = self.run
         require(r['stage'] == stage and stage in ('S4', 'S5', 'S6', 'S7'), 'wrong stage')
         require(verify(self.root, validate('file', receipt)).strip(), 'missing receipt')
-        require(receipt not in [a['receipt'] for a in r['approvals'].values()], 'reused receipt')
+        require(receipt['sha256'] not in self.used, 'reused receipt')
         cid = engine.m2_candidate(Path(r['authorization']['roots']['git']), r['selection'], r['candidate'])
+        location = None
         if stage == 'S4':
             r.update(stage='S5', contentStatus='Reviewed')
         elif stage == 'S5':
@@ -364,15 +414,16 @@ class M2Run:
             require(r['qualifications']['build']['ok'] and 'S5' in r['approvals'] and r['calls'],
                     'S6: no build authority')
             build_id = engine.m2_build(r['authorization'], r['candidate'], tool)
+            temp = Path(r['authorization']['roots']['temp'])
+            location = validate('path', str(safe(product).relative_to(temp)))
             page = engine.m2_page(cid, build_id, entry, product)
             r.update(stage='S7', buildStatus='Built', page=page)
         else:
             require('S6' in r['approvals'], 'S6 required')
             r.update(stage='S8', verificationStatus='Verified')
-        r['approvals'][stage] = dict(receipt=receipt, candidateId=cid, pageId=(r['page'] or {}).get('pageId'),
-            basis=fingerprint([r['authorization'], r['selection'], r['matrix'], r['approvals'],
-                               {k: v for k, v in r['basis'].items() if M2_BASIS[k] <= stage}]))
-        self.save(stage + ': evidence archived')
+        r['approvals'][stage] = self._approval(stage, receipt, location)
+        self._save(stage + ': evidence archived')
+        self.used.add(receipt['sha256'])
 
     def audit(self, authorization, basis, *, select, context):
         """Read pending effects before testing any changed authorization or inputs."""
@@ -382,12 +433,17 @@ class M2Run:
         if r['pending']:
             return 'reconcile'
         stage = 'S1'
+        self.audited = False
         try:
             workspace(r)
             fixed = r['selection']
             require(m2_auth(authorization) == r['authorization'] and r['rules'] == rules()
                     and context['lock'] == context['runId'] == r['runId'], 'authority or lock')
             lesson = fixed['lessonId']
+            require(fixed['runId'] == r['runId']
+                    and fixed['authorizationDigest'] == fingerprint(authorization)
+                    and checks(lesson, authorization['target'], r['matrix'], selection=fixed) == r['matrix'],
+                    'selection or mandatory matrix changed')
             # Only this journal can supply approval, build and delivery facts.
             context = parse(encode(context))
             state = context.setdefault('states', {}).setdefault(lesson, {})
@@ -408,30 +464,50 @@ class M2Run:
                              context=context, selection=parse(encode(fixed)))
             q = current['qualifications']
             require(current['selection'] == fixed and q['content']['ok'] is True, 'selection changed')
-            r['qualifications'] = q
-            require(set(basis) == set(M2_BASIS), 'incomplete basis')
-            for stage in ('S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'):
-                for name, point in M2_BASIS.items():
-                    if point == stage:
-                        require(basis[name] == r['basis'][name], name + ' changed')
+            r['qualifications'] = parse(encode(q))
+            content = authorization['target'] == 'content'
+            applicable = {k: point for k, point in M2_BASIS.items()
+                          if not content or point not in ('S6', 'S7')}
+            require(set(applicable) <= basis.keys() <= M2_BASIS.keys() and
+                    all(basis[k] for k in applicable), 'incomplete basis')
+            # A change to an unstarted phase only updates its future inputs.
+            # Never jump past the earliest unfinished phase, including on retry.
+            changed = min((point for k, point in applicable.items()
+                           if basis[k] != r['basis'][k]), default=None)
+            ceiling = min(r['stage'], changed) if changed else r['stage']
+            for stage in ('S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'):
+                if stage > ceiling or content and stage in ('S6', 'S7'):
+                    continue
+                for task in r['tasks']:
+                    if task['stage'] == stage:
+                        self._check_task(task)
                 if stage == 'S3' and r['candidate']:
                     engine.m2_candidate(Path(authorization['roots']['git']), fixed, r['candidate'])
                 if stage in r['approvals']:
-                    verify(self.root, r['approvals'][stage]['receipt'])
-                if stage == 'S6' and r['contentStatus'] == 'Content Ready' and authorization['target'] != 'content':
+                    self._check_approval(stage)
+                if stage == 'S6':
                     require(q['build']['ok'] is True, 'build ineligible')
-                if stage == 'S8' and r['deliveryStatus']:
-                    self.readback(r['receipts'][r['deliveryStatus']['key']])
+                if stage == 'S8':
+                    engine.m2_destination(authorization, basis['destination'])
+                    if r['deliveryStatus']:
+                        self.readback(r['receipts'][r['deliveryStatus']['key']])
+            if changed and changed <= r['stage']:
+                self._invalidate(changed)
+                if changed == 'S6':
+                    r['qualifications']['build'] = q['build']
+            r['basis'].update({key: basis[key] for key in applicable})
         except (*EXPECTED, subprocess.CalledProcessError) as error:
             self._invalidate(stage)
-            self.save(f'{stage}: {error}', status='Blocked')
+            self._save(f'{stage}: {error}', status='Blocked')
             return stage
-        self.save('same lesson requalified')
+        self._save('same lesson requalified')
+        self.audited = True
         return r['stage']
 
     def begin(self, key, expected):
         """Persist intent before a dispatch or side effect. False means already completed."""
-        self._idle()
+        import course_engine as engine
+        self._guard()
         r = self.run
         validate('id', key)
         if key in r['receipts']:
@@ -439,20 +515,33 @@ class M2Run:
             if expected.get('schema') == 'delivery.v1':
                 self.readback(expected)
             return False
+        self._idle()
         if expected.get('schema') == 'delivery.v1':
             require(r['stage'] == 'S8' and 'S5' in r['approvals']
                     and (r['authorization']['target'] == 'content' or 'S7' in r['approvals'])
                     and expected['destination'] == r['basis']['destination'], 'invalid delivery intent')
-        require(expected, 'missing intent')
+            auth = r['authorization']
+            destination = expected['destination']
+            target = engine.m2_destination(auth, destination)
+            require(target.parent.is_dir() and target.name not in os.listdir(target.parent),
+                    'occupied or unverified destination')
+            git_root = Path(auth['roots']['git'])
+            engine.m2_candidate(git_root, r['selection'], r['candidate'])
+            product = (at(git_root, r['selection']['resourceRoot']) if auth['target'] == 'content' else
+                       at(Path(auth['roots']['temp']), r['approvals']['S6']['product']))
+            require(engine.m2_delivery(r, destination, product) == expected, 'mismatched goods')
+        else:
+            require(expected and not ({'destination', 'deliveryId', 'files'} & expected.keys()),
+                    'missing or invalid intent')
         r['pending'] = dict(key=key, expected=expected)
-        self.save('reconcile first', status='Interrupted')
+        self._save('reconcile first', status='Interrupted')
         return True
 
     def readback(self, expected):
         import course_engine as engine
         r = self.run
         destination = validate('m2Destination', expected['destination'])
-        product = at(Path(r['authorization']['roots']['out']), destination['path'])
+        product = engine.m2_destination(r['authorization'], destination)
         require(engine.m2_delivery(r, destination, product) == expected, 'S8: partial or conflicting goods')
         return expected
 
@@ -466,14 +555,15 @@ class M2Run:
             actual = self.readback(expected) if delivery else observe(pending['key'])
             require(actual == expected, 'incomplete or unknown result')
         except EXPECTED as error:
-            self.save('reconciliation blocked: ' + str(error), status='Blocked')
+            self._save('reconciliation blocked: ' + str(error), status='Blocked')
             raise
         r['receipts'][pending['key']] = actual
         if delivery:
             status = 'Content Receipt' if actual['pageId'] is None else 'Delivered'
             r['deliveryStatus'] = dict(status=status, key=pending['key'])
         r['pending'] = None
-        self.save('readback complete')
+        self._save('readback complete')
+        self.audited = False
 
 
 class Session:
