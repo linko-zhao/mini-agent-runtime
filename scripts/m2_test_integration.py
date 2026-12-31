@@ -124,6 +124,30 @@ class Handoffs(unittest.TestCase):
             self.assertFalse(session.run["qualifications"]["build"]["ok"])
             self.assertRaises(ValueError, session.adapter_id)
 
+    def test_content_handoff_bound_to_recovered_candidate_and_approval(self):
+        with self.prepare(target="content") as session:
+            session.freeze(self.candidate())
+            self.review(session)
+            current = {key: self.fixed[key] for key in ("courseId", "version", "target")}
+            current.update(candidateId=session.run["candidate"]["origin"]["candidateId"],
+                           approval=session.run["approvals"]["S5"]["receipt"]["sha256"])
+            proofs = ("materials", "professional", "practice", "transfer")
+            current.update({key: io.digest([key, current["approval"]]) for key in proofs})
+        with self.recover() as session:
+            for change in (dict(version="old"), dict(courseId="other"), dict(target="plain"),
+                           dict(candidateId=io.digest("prior draft")), dict(approval=io.digest("prior S5")), {}):
+                with self.subTest(change=change):
+                    self.ctx["states"]["B"] = {**current, **change}
+                    self.assertEqual(self.audit(session), "S8")
+                    self.assertEqual(session.run["status"], "Running")
+                    self.assertEqual(session.run["selection"], self.fixed)
+                    q = session.run["qualifications"]
+                    self.assertTrue(q["content"]["ok"])
+                    self.assertEqual(q["handoff"]["ok"], not change)
+                    self.assertEqual(set(q["handoff"]["missing"]), set(proofs) if change else set())
+                    self.assertFalse(q["publish"]["ok"])
+                    self.assertIsNone(session.run["deliveryStatus"])
+
     def test_wrong_root_version_authority_and_lock(self):
         with self.prepare() as session:
             before = io.tree(self.repo)
