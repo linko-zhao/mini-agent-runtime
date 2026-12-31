@@ -104,7 +104,7 @@ python3 docs/course-v2/course_map.py check
 
 仅供[新路](production/README.md#m2v1)显式调用。现行生产入口、上文角色围栏、Lesson 与历史绑定保持原样。普通稿按[作者规范 1.0](../tools/learning-toolkit/authoring/learning-toolkit-authoring-1.0.md)交 UTF-8 `content.md`，按需附本地原件。无需作者生成课程元数据、AST 或配置。S3 使用已有 Python 解析器 markdown-it-py（兼容 3 与 4，仓内锁定 4.0.0），缺包即停，不执行脚本、不转换页面。
 
-**交接。** 冻结席在 04 核根且持锁后，传入 02 固定的 `selection`、同课重新核权的完整 `current`、原 `authorization` 和根外 S2 `research`。调用 `course_domain.candidate_files(git根Path, 课号, selection=..., current=..., authorization=..., research=...)`。由 05 负责实际派工。S2 原件的可执行合成例见 [fixture](../scripts/test_m2_freeze.py)。
+**交接。** 冻结席在 04 核根且持锁后，传入 02 固定的 `selection`、同课重新核权的完整 `current`、原 `authorization` 和根外 S2 `research`。调用 `course_domain.candidate_files(git根Path, 课号, selection=..., current=..., authorization=..., research=...)`。由 05 负责实际派工。S2 原件的可执行合成例见 [fixture](../scripts/m2_test_freeze.py)。
 
 - 研究席分别记课号、main 与 Accepted SHA。冻结席对照 main 的 Gate A 及工程交接，逐件核 Accepted 的 go.mod、cmd、internal 和 integration。citations 逐条给出 sha、path、起止行 start/end、保留换行的 excerpt 和可选本地 attachment。真实源码围栏逐字对应引文。纯文本、控制台输出分别用 text 或 console 围栏。固定链接使用完整 SHA 和 `#L起行-L止行`。本地资源另列 resources 来源与 SHA-256。只有 optionalLinks 明列的读者主动查证 HTTPS 链接可选用。
 - 设计席从静态正文定位 teaching 的目标、条件、步骤、状态、结果、结论、答案、限制，figures 记录每幅图的正文解释。多张 Mermaid 图在 mermaid 键下按出现顺序逐项列出图后解释。SVG 自包含，引用只能指向图内已有 ID。教学 JSON 允许有限小数，每层对象均须排除管理字段。scenarios 按选择顺序列 ID、输入、预测、步骤、计数、快照、反馈、答案与推演或实测标识。正文将完整 ID 和推演或实测标记写在同一段，标题也不得夸大证据。推演不用运行证据。实测还须提供 main 下 docs/architecture 内与该 SHA 和该条记录逐项相符的 Driver 观察原件，缺证拒冻。Scripted 或教学模拟不得外推。机器检查定位与字节，S4 另核实际推理、教学充分性和证据真伪。
