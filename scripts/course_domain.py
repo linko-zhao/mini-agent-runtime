@@ -382,7 +382,11 @@ def _select_v3(repo, lesson, auth, ctx, selection):
             continue
         fixed, q, reached, progress = _evaluate(repo, auth, ctx, graph, units, item)
         if selection is not None:
-            _require(_digest(fixed) == _digest(selection), "changed selection or prerequisite")
+            before, after = selection["prerequisites"], fixed["prerequisites"]
+            changed = {key for key in before.keys() | after.keys() if before.get(key) != after.get(key)}
+            changed.update(q["content"]["missing"])
+            _require(not changed, "changed or missing prerequisites: " + ", ".join(sorted(changed)))
+            _require(_digest(fixed) == _digest(selection), "changed selection")
         if progress or (selection is not None and q["content"]["ok"]):
             return json.loads(json.dumps(dict(selection=fixed, qualifications=q)))
         rejected[name] = dict(qualifications=q, reached=reached)
@@ -488,9 +492,15 @@ def _engineering(repo, auth, ctx, group):
     if auth["courseId"] == REPO:
         original = record["original"]
         _resource(original)
-        _check_blob(repo, sha, original)
-        if auth["approvals"][stage] != _digest(record) or hashlib.sha256(
-                _file(repo, original).read_bytes()).hexdigest() != record["approval"]:
+        try:
+            # A tree can resolve <sha>:<path> too. Bind the exact commit first.
+            if _s1_git(repo, "rev-parse", "--verify", sha + "^{commit}").strip() != sha.encode():
+                return None
+            blob = _s1_git(repo, "cat-file", "blob", f"{sha}:{original}")
+            if (auth["approvals"][stage] != _digest(record) or blob != _file(repo, original).read_bytes()
+                    or hashlib.sha256(blob).hexdigest() != record["approval"]):
+                return None
+        except (OSError, ValueError):
             return None
     return record
 

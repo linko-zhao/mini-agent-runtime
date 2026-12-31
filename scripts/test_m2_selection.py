@@ -1,4 +1,5 @@
 """Pure S1 examples. No controller, selection CLI, renderer or course writes."""
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -85,7 +86,9 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.choose()["selection"]["lessonId"], "C2")
         self.ctx["lock"] = self.ctx["runId"]
         self.ctx["facts"]["handoff"].pop("Prior")
-        self.assertRaisesRegex(ValueError, "S1", self.choose, "B", fixed)
+        self.assertRaisesRegex(ValueError, "S1.*handoff:Prior", self.choose, "B", fixed)
+        self.ctx["facts"]["handoff"]["Prior"] = "d" * 64
+        self.assertRaisesRegex(ValueError, "S1.*handoff:Prior", self.choose, "next", fixed)
         self.ctx["facts"]["handoff"]["Prior"] = PROOF
         self.graph["version"] = "g2"
         self.bind()
@@ -264,6 +267,28 @@ class Selection(unittest.TestCase):
         for forged in (SHA, tree, "d" * 40, SHA[:12]):
             self.auth["main"] = self.ctx["main"] = forged
             self.assertRaisesRegex(ValueError, "S1", self.choose)
+
+    def test_mar_review_requires_commit(self):
+        self.snapshot()
+        self.ctx["graph"] = self.graph = M.projection(self.repo)
+        self.auth.update(courseId=D.REPO, resources={"L06": "src"}, lessons=["L06"])
+        self.bind()
+        self.ctx["facts"] = dict(handoff={"U-R0": PROOF}, knowledge={"K0": PROOF, "K1": PROOF})
+        approval = hashlib.sha256((self.repo / M.PLAN).read_bytes()).hexdigest()
+        commit = self.auth["main"]
+        tree = D._run(self.repo, "git", "rev-parse", "HEAD^{tree}").decode().strip()
+        for sha in (commit, tree):
+            self.auth["baseline"] = sha
+            record = dict(sourceSha=sha, kind="review", approval=approval, units=["U-L06"], original=M.PLAN)
+            self.ctx["engineering"]["R0"] = record
+            self.auth["approvals"] = {"R0": D._digest(record)}
+            for lesson in ("L06", "next"):
+                result = self.choose(lesson)
+                if sha == commit:
+                    self.assertEqual(result["selection"]["sourceSha"], commit)
+                else:
+                    self.assertIsNone(result["selection"])
+                    self.assertIn("engineering", result["qualifications"]["content"]["missing"])
 
     def test_projection(self):
         self.snapshot()
