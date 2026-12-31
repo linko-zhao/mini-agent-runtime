@@ -133,6 +133,10 @@ def _scenario_markers(cases, display):
             grouped.append(key)
             if index+2 < len(pieces) and scope.strip() in ("与", "和", "及", "、", "/"):
                 continue
+            # Diagram syntax before the ID must not hide the label immediately after it.
+            direct = re.match(r"[\s：:（(【\[]*(实测|推演)", scope)
+            if direct and any(modes[item] != direct[1] for item in grouped):
+                raise ValueError(f"wrong Scenario label: {key}")
             if index == 1 and len(pieces) == 3:
                 scope = prefix + scope
             for scenario in grouped:
