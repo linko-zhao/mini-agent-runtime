@@ -122,3 +122,23 @@ python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 ## 末轮试修边界
 
 同一根因预算已满又发现新的 P2 时，控制器只派空写权的隔离试修。原产物保持不变，并重新派发独立双审。试修后同一问题仍开放或两席无法一致关闭时，恢复命令返回阻断并保留原因，禁止在同一条件下重复试修。使用 `COURSE_TEST_TRACE=1 python3 -B tests/test_trial_stop.py` 验证末轮试修、复验分歧与新问题隔离。
+
+## m2.v1 · 获权 S1–5 派工
+
+仅供显式获权调用，既有 1.0.0 CLI、构建缺省、发布和调度不变。主控先核本次授权原件、时限、工具版本、真实源与门禁，按[记录接口](records.md#m2-04-离线记录接口)准备五区。嵌套根的父目录须在预检前获权准备好。传给脚本的 context、basis、research 为本次核实的领域事实、批准依据与原件证明，缺证不代填。入口为 scripts/course.py 的 Python 接口。
+
+1. 主控使用 `with M2Content.start(auth, requested, context=context, controller=controller, basis=basis, research=research) as flow`。保管 flow.session.root.name 和 flow.context，重启时以原 ID、原课锁和当前核准证据调用 `M2Content.recover(auth, run_id, context=..., controller=..., basis=..., research=...)`。待对账或有在途任务时先核对实物，不能凭超时接管。
+2. 从 `flow.next_roles()` 取待派职责，按 `flow.dispatch(duty, agentId)` 预留新席，确认落盘再用全新空上下文直派。仅给本席 tasks/任务号/packet.json、该职责说明及获准输入。真实启动后按上文 receipt.json 留 tool、fork_turns、平台返回原件、UTC、任务与派工摘要。执行者只写自己的 result.json 及 packet 所列授权对象。退出失败、报告缺失、证据错版均不作通过。
+3. 用 `flow.receive(duty, agentId, launch)` 核实际派工回执与本席产物。主控仍须核实真实来源、空上下文和检查实质。S4 两席先分派再收件，审查污染时先停原席，`flow.reject(duty, agentId, reason)` 封存错件，换新席。P0 先隔离，未知原因派 diagnose 只读，硬伤按最早阶段重做。内容和页面预算默认各三轮，首派 repair 时落账，不因恢复重置。超限、输入无进展或未知写入先停。
+4. 同版双审及专业项齐全自动记录 Reviewed 和 Content Ready。内容目标另派 delivery 复算既有内容清单与目标身份，不向 out 写入，不记正式交付。页面目标只在原锁重核建页资格后交 flow.session 给 S6。未实现阶段不以派工成功代签。
+
+S4 收件细则优先于旧版仅凭问题清单判断的约定。每席须在 `m2_submit` 另交 `verdicts`，键与 `findings` 一样完整覆盖任务包检查和逐项复验，值只能为 PASS、FAIL 或 BLOCKED。每项均需独立证据。FAIL 必须关联 P0/P1 整改，BLOCKED 停止批准，不接受省略、默认通过或不适用。旧式报告不得沿用为新版结论，变更 contentReview 依据，重派两席。只变更研究批准依据时重走研究、设计、同稿冻结核对和盲审，不派可写整改，不扣次数。
+
+S3 冻结异常由冻结席的 `m2_freeze` 封存原始错误。主控先查旧席已停和写入副作用，确认后方可用 `receive('freeze', agent, launch, stopped=True)` 收失败记录。仅可定位为 S2 或 S3、且临时稿件及 Git 对象和冻结引用均与派工时相符时允许重派。否则保留现场、停止写入。首冻失败同样保留首败，退至对应阶段后按首次派可写整改扣预算。
+
+### m2.v1 的 S4 调用与试修
+
+本节替代 prompts.md 中 S4 的旧调用示例和 P2 填表方式。教学、技术两席独立提交 `course_engine.m2_submit(packet, findings, verdicts=verdicts, defects=defects, blind=True, enhancements=enhancements)`。每项检查在 findings 填具体证据，在 verdicts 独立声明 PASS、FAIL 或 BLOCKED。未指定增强检查时 enhancements 给 None，有增强检查时逐件给出核验依据。不得省略复验项。
+
+- 新 P2 只给 severity、reason 和 resume。主控按根因退回，整改席在 attempt-N 记录第 N 项具体尝试，改稿须重冻并重派双审。预算用尽后仅允许一次 trial，将原稿及资源复制到本任务 result.json 同级的 trial 目录，只改副本并保留全件。不得改动交付输入、重置预算或用旧审查结论。原件不变也须重派两席；仍需试修则停止。
+- 两席对原问题分别填写 retest-N 及证据。确认残留时沿用原 reason 与 resume，补 decision 说明保留原因、risk、impact、recommendation，并填 retest 为对应 retest-N、attempt 为本包 attempts 中该项的 digest。主控核对同一尝试和两席该项 PASS 后才可保留。占位说明无效。P3 列出具体影响 impact，decision 只收“采纳”或“暂缓”。
