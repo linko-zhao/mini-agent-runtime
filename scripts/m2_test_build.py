@@ -116,3 +116,66 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(self.h.audit(s), 'S6')
         self.assertRaisesRegex(ValueError, 'wrong approval', P.dispatch_build, s, 'execute', 'builder')
         self.assertEqual(s.run['calls'], [])
+
+
+class S6Controls(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.uid = str(uuid.uuid4())
+
+    def test_archive_failure_and_control_but_not_pages(self):
+        temp = self.root / 'temp'
+        r = temp / 'runs' / self.uid
+        for path in (r/'control/call.json', r/'evidence/commands/002.stderr', r/'product/lesson.html',
+                     temp/'failures'/self.uid/'failure.json', r/'handoff.json'):
+            E.persist(path, b'marker')
+        sealed = E.s6_archive(self.root, temp, self.uid, save=True)
+        vault = self.root / 'build/evidence' / self.uid
+        self.assertFalse((vault / 'product').exists())
+        self.assertEqual((vault / 'failure/failure.json').read_bytes(), b'marker')
+        self.assertEqual(E.s6_archive(self.root, temp, self.uid, save=False), sealed)
+        (vault / 'evidence/commands/002.stderr').write_bytes(b'')
+        self.assertRaises(ValueError, E.s6_archive, self.root, temp, self.uid, save=False)
+
+    def test_current_protection_recheck(self):
+        p = self.root / 'adapter'
+        p.mkdir()
+        io.git(p, 'init', '-q')
+        io.git(p, '-c', 'user.name=test', '-c', 'user.email=t@example.invalid',
+               'commit', '-qm', 'synthetic', '--allow-empty')
+        E.persist(self.root/'control/after.external.json', b'{}')
+        E.persist(self.root/'control/call.json', io.encode(dict(after=dict(local=io.local(p, history.WATCH)[0]))))
+        self.assertRaisesRegex(ValueError, 'between builds', E.s6_protection, p, self.root, ({}, {}))
+        (p / 'other').write_text('unapproved')
+        self.assertRaisesRegex(ValueError, 'after build', E.s6_protection, p, self.root, live=True)
+
+    def test_seat_specific_evidence(self):
+        task = dict(taskId=self.uid, checks=['C06'], writes=['result.json', 'observed.json'])
+        observed = dict(task=task, product='p')
+        E.persist(self.root / 'observed.json', io.encode(observed))
+        for checks in ({}, {'C06': dict(verdict='PASS', evidence='')}, {'C06': 'PASS'}):
+            self.assertRaises(ValueError, E.s6_report, self.root, task, observed, checks)
+        checks = {'C06': dict(verdict='FAIL', evidence='truncated stdout')}
+        self.assertEqual(E.s6_report(self.root, task, observed, checks)['checks'], checks)
+        self.assertRaises(ValueError, E.s6_report, self.root, task, dict(observed, product='q'), checks)
+
+    def test_active_executor_must_be_stopped_and_reconciled(self):
+        h = m2_test_integration.Handoffs()
+        self.addCleanup(h.doCleanups)
+        session = self.enterContext(h.prepare())
+        session.freeze(h.candidate())
+        h.review(session)
+        h.audit(session)
+        p = session.root / 'test.json'
+        io.write(p, b'{}')
+        session.task('build', 'execute', 'runner', session.run['matrix']['build'], ['result.json'],
+                     E.ref(session.root, p))
+        task = session.run['tasks'][-1]
+        for duty in ('verify', 'execute'):
+            self.assertRaisesRegex(ValueError, 'previous seat', P.dispatch_build, session, duty, 'next')
+        self.assertRaises(ValueError, P.stop_build, session, task, stopped=True, observed={}, reason='unknown')
+        seen = E.s6_effects(session.root, session.run, task)
+        self.assertRaises(ValueError, P.stop_build, session, task, stopped=False, observed=seen, reason='pending')
+        P.stop_build(session, task, stopped=True, observed=seen, reason='interrupted before write')
+        self.assertIn('stop.' + task['taskId'], session.run['receipts'])
+        self.assertRaises(ValueError, E.s6_result, session.root, session.run, task, invoke=True)

@@ -1568,28 +1568,64 @@ class Session:
         return result, 3 if result['status'] == 'Blocked' else 4
 
 
+def _build_last(run, duty=None):
+    return next((t for t in reversed(run['tasks']) if t['role'] == 'build'
+                 and (not duty or t['duty'] == duty)), None)
+
+
+def stop_build(session, task, *, stopped, observed, reason):
+    """A stopped, reconciled agent can be retired. Never erase or reuse its outputs."""
+    import course_engine as engine
+    session._idle()
+    run = session.run
+    require(task == _build_last(run) and stopped is True and validate('text', reason)
+            and task['taskId'] not in run['receipts'] and 'stop.' + task['taskId'] not in run['receipts'],
+            'S6: unresolved or completed task')
+    actual = engine.s6_effects(session.root, run, task)
+    require(observed == actual, 'S6: unresolved side effects')
+    run['receipts']['stop.' + task['taskId']] = dict(stopped=True, observed=actual, reason=reason)
+    session._save('S6: stopped and reconciled')
+
+
+def _build_executor(session):
+    run = session.run
+    previous = _build_last(run, 'execute')
+    require(previous and previous['taskId'] in run['receipts'], 'S6: execute receipt required')
+    accepted = run['receipts'][previous['taskId']]
+    require(accepted['agentId'] == previous['agentId'] and
+            accepted['result'] == ref(session.root, at(session.root, previous['writes'][0])) and
+            parse(verify(session.root, previous['receipt']))['calls'] == run['calls'][-2:]
+            and run['activeCall'] == run['calls'][-1], 'S6: stale executor')
+    return previous
+
+
 def dispatch_build(session, duty, agent):
     """Controller only. Reserve fresh C06 IDs before any native work."""
     import course_engine as engine
     session._idle()
-    require(duty in ('execute', 'verify') and agent != session.run['controllerId']
-            and not any(t['agentId'] == agent for t in session.run['tasks']), 'S6: wrong or repeated identity')
-    request = engine.s6_request(session.root, session.run)
+    r = session.run
+    require(duty in ('execute', 'verify') and validate('text', agent) != r['controllerId']
+            and not any(t['agentId'] == agent for t in r['tasks']), 'S6: wrong or repeated identity')
+    last = _build_last(r)
+    if last:
+        tid = last['taskId']
+        stop = r['receipts'].get('stop.' + tid)
+        require(tid in r['receipts'] or stop and stop['observed'] == engine.s6_effects(session.root, r, last),
+                'S6: previous seat still active or side effects unknown')
+        if duty == 'execute' and r['activeCall']:
+            require(last['duty'] == 'execute' and stop, 'S6: verification pending')
+    request = engine.s6_request(session.root, r)
     if duty == 'execute':
         request['calls'] = [session.adapter_id(), session.adapter_id()]
     else:
-        previous = session.run['tasks'][-1]
-        require(previous['role'] == 'build' and previous['duty'] == 'execute', 'S6: execute first')
-        accepted = session.run['receipts'][previous['taskId']]
-        require(accepted['agentId'] == previous['agentId'] and
-                accepted['result'] == ref(session.root, at(session.root, previous['writes'][0])),
-                'S6: execute receipt required')
-    base = 'build/' + request['calls'][-1] + '/' + duty
+        _build_executor(session)
+    base = 'build/' + request['calls'][-1] + '/' + duty + '-' + str(uuid.uuid4())
     packet = at(session.root, base + '/packet.json')
-    persist(packet, encode(dict(request, duty=duty, agent=agent, at=now())))
-    writes = [base + '/result.json']
+    writes = [base + '/result.json', base + '/observed.json']
     if duty == 'execute':
-        writes.extend('runs/' + uid for uid in request['calls'])
+        writes.extend(prefix + uid for uid in request['calls']
+                      for prefix in ('temp/runs/', 'temp/failures/', 'build/evidence/'))
+    persist(packet, encode(dict(request, duty=duty, agent=agent, at=now(), writes=writes)))
     session.task('build', duty, agent, request['checks'], writes, ref(session.root, packet))
     return session.run['tasks'][-1]
 
@@ -1598,27 +1634,33 @@ def receive_build(session, task, launch):
     """Read-only recomputation; only a verified pair may advance to Built."""
     import course_engine as engine
     session._idle()
-    require(task == session.run['tasks'][-1] and task['role'] == 'build'
-            and launch['agentId'] == task['agentId'] == launch['response']['task_name']
-            and launch['tool'] == 'collaboration.spawn_agent' and launch['fork_turns'] == 'none'
-            and launch['taskId'] == task['taskId'] and launch['dispatchSha256'] == task['receipt']['sha256']
-            and stamp(launch['registeredAt']) >= stamp(parse(verify(session.root, task['receipt']))['at']),
-            'S6: missing or wrong launch receipt')
-    result = engine.s6_result(session.root, session.run, task)
-    response = at(session.root, task['writes'][0])
-    require(load(response) == result, 'S6: wrong build receipt')
-    receipt_item = dict(launch, result=ref(session.root, response))
-    slots = session.run['receipts']
-    require(slots.get(task['taskId'], receipt_item) == receipt_item, 'S6: conflicting receipt')
-    slots[task['taskId']] = receipt_item
-    session._save('S6: collected ' + task['duty'])
+    run, root = session.run, session.root
+    tid = task['taskId']
+    require(task == _build_last(run) and 'stop.' + tid not in run['receipts'], 'S6: retired task')
+    engine.s6_launch(root, run, task, launch, task['receipt'])
+    response = at(root, task['writes'][0])
+    item = dict(launch, result=ref(root, response))
+    slots = run['receipts']
+    if tid in slots:
+        require(slots[tid] == item, 'S6: conflicting receipt')
+        if 'S6' in run['approvals']:
+            require(run['approvals']['S6']['receipt'] == item['result'], 'S6: stale result')
+            return parse(verify(root, item['result']))['observed']
+    result = engine.s6_result(root, run, task)
+    report = load(response)
+    require(report == engine.s6_report(root, task, result, report['checks'])
+            and all(item['verdict'] == 'PASS' for item in report['checks'].values()),
+            'S6: wrong build receipt or unresolved checks')
     if task['duty'] == 'verify':
-        executor = session.run['tasks'][-2]
-        require(executor['duty'] == 'execute' and executor['role'] == 'build'
-                and executor['agentId'] != task['agentId'] and
-                parse(verify(session.root, slots[executor['taskId']]['result'])) == dict(result, task=executor),
+        executor = _build_executor(session)
+        require(executor['agentId'] != task['agentId'] and
+                parse(verify(root, slots[executor['taskId']]['result']))['observed'] == dict(result, task=executor),
                 'S6: independent verification mismatch')
-        session.record('S6', ref(session.root, response), product=Path(result['product']),
+    if tid not in slots:
+        slots[tid] = item
+        session._save('S6: collected ' + task['duty'])
+    if task['duty'] == 'verify':
+        session.record('S6', item['result'], product=Path(result['product']),
                        entry=result['page']['entry'], tool=result['tool'])
         require(session.run['page'] == result['page'], 'S6: page changed')
     return result

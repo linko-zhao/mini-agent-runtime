@@ -130,3 +130,9 @@ python3 scripts/course.py resume --controller "$CTL" --root "$ROOT" --run "$RUN"
 1. 按 [M1 取证](toolkit/evidence.md) 备好外证、固定版本及只读实装。由于 04 要求课程主仓和 S3 副本保持原清单，先在授权临时根下准备独立 Git 转换副本 `adapter`，用只读导入方式从 S3 副本取齐固定三提交和 `refs/m2/<recordCommit>`，不共享对象目录，不修改工作稿。扫描开始后至复核结束全区禁写，临时根下另建互斥的 0700 `runs`、`failures` 分别设为 TOOLKIT_RUN_ROOT、TOOLKIT_FAILURE_ROOT。三个锁、作者规范、正式五件及安装证据按 C01，缺证拒绝。
 2. 控制席 `task = course.dispatch_build(session, duty, agentId)`。先 execute，再 verify，按上方身份规则各派新席。每席只取自己的任务及相应只读证据，核包内矩阵，以 `course_engine.build(session.root, session.run, task, execute=(duty == 'execute'))` 生成独立结果。执行席独占两个新调用，各按同一授权配方进行 check 和 build；复算席只读取档、保护、实物、原始流和七份 C06 记录，禁止再次转换。无增强只验 Plain，四组合仅在接入迁移或相关条件失效时执行。
 3. 每席返回后，主控用 `course.receive_build(session, task, launch)` 核本席结果及真实派工凭据，launch 的 dispatchSha256 取 task.receipt.sha256。重启先在原锁下重新 audit。仅双席同版且实物一致记 Built。停于 S7 入口，不签页面、专业、交付、默认切换或发布。专项回归用 `python3 -B -m unittest discover -s scripts -p m2_test_build.py`，真实四组合、双引擎和外证另核。
+
+S6 收件细则（显式候选路径）
+
+- 发包和复核都要求 S4、S5 同一选择与输入摘要。只读复核两席原包、真实启动凭据及本版逐项 PASS。增强还要逐件核对所审字节、整页权限和离线绑定。执行与复算席各自按任务包列出的检查项核实物，完成 `build` 读回后分别调用 `course_engine.s6_submit(root, run, task, checks)`。每项格式为 `{"C01":{"verdict":"PASS","evidence":"独立核实的原件位置及依据"}}`，按实际结果写 PASS、BLOCKED 或 FAIL，缺项、未过或同一回执串用均不记 Built。
+- 任务写界中 `temp/runs/<id>` 与 `temp/failures/<id>` 相对于临时根，仅执行席可写。其余相对本次运行记录根。每席独立存观察和判断，执行席另将 control、evidence、handoff 及外层失败材料按调用独占存至 `build/evidence/<id>`，不复制页面。复算和收件要重读两轮档、比对日志副本，重扫当前 Local 及外证，拒绝轮间和收件前漂移。未通过时归档首败并隔离，不能覆盖已有产物。
+- 先恢复原运行、审计并读回已有结果。中断须核实旧席停工、读取获权写界全部实物，用独立观察与 `course_engine.s6_effects(root, run, task)` 结果对照后才可 `course.stop_build(session, task, stopped=True, observed=独立观察, reason=处置依据)`。未知写入保持阻断。执行中断重派新号，复算席中断只换新席核原输出。双方收件核准后才写 Built，重送须用同一原始启动凭据。
