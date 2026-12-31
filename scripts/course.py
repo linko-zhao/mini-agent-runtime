@@ -326,12 +326,14 @@ class M2Run:
         import course_engine as engine
         self._idle()
         r = self.run
+        if frozen['origin']['kind'] == 'new':
+            import toolkit_evidence_inputs as io
+            roots = {key: parts[0] for key, parts in r['roots'].items()}
+            require(io.encode(frozen.get('roots')) == io.encode(roots), 'S1: freeze roots')
         repo = Path(r['authorization']['roots']['git'])
         if r['candidate']:
             engine.m2_archive(repo, r['selection'], r['candidate'])
         engine.m2_candidate(repo, r['selection'], frozen)
-        if 'roots' in frozen:
-            require(frozen['roots'] == {k: v[0][:2] for k, v in r['roots'].items()}, 'S1: freeze roots')
         self._invalidate('S3')
         r.update(candidate=frozen, contentStatus='Draft', stage='S4')
         self._save('S3: frozen Draft')
