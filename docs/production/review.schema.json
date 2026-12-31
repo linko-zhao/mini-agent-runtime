@@ -103,6 +103,23 @@
           "then": {"properties": {"disposition": {"const": "suggestion"}}}
         }
       ]
+    },
+    "m2UUID": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"},
+    "m2DomainHeader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "runId", "lessonId", "taskId", "role", "candidateId", "pageId", "agentId", "round"],
+      "properties": {
+        "version": {"const": "m2.v1"},
+        "runId": {"$ref": "#/$defs/m2UUID"},
+        "lessonId": {"$ref": "#/$defs/id"},
+        "taskId": {"$ref": "#/$defs/m2UUID"},
+        "role": {"const": "domain"},
+        "candidateId": {"$ref": "#/$defs/sha"},
+        "pageId": {"$ref": "#/$defs/sha"},
+        "agentId": {"$ref": "#/$defs/text"},
+        "round": {"type": "integer", "minimum": 0}
+      }
     }
   }
 }

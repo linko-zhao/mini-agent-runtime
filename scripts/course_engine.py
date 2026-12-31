@@ -71,7 +71,7 @@ def parse(data):
 
 @lru_cache(None)
 def validator(kind):
-    schema = parse((SPEC / ('review.schema.json' if kind == 'review' else 'run.schema.json')).read_bytes())
+    schema = parse((SPEC / ('review.schema.json' if kind in ('review', 'm2DomainHeader') else 'run.schema.json')).read_bytes())
     if kind not in ('run', 'review'):
         schema = {'$defs': schema['$defs'], '$ref': '#/$defs/' + kind}
     return Draft202012Validator(schema)
@@ -158,6 +158,8 @@ def tree(paths, commit):
 
 def workspace(run):
     """Protect official/archived paths, including untracked and ignored outputs."""
+    if run.get("version") == "m2.v1":
+        return m2_workspace(run)
     protected = [validate('path', p) for p in domain.protected_paths(REPO)]
     roots = run['authorization']['writeRoots']
     base = run['mainCommit']
@@ -405,3 +407,196 @@ def build(root, run, task, execute=False):
     page = dict(candidateId=task['candidateId'], buildCommit=data['buildCommit'], inputs=data['inputs'],
                 html=outputs[0], environment=encode(dict(data['environment'], argv=commands)).decode())
     return dict(page, pageId=fingerprint(page))
+
+
+# m2.v1. Import M1 readers only here. The legacy standalone controller also
+# runs in sandboxes that contain just the three production modules.
+def m2_roots(auth, *, recheck=False):
+    import toolkit_evidence_inputs as io
+
+    roots = {}
+    for key in ('main', 'git', 'log', 'temp', 'out'):
+        value = auth['roots'][key]
+        p = safe(value)
+        require(str(p) == value and p.is_dir() and p != p.parent, 'S1: invalid root ' + key)
+        require(all(not p.is_relative_to(q) and not q.is_relative_to(p)
+                    and not p.samefile(q) for q in roots.values()), 'S1: overlapping roots')
+        roots[key] = p
+    identities = {}
+    for key, path in roots.items():
+        parts = [path]
+        if key in ('main', 'git'):
+            meta = path / '.git'
+            require(recheck or io.git(path, 'rev-parse', '--show-toplevel') == os.fsencode(path) + b'\n',
+                    'S1: wrong repository')
+            for name in ('', 'objects', 'refs'):
+                part = safe(meta / name)
+                require(part.is_dir(), 'S1: independent checkout required')
+                parts.append(part)
+            require(not any(os.path.lexists(meta / item) for item in
+                            ('commondir', 'objects/info/alternates', 'objects/info/http-alternates', 'info/grafts')),
+                    'S1: shared object store')
+            for name in ('index', 'HEAD'):
+                io.read(meta / name)
+        identities[key] = [[s.st_dev, s.st_ino, s.st_mode] for s in (p.stat() for p in parts)]
+    return identities
+
+
+def m2_workspace(run):
+    import toolkit_evidence_inputs as io
+    from toolkit_evidence_domain import WATCH
+
+    auth = run['authorization']
+    require(m2_roots(auth, recheck=True) == run['roots'], 'S1: replaced root')
+    main = Path(auth['roots']['main'])
+    watch = sorted(set(WATCH).union(domain.protected_paths(main)))
+    snapshot, _, _ = io.local(main, watch)
+    require(snapshot['head'] == run['selection']['main'], 'S1: main commit')
+    if 'protection' in run:
+        require(snapshot == run['protection'], 'S1: protected main changed')
+    return snapshot
+
+
+def m2_candidate(repo, selection, frozen):
+    """Recompute from the three pinned Git objects and the live resource tree."""
+    import toolkit_evidence_inputs as io
+
+    origin = frozen['origin']
+    for name in ('baseCommit', 'archiveCommit', 'recordCommit'):
+        oid = origin[name]
+        io.full_oid(repo, oid)
+        require(io.git(repo, 'cat-file', '-t', oid) == b'commit\n', 'S3: missing commit')
+    root = io.relative(origin['resourceRoot'])
+    require(root == selection['resourceRoot'] and origin['lessonId'] == selection['lessonId'],
+            'S3: wrong selection')
+    path = io.relative(origin['manifest']['path'])
+    require(not within(path, [root]), 'S3: manifest inside resource tree')
+    obj = origin['recordCommit'] + ':' + path
+    require(io.git(repo, 'rev-parse', obj).decode().strip() == frozen['manifestBlob']
+            and io.file_info(path, io.git(repo, 'cat-file', 'blob', obj)) == origin['manifest'],
+            'S3: wrong manifest')
+    files = io.extract(repo, origin['archiveCommit'], root)
+    require(files and io.encode(files) == io.encode(frozen['files']), 'S3: archive mismatch')
+    value = io.digest(dict(schema='candidate.v1', files=files))
+    require(value == frozen['inputDigest'], 'S3: input digest')
+    if origin['kind'] == 'historical':
+        import toolkit_evidence_domain as history
+        require(history.archive(repo, None)[:2] == (origin, files), 'S3: historical identity')
+    else:
+        base, archive, record = (origin[k] for k in ('baseCommit', 'archiveCommit', 'recordCommit'))
+        for child, parent in ((archive, base), (record, archive)):
+            parents = [line for line in io.git(repo, 'cat-file', 'commit', child).split(b'\n\n')[0].splitlines()
+                       if line.startswith(b'parent ')]
+            require(parents == [b'parent ' + parent.encode()], 'S3: parent mismatch')
+        evidence = frozen['evidence']
+        manifest = dict(schema='m2.v1', selection=selection, archiveCommit=archive,
+                        candidateId=value, files=files, evidenceDigest=io.digest(evidence))
+        require(base == selection['main'] and origin['repository'] == evidence['repository']
+                and path == '.m2/manifest.json'
+                and io.git(repo, 'cat-file', 'blob', obj) == io.encode(manifest)
+                and io.git(repo, 'cat-file', 'blob', record + ':.m2/domain.json') == io.encode(evidence)
+                and io.git(repo, 'rev-parse', '--verify', 'refs/m2/' + record).decode().strip() == record
+                and io.extract(repo, record, root) == files, 'S3: record or evidence mismatch')
+        require(origin['kind'] == 'new' and origin['candidateId'] == value
+                and io.inventory(repo / root) == files, 'S3: candidate mismatch')
+    return origin['candidateId']
+
+
+def m2_build(auth, frozen, tool):
+    import toolkit_evidence_inputs as io
+
+    require(auth['builder'] == 'toolkit' and auth['target'] != 'content', 'S6: no toolkit authorization')
+    require(set(tool) == {'locks', 'adapter', 'runtime'}, 'S6: tool fields')
+    locks = tool['locks']
+    require([f['path'] for f in locks] == ['package-lock.json', 'package.json', 'toolkit.lock.json']
+            and tool['adapter']['path'] == 'scripts/toolkit_adapter.py', 'S6: tool inputs')
+    for item in [*locks, tool['adapter']]:
+        validate('m2File', item)
+        require(type(item['size']) is int, 'S6: file size')
+    runtime = tool['runtime']
+    strings = 'os arch python node npm cli lds mermaidCli puppeteer locale timezone'.split()
+    require(set(runtime) == {*strings, 'chromium', 'browserSha256', 'fonts', 'libraries', 'sandbox'}
+            and all(validate('text', runtime[k]) for k in strings) and runtime['cli'] == '1.0.0',
+            'S6: runtime')
+    for key in ('fonts', 'libraries'):
+        require(isinstance(runtime[key], dict) and all(isinstance(v, str) for v in runtime[key].values()),
+                'S6: runtime inventory')
+    if runtime['chromium'] is None:
+        require(runtime['browserSha256'] is runtime['sandbox'] is None
+                and not runtime['fonts'] and not runtime['libraries'], 'S6: unexpected browser')
+    else:
+        validate('sha', runtime['browserSha256'])
+        require(validate('text', runtime['chromium']) and type(runtime['sandbox']) is bool,
+                'S6: browser')
+    return io.digest(dict(schema='build.v1', candidateId=frozen['origin']['candidateId'],
+                          inputDigest=frozen['inputDigest'], mode=auth['mode'], render=auth['render'], tool=tool))
+
+
+def m2_page(candidate_id, build_id, entry, product):
+    import toolkit_evidence_inputs as io
+
+    files = io.inventory(product)
+    require(io.relative(entry) in {f['path'] for f in files}, 'S6: missing entry')
+    page = dict(schema='page.v1', candidateId=validate('sha', candidate_id),
+                buildId=validate('sha', build_id), entry=entry, files=files)
+    return dict(page, pageId=io.digest(page))
+
+
+def m2_delivery(run, destination, product):
+    """Called independently against staged goods and again against out."""
+    import toolkit_evidence_inputs as io
+
+    selection, auth = run['selection'], run['authorization']
+    validate('m2Destination', destination)
+    path = io.relative(destination['path'])
+    require(within(path, auth.get('destinations', [path])), 'S8: destination outside scope')
+    files = io.inventory(product)
+    candidate = run['candidate']
+    page_id = None
+    if auth['target'] == 'content':
+        require(files == candidate['files'], 'S8: content mismatch')
+    else:
+        page = run['page']
+        require(page == m2_page(candidate['origin']['candidateId'], page['buildId'], page['entry'], product)
+                and files == page['files'], 'S8: page mismatch')
+        page_id = page['pageId']
+    data = {k: selection[k] for k in ('courseId', 'lessonId', 'version')}
+    data.update(schema='delivery.v1', candidateId=candidate['origin']['candidateId'],
+                pageId=page_id, target=auth['target'], destination=destination, files=files)
+    return dict(data, deliveryId=io.digest(data))
+
+
+def legacy_snapshot(repo, run):
+    """Offline replay. No current build_inputs, worktree substitution or status promotion."""
+    import toolkit_evidence_inputs as io
+
+    validate('run', run)
+    require(run['version'] == '1.0.0', 'legacy only')
+
+    def commit(oid):
+        io.full_oid(repo, oid)
+        require(io.git(repo, 'cat-file', '-t', oid) == b'commit\n', 'missing original commit')
+
+    commit(run['mainCommit'])
+    commit(run['authorization']['baseline'])
+    for group, key, revision, items in [('candidates', 'candidateId', 'sourceCommit', 'files'),
+                                        ('pages', 'pageId', 'buildCommit', 'inputs')]:
+        for obj in run[group]:
+            oid = obj[revision]
+            commit(oid)
+            require(obj[key] == fingerprint({k: v for k, v in obj.items() if k != key}),
+                    'legacy identity mismatch')
+            paths = [x['path'] for x in obj[items]]
+            require(paths == sorted(set(paths)), 'legacy file list')
+            for item in obj[items]:
+                blob = io.git(repo, 'cat-file', 'blob', oid + ':' + item['path'])
+                require(digest(blob) == item['sha256'], 'legacy blob: ' + item['path'])
+            if group == 'pages':
+                alias = 'docs/course-archive/main-2026-12-14/course-v2/pipeline.md'
+                require(io.git(repo, 'ls-tree', oid, '--', alias).startswith(b'120000 blob ')
+                        and io.git(repo, 'cat-file', 'blob', oid + ':' + alias) == b'../../../course-v2/pipeline.md'
+                        and 'docs/course-v2/pipeline.md' in paths, 'legacy archive alias')
+        require(run[key] is None or any(obj[key] == run[key] for obj in run[group]), 'legacy pointer')
+    return dict(runId=run['runId'], status=run['status'], candidateId=run['candidateId'],
+                pageId=run['pageId'], deliveryStatus=None, publicationStatus=None,
+                gateB=None, learning=None)

@@ -132,3 +132,12 @@ S3 在实际运行适配器的 git 根内完成清点与提交，然后开始保
 04 在运行记录中区分同角色的子职责，以 taskId 关联独立检查矩阵、写权和回执，不共用 agentId 或沿用另一任务的结果。05 为 S3 发两个 author 类任务，写作席仅写稿，冻结席只读稿件、仅写获准冻结提交与清单。06 为 S6 发两个 build 类任务，执行席写临时产物，复算席只读候选、产物与保护证据，无执行或提升权。每席另写自己的记录。05、06 各在本阶段核任务包摘要、身份、子职责、独立检查结果与回执，漏席、换席冒用或复算席执行构建均拒收。S6 使用现有回执校验，复算结果由 P.act/advance 分支收取。
 
 02、03、04 可并行后按号合入。05 与 06 独立接线，07 汇合。08 只依赖 02–04，09 等 07、08 通过，双方 10 各等两仓 09，无相互等待。
+
+### M2-04 离线记录接口
+
+本节仅供 05–07 接线。生产 CLI 仍走 1.0.0。用 run.schema.json 的 `m2Authorization` 校验规范化授权，页面未选 builder 时登记 legacy。原授权摘要仍取 02 收到的原值。新版 `m2Run` 按 version 分流，`m2Task` 以独立 taskId、agentId、检查矩阵、写界和回执区分 author 的 write、freeze 及 build 的 execute、verify。S7 专业席预留 domain 与 review.schema.json 的 `m2DomainHeader`，完整收件规则留给 07。
+
+1. 主控在获权五区就绪后调用 `M2Run.reserve(auth)` 独占外层 UUID。将该值交给 02，首选时 lock 为空。用 `with M2Run.start(auth, current, controller=..., basis=..., run_id=...)` 登记 02 的选择、检查矩阵、规则、根对象和主仓快照。运行目录、按课程及课号分开的锁均存 log。保留持久占用凭据，释放进程锁不代表允许另一个运行接管。外层身份、课号、主控不允许就地替换。
+2. `freeze(frozen)` 接 03 原始结果。主控重查 Git 提交、清单、全件、来源和身份。阶段责任方独立核准任务与回执后才调用 `record` 归档 S4–7 的有效证据引用。记录层不作业务裁决。S5 后 `audit(auth, basis, select=domain.select, context=...)` 从当前有效记录重建本课状态，使用原锁与固定选择重核。通过后 `adapter_id()` 给每次适配分配新编号。构建实装及环境另由 06 查验。
+3. basis 必含 engineering、research、contentReview、approval、recipe、browser、destination、delivery，取当前独立核准的原件版本或摘要。交付位置用 `{"root":"out","path":"相对目录"}`，授权可由 destinations 进一步缩小。E.m2_page 和 E.m2_delivery 读取实际根全件。派工或写入前 `begin(key, expected)` 落盘，返回 false 时不得重做。完成后 `reconcile(observe=...)` 只读核原键及实物，交付由主控直接读 out，其他操作须由调用方交只读取证函数。
+4. `with M2Run.recover(log, run_id, controller=...)` 在原执行者停止后重取排他锁，核存档链。存在 pending 时先对账，再 audit。发现依据漂移时保留原件并撤下受影响批准，按返回阶段交回责任方。缺少原件、根或锁不符时隔离，不以当前树补档。旧运行用 E.legacy_snapshot 只读查验原身份、原提交中全部候选和历次页面输入及归档别名，不据旧完成状态授予交付、发布、Gate B 或个人学习结论。

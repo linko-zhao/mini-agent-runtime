@@ -1,6 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Production 1.0.0 运行记录",
+  "if": {"properties": {"version": {"const": "m2.v1"}}},
+  "then": {"$ref": "#/$defs/m2Run"},
+  "else": {
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -141,7 +144,8 @@
       },
       "else": {"properties": {"checkpoint": {"properties": {"next": {"type": "string"}}}}}
     }
-  ],
+  ]
+  },
   "$defs": {
     "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?![\\s\\S])"},
     "text": {"type": "string", "pattern": "\\S"},
@@ -276,6 +280,114 @@
           "then": {"properties": {"result": {"enum": ["not_run", "unverified"]}}}
         }
       ]
+    },
+    "m2UUID": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"},
+    "m2File": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "size", "sha256"],
+      "properties": {"path": {"$ref": "#/$defs/path"}, "size": {"type": "integer", "minimum": 0}, "sha256": {"$ref": "#/$defs/sha"}}
+    },
+    "m2Authorization": {
+      "type": "object",
+      "required": ["contract", "courseId", "lessons", "resources", "main", "baseline", "mappingDigest", "roots", "target", "builder", "mode", "render"],
+      "properties": {
+        "contract": {"const": "m2.v1"},
+        "courseId": {"$ref": "#/$defs/id"},
+        "lessons": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}, "minItems": 1},
+        "resources": {"type": "object", "minProperties": 1},
+        "main": {"$ref": "#/$defs/commit"},
+        "baseline": {"$ref": "#/$defs/commit"},
+        "mappingDigest": {"$ref": "#/$defs/sha"},
+        "roots": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["main", "git", "log", "temp", "out"],
+          "properties": {
+            "main": {"type": "string", "pattern": "^/[^/]"},
+            "git": {"type": "string", "pattern": "^/[^/]"},
+            "log": {"type": "string", "pattern": "^/[^/]"},
+            "temp": {"type": "string", "pattern": "^/[^/]"},
+            "out": {"type": "string", "pattern": "^/[^/]"}
+          }
+        },
+        "target": {"enum": ["content", "plain", "domain"]},
+        "builder": {"enum": [null, "legacy", "toolkit"]},
+        "mode": {"enum": [null, "single", "directory"]},
+        "render": {"enum": [null, "render.json"]},
+        "destinations": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}, "minItems": 1},
+        "build": {"type": "boolean"}
+      },
+      "allOf": [{"if": {"properties": {"target": {"const": "content"}}}, "then": {"properties": {"builder": {"const": null}, "mode": {"const": null}, "render": {"const": null}}}}, {"if": {"properties": {"target": {"enum": ["plain", "domain"]}}}, "then": {"properties": {"builder": {"enum": ["toolkit", "legacy"]}, "mode": {"enum": ["single", "directory"]}}}}, {"if": {"properties": {"target": {"const": "plain"}}}, "then": {"properties": {"render": {"const": null}}}}]
+    },
+    "m2Destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "path"],
+      "properties": {"root": {"const": "out"}, "path": {"$ref": "#/$defs/path"}}
+    },
+    "m2Task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["taskId", "role", "duty", "agentId", "stage", "checks", "writes", "receipt"],
+      "properties": {
+        "taskId": {"$ref": "#/$defs/m2UUID"},
+        "role": {
+          "enum": ["preflight", "research", "design", "author", "teaching", "technical", "content-fix", "build", "functional", "visual", "page-fix", "delivery", "release-check", "domain"]
+        },
+        "duty": {"$ref": "#/$defs/id"},
+        "agentId": {"$ref": "#/$defs/text"},
+        "stage": {"$ref": "#/$defs/stage"},
+        "checks": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}, "minItems": 1},
+        "writes": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
+        "receipt": {"$ref": "#/$defs/file"}
+      },
+      "allOf": [{"if": {"properties": {"role": {"const": "domain"}}}, "then": {"properties": {"stage": {"const": "S7"}}}}, {"if": {"properties": {"role": {"const": "author"}}}, "then": {"properties": {"duty": {"enum": ["write", "freeze"]}}}}, {"if": {"properties": {"role": {"const": "build"}}}, "then": {"properties": {"duty": {"enum": ["execute", "verify"]}}}}]
+    },
+    "m2Run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "runId", "controllerId", "authorization", "selection", "qualifications", "roots", "matrix", "rules", "basis", "protection", "stage", "status", "contentStatus", "buildStatus", "verificationStatus", "publicationStatus", "deliveryStatus", "learning", "candidate", "page", "tasks", "calls", "approvals", "pending", "receipts", "previous", "at", "reason"],
+      "properties": {
+        "version": {"const": "m2.v1"},
+        "runId": {"$ref": "#/$defs/m2UUID"},
+        "controllerId": {"$ref": "#/$defs/text"},
+        "authorization": {"$ref": "#/$defs/m2Authorization"},
+        "selection": {"type": "object", "minProperties": 1},
+        "qualifications": {"type": "object", "minProperties": 1},
+        "roots": {"type": "object", "minProperties": 1},
+        "matrix": {"type": "object", "minProperties": 1},
+        "rules": {"$ref": "#/$defs/files"},
+        "basis": {"type": "object", "minProperties": 1},
+        "protection": {"type": "object", "minProperties": 1},
+        "stage": {"$ref": "#/$defs/stage"},
+        "status": {"enum": ["Running", "Interrupted", "Completed", "Blocked", "Failed", "Skipped"]},
+        "contentStatus": {"enum": [null, "Draft", "Reviewed", "Content Ready"]},
+        "buildStatus": {"enum": [null, "Built"]},
+        "verificationStatus": {"enum": [null, "Verified"]},
+        "publicationStatus": {"enum": [null, "Published"]},
+        "deliveryStatus": {
+          "anyOf": [{"type": "object", "additionalProperties": false, "required": ["status", "key"], "properties": {"status": {"enum": ["Content Receipt", "Delivered"]}, "key": {"$ref": "#/$defs/id"}}}, {"type": "null"}]
+        },
+        "learning": {"anyOf": [{"type": "object", "minProperties": 1}, {"type": "null"}]},
+        "candidate": {
+          "anyOf": [{"type": "object", "minProperties": 1, "required": ["files", "origin", "manifestBlob", "inputDigest"], "properties": {"files": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/m2File"}, "minItems": 1}, "origin": {"type": "object", "minProperties": 1}, "manifestBlob": {"$ref": "#/$defs/commit"}, "inputDigest": {"$ref": "#/$defs/sha"}}}, {"type": "null"}]
+        },
+        "page": {
+          "anyOf": [{"type": "object", "additionalProperties": false, "required": ["schema", "candidateId", "buildId", "pageId", "entry", "files"], "properties": {"schema": {"const": "page.v1"}, "candidateId": {"$ref": "#/$defs/sha"}, "buildId": {"$ref": "#/$defs/sha"}, "pageId": {"$ref": "#/$defs/sha"}, "entry": {"$ref": "#/$defs/path"}, "files": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/m2File"}, "minItems": 1}}}, {"type": "null"}]
+        },
+        "tasks": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/m2Task"}},
+        "calls": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/m2UUID"}},
+        "approvals": {"type": "object"},
+        "pending": {
+          "anyOf": [{"type": "object", "additionalProperties": false, "required": ["key", "expected"], "properties": {"key": {"$ref": "#/$defs/id"}, "expected": {"type": "object", "minProperties": 1}}}, {"type": "null"}]
+        },
+        "receipts": {"type": "object"},
+        "previous": {"$ref": "#/$defs/pointer"},
+        "at": {"$ref": "#/$defs/text"},
+        "reason": {"$ref": "#/$defs/text"}
+      },
+      "allOf": [{"if": {"properties": {"contentStatus": {"type": "string"}}}, "then": {"properties": {"candidate": {"type": "object", "minProperties": 1}}}}, {"if": {"properties": {"buildStatus": {"const": "Built"}}}, "then": {"properties": {"page": {"type": "object", "minProperties": 1}, "contentStatus": {"const": "Content Ready"}}}}, {"if": {"properties": {"verificationStatus": {"const": "Verified"}}}, "then": {"properties": {"buildStatus": {"const": "Built"}}}}]
     }
   }
 }

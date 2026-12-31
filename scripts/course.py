@@ -101,11 +101,12 @@ def rules():
             if (SPEC / p).exists()]
 
 
-def checks(lesson, target, matrix):
+def checks(lesson, target, matrix, *, selection=None):
+    options = {} if selection is None else dict(selection=selection)
     result = {}
     require(isinstance(matrix, dict) and set(matrix) <= set(ROLES), 'unknown check matrix role')
     for role in ROLES:
-        ids = matrix[role] if role in EARLY and role in matrix else domain.required_checks(role, lesson, target)
+        ids = matrix[role] if role in EARLY and role in matrix else domain.required_checks(role, lesson, target, **options)
         require(isinstance(ids, list) and ids and len(set(ids)) == len(ids), 'invalid matrix: ' + role)
         extra = matrix.get(role, [])
         require(isinstance(extra, list) and len(set(extra)) == len(extra), 'invalid matrix: ' + role)
@@ -144,6 +145,332 @@ def import_auth(root, path, requested, target):
     persist(source, raw)
     auth['evidence'] = ref(root, source)
     return auth, selected, main
+
+
+
+# M2-04 records only. The production CLI remains on Session until integration.
+M2_BASIS = dict(engineering='S2', research='S2', contentReview='S4', approval='S5',
+                recipe='S6', browser='S7', destination='S8', delivery='S8')
+
+
+def m2_auth(authorization):
+    import toolkit_evidence_inputs as io
+    auth = io.decode(io.encode(authorization))
+    auth.setdefault('builder', 'legacy')
+    return validate('m2Authorization', auth)
+
+
+class M2Run:
+    """A locked, single-lesson journal. All callers supply already checked stage evidence."""
+
+    @staticmethod
+    def reserve(authorization):
+        import course_engine as engine
+        auth = m2_auth(authorization)
+        engine.m2_roots(auth)
+        while True:
+            root = Path(auth['roots']['log']) / str(uuid.uuid4())
+            try:
+                root.mkdir(mode=0o700)
+            except FileExistsError:
+                continue
+            persist(root / 'reservation.json', encode(dict(runId=root.name, auth=fingerprint(auth))))
+            return root.name
+
+    @classmethod
+    def start(cls, authorization, current, *, controller, basis, matrix=None, run_id=None):
+        import course_engine as engine
+        auth = m2_auth(authorization)
+        fixed = current['selection']
+        lesson = fixed['lessonId']
+        require(lesson in auth['lessons'] and current['qualifications']['content']['ok'] is True
+                and fixed['authorizationDigest'] == fingerprint(authorization)
+                and fixed['courseId'] == auth['courseId'] and fixed['main'] == auth['main']
+                and fixed['baseline'] == auth['baseline'] and fixed['target'] == auth['target']
+                and fixed['resourceRoot'] == auth['resources'][lesson], 'S1: selection or authority')
+        require(set(basis) == set(M2_BASIS) and all(basis.values()), 'missing approval basis')
+        identities = engine.m2_roots(auth)
+        run_id = run_id or cls.reserve(auth)
+        root = at(Path(auth['roots']['log']), validate('m2UUID', run_id))
+        require(load(root / 'reservation.json') == dict(runId=run_id, auth=fingerprint(auth)),
+                'S1: reservation mismatch')
+        run = dict(version='m2.v1', runId=run_id, controllerId=controller, authorization=auth,
+                   selection=fixed, qualifications=current['qualifications'], roots=identities,
+                   matrix=matrix if matrix is not None else checks(lesson, auth['target'], {}, selection=fixed),
+                   rules=rules(), basis=basis, stage='S1', status='Running', candidate=None, page=None,
+                   tasks=[], calls=[], approvals={}, pending=None, receipts={}, previous=None,
+                   deliveryStatus=None, learning=None, **dict.fromkeys(AXES))
+        run['protection'] = workspace(run)
+        session = cls(root, run, new=True)
+        try:
+            session.save('S1: reserved lesson')
+            return session
+        except BaseException:
+            session.close()
+            raise
+
+    @classmethod
+    def recover(cls, log, run_id, *, controller):
+        import toolkit_evidence_inputs as io
+        root = at(safe(log), validate('m2UUID', run_id))
+        raw = io.read(root / 'run.json')
+        run = validate('m2Run', io.decode(raw))
+        require(run['runId'] == run_id and run['controllerId'] == controller
+                and str(root.parent) == run['authorization']['roots']['log'], 'S1: wrong owner')
+        session = cls(root, run, new=False)
+        try:
+            session._guard()
+            require(raw == io.read(root / 'run.json'), 'checkpoint changed')
+            while True:
+                checkpoint = root / 'history' / (digest(raw) + '.json')
+                require(checkpoint.is_file() and io.read(checkpoint) == raw, 'edited checkpoint')
+                previous = io.decode(raw)['previous']
+                if not previous:
+                    break
+                raw = io.read(root / 'history' / (validate('sha', previous) + '.json'))
+                require(digest(raw) == previous, 'broken history')
+            return session
+        except BaseException:
+            session.close()
+            raise
+
+    def __init__(self, root, run, *, new):
+        import course_engine as engine
+        self.root, self.run = root, parse(encode(run))
+        self.path = root / 'run.json'
+        self.head = None if new else fingerprint(run)
+        require(engine.m2_roots(run['authorization']) == run['roots'], 'S1: replaced root')
+        name = fingerprint([run['selection']['courseId'], run['selection']['lessonId']])
+        self.lock = at(root.parent, '.locks/' + name)
+        self.owner = encode(dict(controller=run['controllerId'], runId=root.name))
+        if new:
+            import toolkit_evidence_inputs as io
+            self.lock.parent.mkdir(mode=0o700, exist_ok=True)
+            io.write(self.lock, self.owner)
+        self.handle = self.lock.open('rb')
+        try:
+            fcntl.flock(self.handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self._guard()
+        except BaseException:
+            self.close()
+            raise
+
+    def _guard(self):
+        import course_engine as engine
+        require(not self.handle.closed and os.path.samestat(self.lock.stat(), os.fstat(self.handle.fileno()))
+                and read(self.lock) == self.owner, 'S1: external lock')
+        require(engine.m2_roots(self.run['authorization'], recheck=True) == self.run['roots'], 'S1: root drift')
+        require((digest(read(self.path)) if self.path.exists() else None) == self.head, 'stale checkpoint')
+
+    def __enter__(self):
+        return self
+
+    def close(self):
+        self.handle.close()
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def save(self, reason, *, status='Running'):
+        import toolkit_evidence_inputs as io
+        self._guard()
+        r = self.run
+        r.update(reason=reason, status=status, previous=self.head, at=now())
+        raw = io.encode(validate('m2Run', r))
+        persist(at(self.root, 'history/' + digest(raw) + '.json'), raw)
+        self._guard()
+        persist(self.path, raw, replace=True)
+        self.head = digest(raw)
+        self.run = io.decode(raw)
+        self._guard()
+
+    def _idle(self):
+        self._guard()
+        require(not self.run['pending'], 'reconcile pending action first')
+        workspace(self.run)
+
+    def freeze(self, frozen):
+        import course_engine as engine
+        self._idle()
+        r = self.run
+        engine.m2_candidate(Path(r['authorization']['roots']['git']), r['selection'], frozen)
+        if 'roots' in frozen:
+            require(frozen['roots'] == {k: v[0][:2] for k, v in r['roots'].items()}, 'S1: freeze roots')
+        self._invalidate('S3')
+        r.update(candidate=frozen, contentStatus='Draft', stage='S4')
+        self.save('S3: frozen Draft')
+
+    def adapter_id(self):
+        self._idle()
+        r = self.run
+        require(r['authorization']['builder'] == 'toolkit' and r['qualifications']['build']['ok']
+                and r['contentStatus'] == 'Content Ready', 'S6: no build authority')
+        while True:
+            call = str(uuid.uuid4())
+            if call != r['runId'] and call not in r['calls']:
+                r['calls'].append(call)
+                self.save('S6: reserved invocation')
+                return call
+
+    def task(self, role, duty, agent, matrix, writes, receipt):
+        """Reserve an independent task identity. No dispatch or report adjudication."""
+        self._idle()
+        r = self.run
+        require(agent != r['controllerId'] and not any(
+            t['agentId'] == agent or t['receipt']['sha256'] == receipt['sha256'] for t in r['tasks']),
+            'repeated task identity')
+        verify(self.root, receipt)
+        task = dict(taskId=str(uuid.uuid4()), role=role, duty=duty, agentId=agent, checks=matrix,
+                    writes=writes, receipt=receipt, stage=r['stage'])
+        validate('m2Task', task)
+        r['tasks'].append(task)
+        self.save('task identity')
+        return task['taskId']
+
+    def _invalidate(self, stage):
+        r = self.run
+        r['stage'] = stage
+        r['approvals'] = {s: v for s, v in r['approvals'].items() if s < stage}
+        if stage <= 'S5':
+            r['contentStatus'] = 'Draft' if r['candidate'] else None
+        if stage <= 'S6':
+            r.update(page=None, buildStatus=None)
+        if stage <= 'S7':
+            r['verificationStatus'] = None
+        r['deliveryStatus'] = None
+        for key in ('build', 'handoff', 'publish'):
+            if key != 'build' or stage <= 'S6':
+                r['qualifications'][key] = dict(ok=False, reason='requalification required', resume=stage)
+
+    def record(self, stage, receipt, *, product=None, tool=None, entry=None):
+        """Store a stage result already adjudicated by its owner, bound to original evidence."""
+        import course_engine as engine
+        self._idle()
+        r = self.run
+        require(r['stage'] == stage and stage in ('S4', 'S5', 'S6', 'S7'), 'wrong stage')
+        require(verify(self.root, validate('file', receipt)).strip(), 'missing receipt')
+        require(receipt not in [a['receipt'] for a in r['approvals'].values()], 'reused receipt')
+        cid = engine.m2_candidate(Path(r['authorization']['roots']['git']), r['selection'], r['candidate'])
+        if stage == 'S4':
+            r.update(stage='S5', contentStatus='Reviewed')
+        elif stage == 'S5':
+            require('S4' in r['approvals'], 'S4 required')
+            r.update(stage='S8' if r['authorization']['target'] == 'content' else 'S6',
+                     contentStatus='Content Ready')
+        elif stage == 'S6':
+            require(r['qualifications']['build']['ok'] and 'S5' in r['approvals'] and r['calls'],
+                    'S6: no build authority')
+            build_id = engine.m2_build(r['authorization'], r['candidate'], tool)
+            page = engine.m2_page(cid, build_id, entry, product)
+            r.update(stage='S7', buildStatus='Built', page=page)
+        else:
+            require('S6' in r['approvals'], 'S6 required')
+            r.update(stage='S8', verificationStatus='Verified')
+        r['approvals'][stage] = dict(receipt=receipt, candidateId=cid, pageId=(r['page'] or {}).get('pageId'),
+            basis=fingerprint([r['authorization'], r['selection'], r['matrix'], r['approvals'],
+                               {k: v for k, v in r['basis'].items() if M2_BASIS[k] <= stage}]))
+        self.save(stage + ': evidence archived')
+
+    def audit(self, authorization, basis, *, select, context):
+        """Read pending effects before testing any changed authorization or inputs."""
+        import course_engine as engine
+        self._guard()
+        r = self.run
+        if r['pending']:
+            return 'reconcile'
+        stage = 'S1'
+        try:
+            workspace(r)
+            fixed = r['selection']
+            require(m2_auth(authorization) == r['authorization'] and r['rules'] == rules()
+                    and context['lock'] == context['runId'] == r['runId'], 'authority or lock')
+            lesson = fixed['lessonId']
+            # Only this journal can supply approval, build and delivery facts.
+            context = parse(encode(context))
+            state = context.setdefault('states', {}).setdefault(lesson, {})
+            for field in ('approval', 'pageId', 'page', 'delivery', 'deliveryId', 'candidateId'):
+                state.pop(field, None)
+            state.update(courseId=fixed['courseId'], version=fixed['version'], target=fixed['target'],
+                         content=r['contentStatus'])
+            if r['candidate']:
+                state['candidateId'] = r['candidate']['origin']['candidateId']
+            if 'S5' in r['approvals']:
+                state['approval'] = r['approvals']['S5']['receipt']['sha256']
+            if r['verificationStatus']:
+                state.update(page='Verified', pageId=r['page']['pageId'])
+            if r['deliveryStatus']:
+                receipt = r['receipts'][r['deliveryStatus']['key']]
+                state.update(delivery=r['deliveryStatus']['status'], deliveryId=receipt['deliveryId'])
+            current = select(Path(authorization['roots']['main']), lesson, authorization,
+                             context=context, selection=parse(encode(fixed)))
+            q = current['qualifications']
+            require(current['selection'] == fixed and q['content']['ok'] is True, 'selection changed')
+            r['qualifications'] = q
+            require(set(basis) == set(M2_BASIS), 'incomplete basis')
+            for stage in ('S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'):
+                for name, point in M2_BASIS.items():
+                    if point == stage:
+                        require(basis[name] == r['basis'][name], name + ' changed')
+                if stage == 'S3' and r['candidate']:
+                    engine.m2_candidate(Path(authorization['roots']['git']), fixed, r['candidate'])
+                if stage in r['approvals']:
+                    verify(self.root, r['approvals'][stage]['receipt'])
+                if stage == 'S6' and r['contentStatus'] == 'Content Ready' and authorization['target'] != 'content':
+                    require(q['build']['ok'] is True, 'build ineligible')
+                if stage == 'S8' and r['deliveryStatus']:
+                    self.readback(r['receipts'][r['deliveryStatus']['key']])
+        except (*EXPECTED, subprocess.CalledProcessError) as error:
+            self._invalidate(stage)
+            self.save(f'{stage}: {error}', status='Blocked')
+            return stage
+        self.save('same lesson requalified')
+        return r['stage']
+
+    def begin(self, key, expected):
+        """Persist intent before a dispatch or side effect. False means already completed."""
+        self._idle()
+        r = self.run
+        validate('id', key)
+        if key in r['receipts']:
+            require(expected == r['receipts'][key], 'conflicting key')
+            if expected.get('schema') == 'delivery.v1':
+                self.readback(expected)
+            return False
+        if expected.get('schema') == 'delivery.v1':
+            require(r['stage'] == 'S8' and 'S5' in r['approvals']
+                    and (r['authorization']['target'] == 'content' or 'S7' in r['approvals'])
+                    and expected['destination'] == r['basis']['destination'], 'invalid delivery intent')
+        require(expected, 'missing intent')
+        r['pending'] = dict(key=key, expected=expected)
+        self.save('reconcile first', status='Interrupted')
+        return True
+
+    def readback(self, expected):
+        import course_engine as engine
+        r = self.run
+        destination = validate('m2Destination', expected['destination'])
+        product = at(Path(r['authorization']['roots']['out']), destination['path'])
+        require(engine.m2_delivery(r, destination, product) == expected, 'S8: partial or conflicting goods')
+        return expected
+
+    def reconcile(self, *, observe=None):
+        self._guard()
+        r = self.run
+        pending = r['pending']
+        expected = pending['expected']
+        delivery = expected.get('schema') == 'delivery.v1'
+        try:
+            actual = self.readback(expected) if delivery else observe(pending['key'])
+            require(actual == expected, 'incomplete or unknown result')
+        except EXPECTED as error:
+            self.save('reconciliation blocked: ' + str(error), status='Blocked')
+            raise
+        r['receipts'][pending['key']] = actual
+        if delivery:
+            status = 'Content Receipt' if actual['pageId'] is None else 'Delivered'
+            r['deliveryStatus'] = dict(status=status, key=pending['key'])
+        r['pending'] = None
+        self.save('readback complete')
 
 
 class Session:
