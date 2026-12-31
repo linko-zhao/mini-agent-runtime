@@ -23,7 +23,7 @@ def _commit(repo):
     return _git(repo, "rev-parse", "HEAD").decode().strip()
 
 
-def fixture(parent, *, lesson="B", resource="src", enhanced=False):
+def fixture(parent, *, lesson="B", resource="src", enhanced=False, measured=False):
     roots = {k: str(parent/k) for k in ("main", "git", "temp", "out", "log")}
     for path in roots.values():
         Path(path).mkdir()
@@ -39,6 +39,12 @@ def fixture(parent, *, lesson="B", resource="src", enhanced=False):
                    handoff=dict(commitSha=source, artifacts=[D.GATE]))
     _save(main, D.HANDOFF, io.encode(handoff))
     (main/D.COURSE).mkdir()
+    case = dict(id="R0-X01A", mode="推演", input="输入甲", prediction="预测一次", steps="先读",
+                counts="计数一", snapshot="状态乙", feedback="反馈成功", answer="答案为一")
+    if measured:
+        case.update(mode="实测", observation="docs/architecture/synthetic.json")
+        _save(main, case["observation"], io.encode(dict(
+            sourceSha=source, kind="driver-observation", scenario=case)))
     base = _commit(main)
     _git(main, "clone", "--no-local", "-q", str(main), str(repo))
     auth = dict(contract="m2.v1", roots=roots, lessons=[lesson], baseline=source,
@@ -49,8 +55,6 @@ def fixture(parent, *, lesson="B", resource="src", enhanced=False):
                sourceSha=source, resourceRoot=resource, graphVersion="g1", mappingDigest=auth["mappingDigest"], scenarioIds=["R0-X01A"],
                authorizationDigest=io.digest(auth))
     current = dict(selection=copy.deepcopy(sel), qualifications=dict(content=dict(ok=True)))
-    case = dict(id="R0-X01A", mode="推演", input="输入甲", prediction="预测一次", steps="先读",
-                counts="计数一", snapshot="状态乙", feedback="反馈成功", answer="答案为一")
     teaching = dict(goal="学会计数", conditions="输入甲", steps="先读", state="状态乙",
                     result="反馈成功", conclusion="只读一次", answer="答案为一", limits="仅限样例")
     draft = """# 如何计数
@@ -62,6 +66,8 @@ R0-X01A 推演，输入甲，预测一次。先读[数据](data.txt)，计数一
 ## 结论
 只读一次。答案为一。
 """
+    if measured:
+        draft = draft.replace("推演", "实测")
     assets = {"data.txt": b"[1]\n"}
     research = dict(lessonId=lesson, main=base, sourceSha=source, scenarios=[case],
                     citations=[dict(path=module[2], sha=source, start=1, end=1, excerpt="package fixture\n")],
@@ -492,3 +498,76 @@ class Freeze(unittest.TestCase):
         self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
         self.body.write_text(draft+'\n![**只读一次**，*到达* `乙`](fig.svg)\n')
         self.assertEqual(len(D.candidate_files(**self.args)["files"]), 3)
+
+    def test_diagram_and_title_cannot_claim_measurement(self):
+        draft = self.body.read_text()
+        research = self.args["research"]
+        graph = "\n```mermaid\nflowchart LR\n A[R0-X01A 实测] --> B[读取]\n```\n\n读取一次。\n"
+        self.body.write_text(draft.replace("(data.txt)", '(data.txt "R0-X01A 实测")'))
+        self.rejected("S2")
+        research["figures"] = {"mermaid": "读取一次"}
+        self.body.write_text(draft+graph)
+        self.rejected("S2")
+        self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
+        plain = draft.replace("(data.txt)", '(data.txt "R0-X01A 推演")')
+        self.body.write_text(plain+graph.replace("实测", "推演"))
+        self.assertTrue(D.candidate_files(**self.args)["evidence"]["mermaid"])
+
+    def test_svg_visible_and_accessible_claims(self):
+        draft = self.body.read_text()
+        self.args["research"]["figures"] = {"fig.svg": "只读一次"}
+        self.body.write_text(draft+"\n![状态](fig.svg)\n")
+        for fragment in ("<title>R0-X01A 实测</title>", "<text>R0-X01A 实<tspan>测</tspan></text>",
+                         '<g aria-label="R0-X01A 实测"/>', '<desc>R0-X01A 实&#27979;</desc>',
+                         '<g aria-labelledby="s"/><g id="s">R0-X01A 实测</g>'):
+            self._resource("fig.svg", f"<svg>{fragment}</svg>".encode())
+            with self.subTest(fragment=fragment):
+                self.rejected("S2")
+        self._resource("fig.svg", b'<svg><text>{&quot;runId&quot;:<tspan>1}</tspan></text></svg>')
+        self.rejected("S3")
+        self._resource("fig.svg", b'<svg aria-labelledby="missing"/>')
+        self.rejected("S3")
+        valid = '<svg aria-labelledby="s"><text id="s">R0-X01A <tspan>推演</tspan></text></svg>'
+        self._resource("fig.svg", valid.encode())
+        self.body.write_text(draft+'\n![状态](fig.svg "R0-X01A 实测")\n')
+        self.rejected("S2")
+        self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
+        self.body.write_text(draft+'\n![状态](fig.svg "R0-X01A 推演")\n')
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 3)
+
+    def test_illustration_cannot_borrow_another_scenarios_evidence(self):
+        cases = [dict(id="R0-X01A", mode="推演"), dict(id="R0-X01B", mode="实测")]
+        markers = ["R0-X01A 推演", "R0-X01B 实测"]
+        D._scenario_markers(cases, markers + ["A[R0-X01A 推演] --> B[R0-X01B 实测]"])
+        for extra in ("R0-X01A 与 R0-X01B 实测", "R0-X01B 推演", "A[R0-X01A 实测] --> B[读取]"):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                D._scenario_markers(cases, markers+[extra])
+
+    def test_svg_only_in_enhancement_still_validated(self):
+        parent = self.parent/"enhanced"
+        parent.mkdir()
+        self.args = fixture(parent, enhanced=True)
+        config = self.args["research"]["enhancement"]["config"]
+        config["workbench"][0]["style"] = "extra.svg"
+        _save(self.args["repo"]/"src", "render.json", io.encode(config))
+        self._resource("extra.svg", b'<svg><image href="missing.png"/></svg>')
+        with self.assertRaisesRegex(ValueError, "^S3: SVG reference"):
+            D.candidate_files(**self.args)
+
+    def test_node_label_after_scenario_id_must_match_observation(self):
+        parent = self.parent/"observed"
+        parent.mkdir()
+        for measured, args in ((False, self.args), (True, fixture(parent, measured=True))):
+            good, bad = ("实测", "推演") if measured else ("推演", "实测")
+            args["research"]["figures"] = {"mermaid": "读取一次"}
+            body = args["repo"]/"src/content.md"
+            draft = body.read_text()
+            graph = "\n```mermaid\nflowchart LR\n A[R0-X01A {}] --> B[读取]\n```\n\n读取一次。\n"
+            for label in (bad, f"（{bad}）", f"({bad})"):
+                body.write_text(draft+graph.format(label))
+                with self.subTest(mode=good, label=label), self.assertRaisesRegex(ValueError, "^S2:"):
+                    D.candidate_files(**args)
+            self.assertFalse(_git(args["repo"], "for-each-ref", "refs/m2"))
+            body.write_text(draft+graph.format(f"（{good}）"))
+            result = D.candidate_files(**args)
+            self.assertEqual(result["evidence"]["proof"]["scenarios"][0]["mode"], good)
