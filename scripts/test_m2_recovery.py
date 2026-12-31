@@ -112,7 +112,11 @@ class Recovery(unittest.TestCase):
         src.mkdir()
         (src / 'content.md').write_text('[附件](data.txt)')
         (src / 'data.txt').write_bytes(b'1\n')
-        files = io.inventory(src)
+        return self.seal(s)
+
+    def seal(self, s):
+        repo = self.repo
+        files = io.inventory(repo / 'src')
         cid = io.digest(dict(schema='candidate.v1', files=files))
         evidence = dict(repository='fixture')
         def snapshot(parent):
@@ -229,12 +233,19 @@ class Recovery(unittest.TestCase):
         s.close()
         s = self.recover()
         self.assertEqual(self.audit(s, recipe='tool2'), 'S6')
-        s.adapter_id()
+        old_calls = s.run['calls'][:]
+        proof = self.proof(s, 'attempt')
+        with self.assertRaises(ValueError):
+            s.record('S6', proof, product=self.product, entry='index.html', tool=tool())
+        call = s.adapter_id()
+        self.assertEqual(s.run['calls'], old_calls + [call])
         with self.assertRaises(ValueError):
             s.record('S6', E.ref(s.root, s.root / 'S6'), product=self.product, entry='index.html', tool=tool())
         changed = tool()
         changed['runtime']['python'] = 'new'
         s.record('S6', self.proof(s, 'build2'), product=self.product, entry='index.html', tool=changed)
+        self.assertEqual(s.run['approvals']['S6']['adapterId'], call)
+        self.assertIsNone(s.run['activeCall'])
         s.record('S7', self.proof(s, 'verify2'))
         self.assertEqual(self.audit(s, recipe='tool2'), 'S8')
         new = dict(root='out', path='two')
@@ -248,6 +259,33 @@ class Recovery(unittest.TestCase):
         self.assertEqual(self.audit(s, recipe='tool2', destination=new), 'S8')
         self.assertFalse(s.begin('new', receipt))
         self.assertEqual(s.run['deliveryStatus']['status'], 'Delivered')
+
+    def test_refreeze_requires_prior_archive(self):
+        s = self.start()
+        previous = self.freeze(s)
+        (self.repo / 'src/data.txt').write_text('changed')
+        self.assertEqual(self.audit(s), 'S3')
+        self.assertEqual(s.run['status'], 'Blocked')
+        s.close()
+        s = self.recover()
+        record = previous['origin']['recordCommit']
+        ref = 'refs/m2/' + record
+        io.git(self.repo, 'update-ref', '-d', ref, record)
+        self.assertEqual(self.audit(s), 'S3')
+        self.assertEqual(s.run['status'], 'Blocked')
+        with self.assertRaises(ValueError):
+            s.freeze(previous)
+        io.git(self.repo, 'update-ref', ref, record)
+        self.assertEqual(self.audit(s), 'S3')
+        self.assertEqual(s.run['status'], 'Running')
+        with self.assertRaises(ValueError):
+            s.freeze(previous)
+        current = self.seal(s)
+        self.assertNotEqual(current['inputDigest'], previous['inputDigest'])
+        self.assertEqual(self.audit(s), 'S4')
+        self.assertEqual(s.run['contentStatus'], 'Draft')
+        self.assertFalse(s.run['approvals'])
+        self.assertEqual(io.git(self.repo, 'rev-parse', ref).decode().strip(), record)
 
     def test_delivery_preconditions(self):
         s = self.ready()
@@ -401,6 +439,19 @@ class Original(unittest.TestCase):
         self.assertTrue(all(old[key] is None for key in ('deliveryStatus','publicationStatus','gateB','learning')))
         with self.assertRaises(subprocess.CalledProcessError):
             E.legacy_snapshot(E.REPO, dict(run, mainCommit='f'*40))
+
+    def test_archived_iterations(self):
+        originals = E.REPO / 'docs/course-archive/L01'
+        for name in ('lds-0.1.0', 'lds-0.2.0/v020', 'iterations/header'):
+            with self.subTest(name=name):
+                run = P.load(originals / name / 'run.json')
+                snapshot = E.legacy_snapshot(E.REPO, run)
+                self.assertEqual(snapshot['pageId'], run['pageId'])
+                self.assertEqual(snapshot['candidateId'], run['candidateId'])
+                self.assertIsNone(snapshot['deliveryStatus'])
+                self.assertIsNone(snapshot['publicationStatus'])
+                with self.assertRaises(ValueError):
+                    E.legacy_snapshot(E.REPO, dict(run, mainCommit=run['authorization']['baseline']))
 
     def test_legacy_anchor_and_no_progress(self):
         run = P.load(E.REPO / 'docs/acceptance/L01/v030/run.json')

@@ -497,8 +497,8 @@ def m2_destination(auth, destination):
     return at(Path(auth['roots']['out']), path)
 
 
-def m2_candidate(repo, selection, frozen):
-    """Recompute from the three pinned Git objects and the live resource tree."""
+def m2_archive(repo, selection, frozen):
+    """Check the original Git objects even when S3 must replace the working draft."""
     import toolkit_evidence_inputs as io
 
     origin = frozen['origin']
@@ -537,9 +537,17 @@ def m2_candidate(repo, selection, frozen):
                 and io.git(repo, 'cat-file', 'blob', record + ':.m2/domain.json') == io.encode(evidence)
                 and io.git(repo, 'rev-parse', '--verify', 'refs/m2/' + record).decode().strip() == record
                 and io.extract(repo, record, root) == files, 'S3: record or evidence mismatch')
-        require(origin['kind'] == 'new' and origin['candidateId'] == value
-                and io.inventory(repo / root) == files, 'S3: candidate mismatch')
+        require(origin['kind'] == 'new' and origin['candidateId'] == value, 'S3: candidate mismatch')
     return origin['candidateId']
+
+
+def m2_candidate(repo, selection, frozen):
+    import toolkit_evidence_inputs as io
+
+    candidate_id = m2_archive(repo, selection, frozen)
+    if frozen['origin']['kind'] == 'new':
+        require(io.inventory(repo / selection['resourceRoot']) == frozen['files'], 'S3: draft changed')
+    return candidate_id
 
 
 def m2_build(auth, frozen, tool):
@@ -628,6 +636,23 @@ def _legacy_blobs(repo, oid, items):
     require(not stream.read(), 'unexpected Git output')
 
 
+# Several checkpoints share a runId. Each page points to its own original.
+_L01_RUNS = {
+    'a6daf30a7f29a4c51cfa8f19a281b9ca1417bd45417a307e4d3532b91f05b55c': (
+        'docs/course-archive/L01/iterations/header/run.json',
+        '457795930e8a13b37981062dd5fd38977c20a870b36f4662f1b95a220b4e901c'),
+    '16ed92b8a05573a824f3307fecf01b63f4a3b327e53735489f3f4c1f8e0cd5f2': (
+        'docs/course-archive/L01/lds-0.1.0/run.json',
+        '13f133ad7690ec2334f5eadff9e8d54514a27b530bd9df3056a86ddfb123e909'),
+    'aa16ee6434dc60591cff42a82fec8176b546e02e22c16ac7cc9ee8a254208700': (
+        'docs/course-archive/L01/lds-0.2.0/v020/run.json',
+        'adaaec3c62d15d3a938264638822f1e8cbddc1328cb2752d9688192c367303d0'),
+    '2c46d70fec0a79fea055d521126950579f92f217b530c7624564c7760f8ef06b': (
+        'docs/acceptance/L01/v030/run.json',
+        'e6c160a904df7319e20f613b8ae96eba288cce30f6a7eb1408b0ef884f848c56'),
+}
+
+
 def legacy_snapshot(repo, run):
     """Offline replay. No current build_inputs, worktree substitution or status promotion."""
     import toolkit_evidence_inputs as io
@@ -646,9 +671,10 @@ def legacy_snapshot(repo, run):
                     for p in run['pages']), 'legacy page candidate mismatch')
     commit(run['mainCommit'])
     commit(run['authorization']['baseline'])
-    raw = io.read(REPO / 'docs/acceptance/L01/v030/run.json')
-    require(digest(raw) == 'e6c160a904df7319e20f613b8ae96eba288cce30f6a7eb1408b0ef884f848c56',
-            'missing original L01 run')
+    require(run['pageId'] in _L01_RUNS, 'unknown L01 checkpoint')
+    name, expected = _L01_RUNS[run['pageId']]
+    raw = io.read(REPO / name)
+    require(digest(raw) == expected, 'missing original L01 run')
     original = io.decode(raw)
     keys = ('runId', 'lessonId', 'authorization', 'mainCommit', 'candidateId', 'pageId', 'candidates', 'pages')
     require(all(run[k] == original[k] for k in keys), 'legacy snapshot not anchored')

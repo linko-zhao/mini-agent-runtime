@@ -347,7 +347,7 @@
     "m2Run": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "runId", "controllerId", "authorization", "selection", "qualifications", "roots", "matrix", "rules", "basis", "protection", "stage", "status", "contentStatus", "buildStatus", "verificationStatus", "publicationStatus", "deliveryStatus", "learning", "candidate", "page", "tasks", "calls", "approvals", "pending", "receipts", "previous", "at", "reason"],
+      "required": ["version", "runId", "controllerId", "authorization", "selection", "qualifications", "roots", "matrix", "rules", "basis", "protection", "stage", "status", "contentStatus", "buildStatus", "verificationStatus", "publicationStatus", "deliveryStatus", "learning", "candidate", "page", "tasks", "calls", "activeCall", "approvals", "pending", "receipts", "previous", "at", "reason"],
       "properties": {
         "version": {"const": "m2.v1"},
         "runId": {"$ref": "#/$defs/m2UUID"},
@@ -378,6 +378,7 @@
         },
         "tasks": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/m2Task"}},
         "calls": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/m2UUID"}},
+        "activeCall": {"anyOf": [{"$ref": "#/$defs/m2UUID"}, {"type": "null"}]},
         "approvals": {"type": "object"},
         "pending": {
           "anyOf": [{"type": "object", "additionalProperties": false, "required": ["key", "expected"], "properties": {"key": {"$ref": "#/$defs/id"}, "expected": {"type": "object", "minProperties": 1}}}, {"type": "null"}]

@@ -206,7 +206,7 @@ class M2Run:
                    selection=fixed, qualifications=current['qualifications'], roots=identities,
                    matrix=checks(lesson, auth['target'], {} if matrix is None else matrix, selection=fixed),
                    rules=rules(), basis=basis, stage='S1', status='Running', candidate=None, page=None,
-                   tasks=[], calls=[], approvals={}, pending=None, receipts={}, previous=None,
+                   tasks=[], calls=[], activeCall=None, approvals={}, pending=None, receipts={}, previous=None,
                    deliveryStatus=None, learning=None, **dict.fromkeys(AXES))
         run['protection'] = workspace(run)
         session = cls(root, run, new=True)
@@ -325,7 +325,10 @@ class M2Run:
         import course_engine as engine
         self._idle()
         r = self.run
-        engine.m2_candidate(Path(r['authorization']['roots']['git']), r['selection'], frozen)
+        repo = Path(r['authorization']['roots']['git'])
+        if r['candidate']:
+            engine.m2_archive(repo, r['selection'], r['candidate'])
+        engine.m2_candidate(repo, r['selection'], frozen)
         if 'roots' in frozen:
             require(frozen['roots'] == {k: v[0][:2] for k, v in r['roots'].items()}, 'S1: freeze roots')
         self._invalidate('S3')
@@ -341,6 +344,7 @@ class M2Run:
             call = str(uuid.uuid4())
             if call != r['runId'] and call not in r['calls']:
                 r['calls'].append(call)
+                r['activeCall'] = call
                 self._save('S6: reserved invocation')
                 return call
 
@@ -370,10 +374,11 @@ class M2Run:
         previous = {k: v for k, v in r['approvals'].items() if k < stage}
         basis = {k: v for k, v in r['basis'].items() if M2_BASIS[k] <= stage}
         page_id = r['page']['pageId'] if stage >= 'S6' else None
+        call = r['calls'][-1] if stage == 'S6' else None
         return dict(receipt=receipt, candidateId=r['candidate']['origin']['candidateId'],
-                    pageId=page_id, product=product, basis=fingerprint([
+                    pageId=page_id, product=product, adapterId=call, basis=fingerprint([
                         r['authorization'], r['selection'], r['matrix'], r['candidate'],
-                        previous, basis, receipt, page_id, product]))
+                        previous, basis, receipt, page_id, product, call]))
 
     def _check_approval(self, stage):
         saved = self.run['approvals'][stage]
@@ -386,7 +391,7 @@ class M2Run:
         if stage <= 'S5':
             r['contentStatus'] = 'Reviewed' if 'S4' in r['approvals'] else ('Draft' if r['candidate'] else None)
         if stage <= 'S6':
-            r.update(page=None, buildStatus=None)
+            r.update(page=None, buildStatus=None, activeCall=None)
         if stage <= 'S7':
             r['verificationStatus'] = None
         r['deliveryStatus'] = None
@@ -411,13 +416,14 @@ class M2Run:
             r.update(stage='S8' if r['authorization']['target'] == 'content' else 'S6',
                      contentStatus='Content Ready')
         elif stage == 'S6':
-            require(r['qualifications']['build']['ok'] and 'S5' in r['approvals'] and r['calls'],
+            require(r['qualifications']['build']['ok'] and 'S5' in r['approvals'],
                     'S6: no build authority')
+            require(r['activeCall'] and r['activeCall'] == r['calls'][-1], 'S6: fresh invocation required')
             build_id = engine.m2_build(r['authorization'], r['candidate'], tool)
             temp = Path(r['authorization']['roots']['temp'])
             location = validate('path', str(safe(product).relative_to(temp)))
             page = engine.m2_page(cid, build_id, entry, product)
-            r.update(stage='S7', buildStatus='Built', page=page)
+            r.update(stage='S7', buildStatus='Built', page=page, activeCall=None)
         else:
             require('S6' in r['approvals'], 'S6 required')
             r.update(stage='S8', verificationStatus='Verified')
@@ -482,7 +488,10 @@ class M2Run:
                     if task['stage'] == stage:
                         self._check_task(task)
                 if stage == 'S3' and r['candidate']:
-                    engine.m2_candidate(Path(authorization['roots']['git']), fixed, r['candidate'])
+                    # Once withdrawn, the old receipt binds only the archive. A new
+                    # draft must pass the full live comparison in freeze before S4.
+                    check = engine.m2_archive if r['stage'] == 'S3' else engine.m2_candidate
+                    check(Path(authorization['roots']['git']), fixed, r['candidate'])
                 if stage in r['approvals']:
                     self._check_approval(stage)
                 if stage == 'S6':
