@@ -411,3 +411,19 @@ class Freeze(unittest.TestCase):
         self.body.write_text(draft+'\n说明 runId、agentId、taskId 的含义。\n'
                              '\n```text\nconst sample = {"runId":"x"};\n[{"reading":1.5}]\n```\n')
         self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
+
+    def test_multiline_records_between_explanations(self):
+        draft = self.body.read_text()
+        record = '{\n "runId":"x",\n "agentId":"y",\n "taskId":"z",\n "approval":true\n}'
+        log = "日志\n"+record+"\n结束"
+        before = io.tree(self.repo)
+        for block in (log, "```text\n"+log+"\n```",
+                      "前文\n[1.5]\n\ufeff[\n"+record+"\n]\n后文"):
+            self.body.write_text(draft+"\n"+block+"\n")
+            with self.subTest(block=block), self.assertRaisesRegex(ValueError, "^S3: management metadata"):
+                D.candidate_files(**self.args)
+        self.body.write_text(draft)
+        self.assertEqual(before, io.tree(self.repo))
+        example = "日志\n{\n \"reading\":1.5\n}\n结束\n[" + record + "].map(x => x.runId)"
+        self.body.write_text(draft+"\n```text\n"+example+"\n```\n")
+        self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)

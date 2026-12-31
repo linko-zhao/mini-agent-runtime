@@ -104,11 +104,23 @@ def _teaching_json(raw, *, required=True):
 
 
 def _markdown_records(text):
-    """Check a complete Markdown block and any standalone JSON records within it."""
-    _teaching_json(text.strip().encode(), required=False)
-    if "\n" in text:
-        for line in text.splitlines():
-            _teaching_json(line.strip().encode(), required=False)
+    """Recognize whole records spanning one or more lines between prose or log entries."""
+    decoder = json.JSONDecoder()
+    end = 0
+    for match in re.finditer(r"(?m)^[ \t\ufeff]*([\[{])", text):
+        start = match.start(1)
+        if start < end:
+            continue  # nested fields are checked by _teaching_json
+        try:
+            _, end = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            continue
+        except RecursionError as error:
+            raise ValueError("JSON nesting limit") from error
+        # A trailing expression such as .map(...) makes this source, not a record.
+        line_end = text.find("\n", end)
+        if not text[end:line_end if line_end >= 0 else None].strip():
+            _teaching_json(text[start:end].encode())
 
 
 def _svg(raw):
