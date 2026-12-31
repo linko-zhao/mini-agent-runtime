@@ -76,7 +76,7 @@ def _read(root):
     return data
 
 
-def _teaching_json(raw):
+def _teaching_json(raw, *, required=True):
     """JSON data may contain decimals. Control records still use the strict C06 codec."""
     def fields(pairs):
         obj = dict(pairs)
@@ -91,7 +91,16 @@ def _teaching_json(raw):
         require(math.isfinite(value), "nonfinite data")
         return value
 
-    json.loads(raw.decode(), object_pairs_hook=fields, parse_float=finite, parse_constant=finite)
+    # A renamed record still counts. For other attachments establish that the *whole*
+    # file is JSON first, so a JSON literal embedded in source is not a record.
+    if not required:
+        if not raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith((b"[", b"{")):
+            return
+        try:
+            json.loads(raw.decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return
+    json.loads(raw.decode("utf-8-sig"), object_pairs_hook=fields, parse_float=finite, parse_constant=finite)
 
 
 def _svg(raw):
@@ -308,8 +317,8 @@ def _inventory(data, doc, research, render):
                 "management record")
         require(not name.lower().endswith((".html", ".htm", ".mjs")) and
                 (not name.lower().endswith((".css", ".js")) or name in extras), "active attachment")
-        if name.lower().endswith(".json") and name not in extras:
-            _teaching_json(data[name])
+        if name != "render.json":
+            _teaching_json(data[name], required=name.lower().endswith(".json"))
         if name.lower().endswith(".svg"):
             _svg(data[name])
     require(set(research["resources"]) == names | (extras - {"render.json"}), "resource origins")

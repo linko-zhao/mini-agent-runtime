@@ -360,3 +360,29 @@ class Freeze(unittest.TestCase):
                       ["R0-X01A 非实测，R0-X01B 推演"]):
             with self.assertRaises(ValueError):
                 D._scenario_markers(cases, lines)
+
+    def test_record_disguised_as_text(self):
+        record = b'[{"runId":"a","agentId":"b","taskId":"c"}]'
+        for prefix in (b"", b"\xef\xbb\xbf \n"):
+            self._resource("data.txt", prefix + record)
+            self.rejected("S3")
+        self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))
+        for raw in (b'\xef\xbb\xbf[{"value":1.5}]', b'ordinary text', record + b'.map(x => x.runId)'):
+            with self.subTest(raw=raw):
+                self._resource("data.txt", raw)
+                self.assertEqual(len(D.candidate_files(**self.args)["files"]), 2)
+
+    def test_multi_id_measurement_heading(self):
+        draft = self.body.read_text()
+        for second in ("R0-X01A", "R0-X01B"):
+            if second == "R0-X01B":
+                self.args["selection"]["scenarioIds"].append(second)
+                self.args["current"]["selection"] = copy.deepcopy(self.args["selection"])
+                cases = self.args["research"]["scenarios"]
+                cases.append({**cases[0], "id": second})
+                draft += "\nR0-X01B 推演。\n"
+            heading = f"Driver 实测结果：R0-X01A 与 {second}"
+            self.body.write_text(draft.replace("如何计数", heading))
+            with self.subTest(heading=heading):
+                self.rejected("S2")
+        self.assertFalse(_git(self.repo, "for-each-ref", "refs/m2"))

@@ -124,7 +124,8 @@ def _scenario_markers(cases, display):
         line = re.sub(r"(?:非|未|不是|没有|并非|不属于)\s*(?:实测|推演)", "", line)
         pieces = marker.split(line)
         prefix = pieces[0]
-        if "实测" in prefix and len(pieces) == 1 and set(modes.values()) != {"实测"}:
+        # A leading measurement claim applies to every ID it introduces, including repeats.
+        if "实测" in prefix and any(modes[key] != "实测" for key in (pieces[1::2] or modes)):
             raise ValueError("unsubstantiated measurement")
         for index in range(1, len(pieces), 2):
             key, scope = pieces[index:index+2]
