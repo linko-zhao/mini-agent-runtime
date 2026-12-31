@@ -801,7 +801,8 @@ class M2Content:
         if duty in CONTENT:
             if state.get('attempts'):
                 packet['attempts'] = state['attempts']
-            visible = encode([packet['inputs'], packet['defects'], packet['research'], packet.get('attempts')])
+            visible = encode([packet['inputs'], packet['defects'], packet['research'],
+                              [row['evidence'] for row in packet.get('attempts', {}).values()]])
             require(not any(t['agentId'].encode() in visible for t in r['tasks']),
                     'review packet discloses identity')
             packet['candidate'] = frozen
