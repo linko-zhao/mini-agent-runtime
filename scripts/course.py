@@ -381,6 +381,33 @@ class M2Run:
                         r['authorization'], r['selection'], r['matrix'], r['candidate'],
                         previous, basis, receipt, page_id, product, call]))
 
+    def _delivered(self):
+        """Find the latest sealed copy for this build, even after S8 invalidation.
+
+        Receipt keys have no chronological order. Walk the verified checkpoint
+        chain, stopping at a different build or content approval.
+        """
+        r = self.run
+        stage = 'S6' if r['page'] else 'S5'
+        if not r['receipts'] or stage not in r['approvals']:
+            return None
+        snapshot = r
+        while snapshot['approvals'].get(stage) == r['approvals'][stage]:
+            if snapshot['deliveryStatus']:
+                key = snapshot['deliveryStatus']['key']
+                receipt = r['receipts'][key]
+                require(receipt == snapshot['receipts'][key]
+                        and receipt['candidateId'] == r['candidate']['origin']['candidateId']
+                        and receipt['pageId'] == (r['page'] or {}).get('pageId'), 'wrong delivery source')
+                return snapshot
+            previous = snapshot['previous']
+            if not previous:
+                break
+            raw = read(at(self.root, 'history/' + validate('sha', previous) + '.json'))
+            require(digest(raw) == previous, 'broken delivery history')
+            snapshot = parse(raw)
+        return None
+
     def _check_approval(self, stage):
         import course_engine as engine
         r = self.run
@@ -388,7 +415,7 @@ class M2Run:
         require(self._approval(stage, saved['receipt'], saved['product']) == saved, 'approval changed')
         # Before delivery, even S7 depends on the complete S6 product. Once
         # delivered, S8 verifies the actual destination independently of temp.
-        if stage == 'S6' and not r['deliveryStatus']:
+        if stage == 'S6' and not self._delivered():
             product = at(Path(r['authorization']['roots']['temp']), saved['product'])
             page = r['page']
             require(engine.m2_page(saved['candidateId'], page['buildId'], page['entry'], product) == page,
@@ -507,8 +534,14 @@ class M2Run:
                     self._check_approval(stage)
                 if stage == 'S6':
                     require(q['build']['ok'] is True, 'build ineligible')
-                if stage == 'S8' and r['deliveryStatus']:
-                    self.readback(r['receipts'][r['deliveryStatus']['key']])
+                if stage == 'S8':
+                    source = self._delivered()
+                    if source:
+                        status = source['deliveryStatus']
+                        self.readback(r['receipts'][status['key']])
+                        # Reinstating a missing file is not a new approval.
+                        if source['basis'] == r['basis'] and source['approvals'] == r['approvals']:
+                            r['deliveryStatus'] = status
             if changed and changed <= r['stage']:
                 self._invalidate(changed)
                 if changed == 'S6':
@@ -545,8 +578,14 @@ class M2Run:
                     'occupied or unverified destination')
             git_root = Path(auth['roots']['git'])
             engine.m2_candidate(git_root, r['selection'], r['candidate'])
-            product = (at(git_root, r['selection']['resourceRoot']) if auth['target'] == 'content' else
-                       at(Path(auth['roots']['temp']), r['approvals']['S6']['product']))
+            source = self._delivered()
+            if source:
+                previous = self.readback(r['receipts'][source['deliveryStatus']['key']])
+                product = engine.m2_destination(auth, previous['destination'])
+            elif auth['target'] == 'content':
+                product = at(git_root, r['selection']['resourceRoot'])
+            else:
+                product = at(Path(auth['roots']['temp']), r['approvals']['S6']['product'])
             require(engine.m2_delivery(r, destination, product) == expected, 'mismatched goods')
         else:
             require(expected and not ({'destination', 'deliveryId', 'files'} & expected.keys()),

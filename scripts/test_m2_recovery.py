@@ -208,6 +208,66 @@ class Recovery(unittest.TestCase):
         self.assertEqual(self.audit(s), 'S8')
         self.assertIsNone(s.run['deliveryStatus'])
 
+    def delivered_page(self):
+        s = self.ready()
+        out = self.root / 'out/one'
+        receipt = E.m2_delivery(s.run, basis()['destination'], self.product)
+        self.assertTrue(s.begin('z-original', receipt))
+        shutil.copytree(self.product, out)
+        s.reconcile()
+        shutil.rmtree(self.product)
+        s.close()
+        return out, receipt
+
+    def test_recover_out_without_temp(self):
+        out, receipt = self.delivered_page()
+        hidden = out / '.hidden'
+        original = hidden.read_bytes()
+        hidden.unlink()
+        for _ in range(2):
+            s = self.recover()
+            self.assertEqual(self.audit(s), 'S8')
+            self.assertEqual(s.run['status'], 'Blocked')
+            self.assertIsNone(s.run['deliveryStatus'])
+            self.assertEqual(s.run['verificationStatus'], 'Verified')
+            s.close()
+        hidden.write_bytes(original)
+        s = self.recover()
+        self.assertEqual(self.audit(s), 'S8')
+        self.assertEqual(s.run['status'], 'Running')
+        self.assertEqual(s.run['deliveryStatus']['key'], 'z-original')
+        self.assertFalse(s.begin('z-original', receipt))
+        self.assertFalse(self.product.exists())
+
+    def test_move_delivered_page_without_temp(self):
+        out, first = self.delivered_page()
+        moved = dict(root='out', path='two')
+        s = self.recover()
+        self.assertEqual(self.audit(s, destination=moved), 'S8')
+        self.assertIsNone(s.run['deliveryStatus'])
+        s.close()
+        s = self.recover()
+        self.assertEqual(self.audit(s, destination=moved), 'S8')
+        self.assertEqual(s.run['status'], 'Running')
+        second = E.m2_delivery(s.run, moved, out)
+        self.assertEqual(first['pageId'], second['pageId'])
+        self.assertNotEqual(first['deliveryId'], second['deliveryId'])
+        self.assertTrue(s.begin('a-new', second))
+        target = self.root / 'out/two'
+        shutil.copytree(out, target)
+        s.reconcile()
+        s.close()
+        s = self.recover()
+        self.assertEqual(self.audit(s, destination=moved), 'S8')
+        self.assertFalse(s.begin('a-new', second))
+        self.assertEqual(s.run['deliveryStatus']['key'], 'a-new')
+        self.assertEqual(io.inventory(out), first['files'])
+        self.assertFalse(self.product.exists())
+        (target / '.hidden').unlink()
+        for _ in range(2):
+            self.assertEqual(self.audit(s, destination=moved), 'S8')
+            self.assertEqual(s.run['status'], 'Blocked')
+
     def test_stage_ceiling_and_requalification(self):
         s = self.start()
         candidate = self.freeze(s)
