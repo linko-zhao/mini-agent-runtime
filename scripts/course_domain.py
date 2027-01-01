@@ -46,14 +46,25 @@ M2_PAGE_CHECKS = {
 }
 
 
+M2_PLAIN_CHECKS = {
+    "functional": "V08 V09 V10 V12 V13 keyboard reduced-motion deep-links source-selection MAR-01 MAR-02 MAR-05",
+    "visual": "V11 V14 focus readability continuous-scroll MAR-04 MAR-06",
+    "domain": "V09 V12 V13 fidelity source downloads scenario prediction state counts failure "
+              "simulation-boundary static-goals static-steps static-answers",
+    "delivery": M2_PAGE_CHECKS["delivery"] + " static-complete",
+}
+
+
 def required_checks(role, lesson, target="preview", *, selection=None):
     if selection is not None:
         _guard(lesson, selection)
         if role in M2_PAGE_CHECKS:
+            _require(target in ("preview", selection["target"]), "wrong page target")
+            checks = ("C05-no-render " + M2_PLAIN_CHECKS[role] if selection["target"] == "plain"
+                      else M2_PAGE_CHECKS[role])
             if role == "delivery":
-                return M2_PAGE_CHECKS[role].split()
-            return ("C07 C08 offline width-320 width-390 width-768 width-1440 zoom-200 no-js "
-                    + M2_PAGE_CHECKS[role]).split()
+                return checks.split()
+            return ("C07 C08 offline width-320 width-390 width-768 width-1440 zoom-200 no-js " + checks).split()
     if role not in CHECKS:
         raise ValueError(f"unknown role: {role}")
     return CHECKS[role].split()
@@ -1117,9 +1128,67 @@ def validate_visible_scenarios(packet, text):
         _require(scope.index(case["prediction"]) < scope.index(case["answer"]), "S7: answer leaks prediction")
 
 
+def _workbench_controls(rows, count):
+    """Check DESIGN §5/7 on mounted controls, including the last keyboard step."""
+    from course_engine import require
+    widths = [set() for _ in range(count)]
+    finished = set()
+    for cell, action, data in rows:
+        if "-js1-" not in cell or not isinstance(data, dict) or "work" not in data:
+            continue
+        require(len(data["work"]) == count, "S7: missing workbench instance")
+        step = re.search(r"(?:^|-)(step\d+|terminal|final)$", action)
+        for i, work in enumerate(data["work"]):
+            if work.get("state") != "ready":
+                continue
+            # The probe records disabled as a boolean for buttons/selects, absent for output.
+            controls = [c for c in work["controls"] if type(c.get("disabled")) is bool]
+            if not controls or not any(c["box"]["height"] for c in controls):
+                continue  # collapsed; require measured controls after opening below
+            width = data["width"]
+            widths[i].add(width)
+            focus = data.get("focus", {})
+            for control in controls:
+                primary = control.get("primary") or step and focus.get("id") == control["id"]
+                minimum = 44 if primary and width <= 530 else 40
+                box = control["box"]
+                require(min(box["width"], box["height"]) >= minimum, "S7: undersized workbench control")
+            if not step:
+                continue
+            # Recognize a final frame via explicit state or displayed n/n, not a fixed case ID.
+            terminal = (step[1] in ("terminal", "final") or work.get("done") is True or
+                        any(re.search(r"(?<!\d)([1-9]\d*)\s*/\s*\1(?!\d)", c.get("text", ""))
+                            for c in work["controls"]))
+            if terminal:
+                rect = focus.get("box")
+                require(focus.get("tag", "").upper() not in ("", "BODY", "HTML") and rect
+                        and 0 <= rect["top"] < rect["bottom"] <= data["height"]
+                        and 0 <= rect["left"] < rect["right"] <= width
+                        and not any(c["disabled"] and c["id"] and c["id"] == focus.get("id") for c in controls),
+                        "S7: lost terminal workbench focus")
+                finished.add(i)
+    require(len(finished) == count and all({320, 390, 768, 1440} <= seen for seen in widths),
+            "S7: incomplete workbench observations")
+
+
 def validate_page(packet, observed, evidence_dir):
     """Toolkit pages use the S3 Scenario proof, never a legacy smoke identity."""
-    from course_engine import at, read
+    from course_engine import at, parse, read, require
+    auth = packet["auth"]
+    target = auth["target"]
+    research = packet["candidate"]["evidence"]["research"]
+    entries = {"single": "lesson.html", "directory": "lesson/index.html"}
+    require(target in ("plain", "domain") and target == packet["selection"]["target"]
+            and packet["page"]["entry"] == entries.get(auth["mode"]) and research == packet["research"],
+            "S7: wrong target, entry or research version")
+    enhanced = "enhancement" in research
+    require(auth["render"] == ("render.json" if enhanced else None)
+            and enhanced == any(f["path"] == "render.json" for f in packet["candidate"]["files"])
+            and (not enhanced or target == "domain"), "S7: missing or downgraded enhancement")
+    benches = research["enhancement"]["config"].get("workbench", []) if enhanced else []
+    if benches and packet["role"] == "visual":
+        require(observed.get("coordinates"), "S7: missing workbench observations")
+        _workbench_controls(parse(read(at(evidence_dir, observed["coordinates"]))), len(benches))
     if packet["role"] != "domain":
         return
     cases = packet["candidate"]["evidence"]["proof"]["scenarios"]

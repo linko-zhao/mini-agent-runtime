@@ -26,6 +26,7 @@ class Page(unittest.TestCase):
         # Protocol only. Keep PNG validation and real browser evidence outside this fixture.
         self.enterContext(patch.object(E, "_page_png", side_effect=lambda datum: (int(datum), 640)))
         self.enterContext(patch.object(E, "_page_probe"))
+        self.enterContext(patch.object(D, "_workbench_controls"))
         c = self.c = m2_test_content.Content()
         self.addCleanup(c.doCleanups)
         c.prepare(target=target)
@@ -298,11 +299,16 @@ class Integrity(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
 
+    @staticmethod
+    def plain_packet(cases):
+        return dict(role='domain', page=dict(entry='lesson.html'), selection=dict(target='plain'),
+                    auth=dict(target='plain', mode='single', render=None), research={},
+                    candidate=dict(files=[], evidence=dict(research={}, proof=dict(scenarios=cases))))
+
     def test_hidden_answer_and_false_alt_claim(self):
         case = dict(id='R0-A', mode='推演', input='输入', prediction='预测', steps='步骤',
                     snapshot='状态', counts='计数', feedback='反馈', answer='答案')
-        packet = dict(role='domain', page=dict(entry='lesson.html'),
-                      candidate=dict(evidence=dict(proof=dict(scenarios=[case]))))
+        packet = self.plain_packet([case])
         path = self.root / '中文 空格/lesson.html'
         path.parent.mkdir()
         prose = '<p>R0-A 推演 输入预测步骤状态计数反馈答案</p>'
@@ -313,6 +319,60 @@ class Integrity(unittest.TestCase):
                      prose + '<img alt="R0-A 实测">', prose + '<img aria-label="实测 R0-A">'):
             path.write_text(html)
             self.assertRaises(ValueError, D.validate_page, packet, dict(scenarios=[case]), self.root)
+
+    def test_plain_matrix_and_target(self):
+        fixed = dict(contract='m2.v1', lessonId='B', target='plain', resources={'B': 'src'}, resourceRoot='src')
+        fixed['lessonDigest'] = D._lesson_digest(fixed)
+        roles = (*E.PAGE_SEATS, 'delivery')
+        checks = {role: D.required_checks(role, 'B', 'plain', selection=fixed) for role in roles}
+        all_ids = set().union(*checks.values())
+        self.assertTrue(all('C05-no-render' in ids for ids in checks.values()))
+        self.assertTrue({f'V{i:02}' for i in range(8, 15)} <= all_ids)
+        self.assertTrue({'scenario', 'source', 'downloads', 'static-answers'} <= set(checks['domain']))
+        self.assertFalse({'reset', 'MAR-03'} & all_ids or any(k.startswith('gate-b-') for k in all_ids))
+        self.assertRaises(ValueError, D.required_checks, 'domain', 'B', 'domain', selection=fixed)
+        fixed['target'] = 'domain'
+        for role in roles:
+            original = D.required_checks(role, 'B', 'domain', selection=fixed)
+            self.assertEqual(original[-len(D.M2_PAGE_CHECKS[role].split()):], D.M2_PAGE_CHECKS[role].split())
+        packet = dict(self.plain_packet([]), role='visual')
+        for mode, entry in [('single', 'lesson.html'), ('directory', 'lesson/index.html')]:
+            packet['auth']['mode'] = mode
+            packet['page']['entry'] = entry
+            D.validate_page(packet, {}, self.root)
+        packet['auth']['mode'] = 'single'
+        self.assertRaises(ValueError, D.validate_page, packet, {}, self.root)
+        packet['page']['entry'] = 'lesson.html'
+        packet['candidate']['files'] = [dict(path='render.json')]
+        self.assertRaises(ValueError, D.validate_page, packet, {}, self.root)
+
+    def test_workbench_control_size_and_terminal_focus(self):
+        # Protocol counterexamples only. No browser or screenshot claims.
+        controls = [dict(id='forward', disabled=False, box=dict(width=75, height=44)),
+                    dict(id='choice', disabled=False, box=dict(width=80, height=40)),
+                    dict(text='完成 7/7')]
+        frame = dict(width=320, height=640, work=[dict(state='ready', controls=controls)],
+                     focus=dict(tag='BODY', id='', box={}))
+        rows = [['320x640-js1-z1-f16', 'example-step7', frame]]
+        with self.assertRaisesRegex(ValueError, 'lost terminal'):
+            D._workbench_controls(rows, 1)
+        frame['focus'] = dict(tag='BUTTON', id='forward', box=dict(left=1, top=1, right=76, bottom=45))
+        for i, short in [(0, 43), (1, 39)]:
+            bad = copy.deepcopy(rows)
+            bad[0][2]['work'][0]['controls'][i]['box']['height'] = short
+            with self.assertRaisesRegex(ValueError, 'undersized'):
+                D._workbench_controls(bad, 1)
+        self.assertRaises(ValueError, D._workbench_controls, [], 1)
+        packet = dict(self.plain_packet([]), role='visual')
+        packet['selection']['target'] = packet['auth']['target'] = 'domain'
+        packet['auth']['render'] = 'render.json'
+        packet['candidate']['files'] = [dict(path='render.json')]
+        packet['research'] = packet['candidate']['evidence']['research'] = dict(
+            enhancement=dict(config=dict(workbench=[dict(script='work.js')])))
+        self.assertRaises(ValueError, D.validate_page, packet, {}, self.root)
+        io.write(self.root / 'coords', E.encode(rows))
+        with self.assertRaisesRegex(ValueError, 'incomplete workbench'):
+            D.validate_page(packet, dict(coordinates='coords'), self.root)
 
     def test_external_requests_and_invalid_traces(self):
         entry = self.root / 'lesson.html'
@@ -375,8 +435,7 @@ class Integrity(unittest.TestCase):
         cases = [dict(id='R0-' + i, mode='推演', input='输入' + i, prediction='预测' + i,
                       steps='步骤' + i, snapshot='状态' + i, counts='计数' + i,
                       feedback='反馈' + i, answer='答案' + i) for i in 'AB']
-        packet = dict(role='domain', page=dict(entry='lesson.html'),
-                      candidate=dict(evidence=dict(proof=dict(scenarios=cases))))
+        packet = self.plain_packet(cases)
         path = self.root / '中文 空格/lesson.html'
         path.parent.mkdir()
         good = '\n'.join(' '.join(case.values()) for case in cases)
