@@ -402,3 +402,34 @@ class Integrity(unittest.TestCase):
                 E._page_track(self.root, track, (320, 640))
             else:
                 self.assertRaises(ValueError, E._page_track, self.root, track, (320, 640))
+
+    def test_page_retest_is_blind_mandatory_and_stable(self):
+        issue = dict(severity='P2', reason='private replay', resume='S6', retest='private path')
+        old = self.root / 'sealed'
+        io.write(old, io.encode(dict(role='visual', agentId='private', verdicts=dict(focus='FAIL'),
+                                     defects=[dict(severity='P1', resume='S3'), issue])))
+        for mixed in (False, True):
+            run = dict(version='m2.v1', runId=str(P.uuid.uuid4()), stage='S7', tasks=[], controllerId='owner',
+                       deliveryStatus=None, matrix=dict(visual=['focus']), selection=dict(lessonId='B'),
+                       authorization=dict(target='plain'), approvals={}, basis={}, page=dict(pageId='a'*64),
+                       candidate=dict(origin=dict(candidateId='b'*64), evidence=dict(research={})),
+                       receipts={'content.v1': dict(accepted={}, budgets=dict(page=dict(used=1)))})
+            s = Mock(root=self.root, run=run)
+            issues = P.load(old)['defects'][0 if mixed else 1:]
+            P._route_page(s, dict(stage='S7', issues=issues, reports=[E.ref(self.root, old)]))
+            with patch.object(P, '_page_ready', return_value=self.root), patch.object(
+                    P, '_reserve_page', side_effect=lambda _, task, packet: packet):
+                packet = P.dispatch_page(s, 'visual', 'new')
+            key = 'page-retest-2'
+            self.assertEqual(packet['checks'], ['focus', key])
+            self.assertEqual(packet['retests'][key]['checkKeys'], ['focus'])
+            self.assertNotIn(b'private', io.encode(packet))
+            self.assertEqual(P._page_retests(s, 'functional'), packet['retests'])
+            self.assertFalse(P._page_retests(s, 'delivery'))
+            E.persist(Path(packet['evidence']) / 'log', b'fixture')
+            E.page_submit(packet, {'focus': 'measured', key: 'unavailable'}, {'focus': 'PASS', key: 'BLOCKED'},
+                          dict(browser='unavailable', url='file:///', htmlSha256='c'*64))
+            report = P.load(Path(packet['output']))
+            self.assertFalse(E.page_report(packet, report, None))
+            report['verdicts'].pop(key)
+            self.assertRaises(ValueError, E.page_report, packet, report, None)

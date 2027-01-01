@@ -2126,14 +2126,41 @@ def _page_source(session):
     return at(Path(roots['temp']), r['approvals']['S6']['product'])
 
 
+def _page_retests(session, role):
+    """Project only sealed check identifiers and digests into the next blind review."""
+    run = session.run
+    pending = run['receipts'].get('page.retest')
+    if role == 'delivery' or not pending or not pending['issues']:
+        return {}
+    remaining = list(pending['issues'])
+    checks, number = {}, 0
+    for pointer in pending['reports']:
+        report = parse(verify(session.root, pointer))
+        matrix = run['matrix'][report['role']]
+        failed = [key for key in matrix if report['verdicts'][key] != 'PASS']
+        for original in report['defects']:
+            number += 1
+            for issue in remaining:
+                if original['resume'] in ('unknown', issue['resume']) and all(
+                        original.get(k) == v for k, v in issue.items() if k != 'resume'):
+                    checks[f'page-retest-{number}'] = dict(
+                        number=number, severity=issue['severity'], resume=issue['resume'],
+                        checkKeys=failed or matrix, evidenceDigest=pointer['sha256'])
+                    remaining.remove(issue)
+                    break
+    require(not remaining, 'S7: unmatched page retest')
+    return checks
+
+
 def _page_packet(session, task, timestamp, product):
     r, role = session.run, task['role']
     stage = 'S8' if role == 'delivery' else 'S7'
     content = r['authorization']['target'] == 'content'
     root = 'tasks/' + task['taskId']
     writes = [root + '/result.json', root + '/evidence']
+    retests = _page_retests(session, role)
     require(task['stage'] == stage and task['duty'] == role and task['writes'] == writes
-            and task['checks'] == r['matrix'][role], 'wrong page task')
+            and task['checks'] == r['matrix'][role] + list(retests), 'wrong page task')
     packet = dict(taskId=task['taskId'], agentId=task['agentId'], role=role, duty=role,
                   at=timestamp, checks=task['checks'], writes=writes, stage=stage,
                   evidence=str(at(session.root, writes[1])), output=str(at(session.root, writes[0])),
@@ -2144,6 +2171,8 @@ def _page_packet(session, task, timestamp, product):
                   pageId=(r['page'] or {}).get('pageId'), candidateId=r['candidate']['origin']['candidateId'],
                   approvals={k: v for k, v in r['approvals'].items() if k < stage},
                   basis={k: v for k, v in r['basis'].items() if M2_BASIS[k] <= stage})
+    if retests:
+        packet['retests'] = retests
     if role == 'delivery':
         packet.update(destination=r['basis']['destination'], notExecuted=['S6', 'S7'] if content else [],
                       authorization=r['authorization'])
@@ -2218,7 +2247,8 @@ def dispatch_page(session, role, agent):
     tid = str(uuid.uuid4())
     base = 'tasks/' + tid
     task = dict(taskId=tid, role=role, duty=role, stage=r['stage'], agentId=agent,
-                checks=r['matrix'][role], writes=[base + '/result.json', base + '/evidence'])
+                checks=r['matrix'][role] + list(_page_retests(session, role)),
+                writes=[base + '/result.json', base + '/evidence'])
     packet = _page_packet(session, task, now(), product)
     active[role] = tid
     r['receipts']['page.v1'] = active
@@ -2273,7 +2303,7 @@ def _route_page(session, failure, diagnosed=None):
         slots['page.stop'] = failure
     else:
         slots.pop('page.stop', None)
-    if point in ('S2', 'S3'):
+    if point in ('S2', 'S3', 'S6'):
         # The earliest stage invalidates approvals, not the other findings' ownership.
         content, later = [], []
         for issue in issues:
@@ -2285,6 +2315,7 @@ def _route_page(session, failure, diagnosed=None):
                     item.pop(field, None)
             (content if origin in ('S2', 'S3') else later).append(item)
         slots['page.retest'] = dict(failure, issues=later)
+    if point in ('S2', 'S3'):
         state = slots['content.v1']
         state.pop('attempts', None)
         state.update(defects=content, charged=False, correction=True)
