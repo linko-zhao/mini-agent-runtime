@@ -2284,8 +2284,14 @@ def _route_page(session, failure, diagnosed=None):
 
 def _page_failure(session, stage, reports):
     r = session.run
-    issues = [d for row in reports for d in row['defects']
-              if d['severity'] in ('P0', 'P1') or d['severity'] == 'P2' and not d.get('retest')]
+    issues = []
+    for row in reports:
+        # Only a passing report has had its P2 dispositions validated by page_report.
+        hard = [d for d in row['defects'] if d['severity'] in ('P0', 'P1')]
+        passed = not hard and set(row['verdicts'].values()) == {'PASS'}
+        issues.extend(hard)
+        issues.extend(d for d in row['defects'] if d['severity'] == 'P2'
+                      and (not passed or d.get('decision') not in ('接受残留', '已修复')))
     failure = dict(issues=issues, stage=stage, recipe=r['basis'].get('recipe'),
                    candidateId=r['candidate']['origin']['candidateId'], page=r['page'],
                    reports=[r['receipts'][row['taskId']]['result'] for row in reports])

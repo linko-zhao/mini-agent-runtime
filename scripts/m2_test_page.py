@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import course as P
 import course_domain as D
@@ -324,6 +324,15 @@ class Integrity(unittest.TestCase):
             self.assertRaises(ValueError, E._request_cells, rows + [extra], self.root, entry)
         (self.root / 'trace').write_text('[]')
         self.assertRaises(ValueError, E._page_track, self.root, dict(file='trace'))
+
+    def test_p2_replay_without_disposition_routes_to_build(self):
+        session = Mock(run=dict(basis={}, candidate=dict(origin=dict(candidateId='c')), page={},
+                                receipts={'visual': dict(result='report')}))
+        issue = dict(severity='P2', reason='focus lost', resume='S6', retest='original-replay')
+        report = dict(taskId='visual', verdicts=dict(focus='FAIL'), defects=[issue])
+        P._page_failure(session, 'S7', [report])
+        session._invalidate.assert_called_once_with('S6')
+        self.assertEqual(session.run['receipts']['page.stop']['issues'], [issue])
 
     def test_unresolved_or_reused_p2(self):
         for key in ('attempt', 'retest', 'requests'):
