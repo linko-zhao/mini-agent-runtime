@@ -149,7 +149,20 @@ class Page(unittest.TestCase):
         self.assertEqual(self.s.run['deliveryStatus']['status'], 'Delivered')
         self.assertIsNone(self.s.run['publicationStatus'])
         self.assertEqual(E.verify_delivery(self.s.root, item['deliveryId']), item)
-        self.assertEqual(self.audit(), 'S8')
+        status = self.s.run['deliveryStatus']
+        for path in (self.out / 'one/lesson.html', Path(packet['evidence']) / 'inventory'):
+            saved = io.read(path)
+            path.unlink()
+            for _ in range(2):
+                self.assertEqual(self.audit(), 'S8')
+                self.assertEqual(self.s.run['status'], 'Blocked')
+                self.assertEqual(self.s.run['verificationStatus'], 'Verified')
+                self.assertIsNone(self.s.run['deliveryStatus'])
+            io.write(path, saved)
+            for _ in range(2):
+                self.assertEqual(self.audit(), 'S8')
+                self.assertEqual(self.s.run['deliveryStatus'], status)
+                self.assertEqual(self.s.run['receipts']['page.v1']['delivery'], packet['taskId'])
         self.assertEqual(P.deliver_page(self.s), item)
         self.assertEqual(self.audit(destination=dict(root='out', path='two')), 'S8')
         self.assertRaises((KeyError, ValueError), self.receive, packet)
@@ -201,6 +214,21 @@ class Page(unittest.TestCase):
         vault = self.s.root / 'build/evidence' / self.s.run['calls'][0]
         E.persist(vault / '.extra', b'changed')
         self.assertRaises(ValueError, self.packet, 'functional')
+
+    def test_pending_readback_before_draft_requalification(self):
+        self.prepare('content')
+        self.delivery()
+        with patch.object(self.s, 'reconcile', side_effect=OSError('interrupted after rename')):
+            self.assertRaises(OSError, P.deliver_page, self.s)
+        intent = self.s.run['pending']
+        (self.c.src / 'content.md').write_text('changed')
+        self.assertEqual(self.audit(), 'reconcile')
+        self.s.reconcile()
+        self.assertIsNone(self.s.run['pending'])
+        self.assertEqual(self.s.run['receipts'][intent['key']], intent['expected'])
+        self.assertEqual(self.audit(), 'S3')
+        self.assertIsNone(self.s.run['deliveryStatus'])
+        self.assertEqual(io.inventory(self.out / 'one'), intent['expected']['files'])
 
     def test_unresolved_effect_no_retry(self):
         self.prepare('content')
@@ -307,3 +335,35 @@ class Integrity(unittest.TestCase):
         for change in (dict(resume='unknown'), dict(decision='拒绝'), dict(retest='attempt'),
                        dict(attempt='requests'), dict(retest='requests')):
             self.assertRaises(ValueError, E._page_residual, *args, dict(issue, **change), set())
+
+    def test_swapped_scenario_results(self):
+        cases = [dict(id='R0-' + i, mode='推演', input='输入' + i, prediction='预测' + i,
+                      steps='步骤' + i, snapshot='状态' + i, counts='计数' + i,
+                      feedback='反馈' + i, answer='答案' + i) for i in 'AB']
+        packet = dict(role='domain', page=dict(entry='lesson.html'),
+                      candidate=dict(evidence=dict(proof=dict(scenarios=cases))))
+        path = self.root / '中文 空格/lesson.html'
+        path.parent.mkdir()
+        good = '\n'.join(' '.join(case.values()) for case in cases)
+        path.write_text(good)
+        D.validate_page(packet, dict(scenarios=cases), self.root)
+        for key in ('snapshot', 'counts', 'feedback', 'answer'):
+            a, b = [case[key] for case in cases]
+            swapped = good.replace(a, 'TEMP').replace(b, a).replace('TEMP', b)
+            path.write_text(swapped)
+            self.assertRaises(ValueError, D.validate_visible_scenarios, packet, swapped)
+            self.assertRaises(ValueError, D.validate_page, packet, dict(scenarios=cases), self.root)
+
+    def test_endpoint_only_and_reversed_sweeps(self):
+        path = self.root / 'track'
+        complete = list(range(0, 8001, 80))
+        for ys in ([0, 8000], [0, 70, 20, *complete[1:]], complete):
+            rows = [dict(speed=speed, dir=sign, y=y, width=320, height=640, scrollWidth=320,
+                         toc=dict(width=320), reading=dict(width=320))
+                    for speed in ('slow', 'fast') for sign in (1, -1) for y in ys[::sign]]
+            path.write_bytes(io.encode(rows))
+            track = dict(file='track', count=len(rows), overflow=0, end=0, reach=8000, max=8000)
+            if ys == complete:
+                E._page_track(self.root, track, (320, 640))
+            else:
+                self.assertRaises(ValueError, E._page_track, self.root, track, (320, 640))

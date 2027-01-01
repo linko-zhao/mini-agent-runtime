@@ -1249,9 +1249,15 @@ def _page_track(evidence, track, size=None):
                 and row['toc']['width'] > 0 and (not size or (row['width'], row['height']) == size),
                 'S7: broken layout or wrong scroll viewport')
         sweeps.setdefault((row.get('pass', row.get('speed')), row['dir']), []).append(row['y'])
-    require(set(sweeps) == {(speed, sign) for speed in ('slow', 'fast') for sign in (-1, 1)}
-            and all(abs(max(ys) - track['max']) <= 1 and min(ys) == 0 for ys in sweeps.values()),
+    steps = {'slow': .13, 'fast': .78}
+    require(set(sweeps) == {(speed, sign) for speed in steps for sign in (-1, 1)},
             'S7: missing two-way scroll traces')
+    height = rows[0]['height']
+    for (speed, sign), positions in sweeps.items():
+        ys = positions if sign == 1 else positions[::-1]
+        require(ys[0] == 0 and abs(ys[-1] - track['max']) <= 1
+                and all(0 <= b - a <= height * steps[speed] + 1 for a, b in zip(ys, ys[1:])),
+                'S7: incomplete or reversed sweep')
 
 
 def _page_probe(packet, b, evidence, html, shots):
@@ -1278,7 +1284,7 @@ def _page_probe(packet, b, evidence, html, shots):
                     'S7: screenshot missing or mismatched')
             indexed.add(name)
     require(indexed == shots.keys(), 'S7: unbound screenshots')
-    required = {320, 390, 768, 1440}
+    required = {(320, 640), (390, 844), (768, 900), (1440, 900)}
     compact = packet['role'] == 'domain'
     source = {name: read(at(m2_source(packet), name)) for name in domain.page_downloads(packet)}
     coverage, clicks = set(), set()
@@ -1298,12 +1304,13 @@ def _page_probe(packet, b, evidence, html, shots):
                 and (js or all(v is None for v in after['scripts']))
                 and state['reading']['width'] > 0 and state['focus']['tag'], 'S7: wrong browser cell')
         zoom |= proof == b['zoom'] and scale == 2
+        viewport = width, height
         if font == 16:
-            coverage.add((width, js, scale))
+            coverage.add((viewport, js, scale))
         if not compact:
             track, = actions['track']
             _page_track(evidence, track, (width, height))
-        if scale != 1 or font != 16 or width not in required:
+        if scale != 1 or font != 16 or viewport not in required:
             continue
         inventory, = actions['inventory']
         if compact and hasattr(domain, 'validate_visible_scenarios'):
@@ -1325,7 +1332,7 @@ def _page_probe(packet, b, evidence, html, shots):
             clicks.add((name, path))
         require(names == source.keys() and len(actions['download-hit']) == len(actions['download']),
                 'S7: incomplete download coverage')
-    required_zoom = {320} if compact else required
+    required_zoom = {(320, 640)} if compact else required
     require(zoom and all((w, js, scale) in coverage for js in (0, 1) for scale in (1, 2)
                          for w in (required if scale == 1 else required_zoom))
             and set(b['downloads'].items()) <= clicks, 'S7: missing browser cells or clicks')

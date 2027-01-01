@@ -568,15 +568,19 @@ class M2Run:
                 if stage == 'S6' and r['page'] and 'content.v1' in r['receipts']:
                     engine.page_build(self.root, r)
                 if stage == 'S8':
-                    if r['deliveryStatus'] and 'page.v1' in r['receipts']:
-                        require(_page_reviews(self, 'S8') == r['receipts'][r['deliveryStatus']['key']],
-                                'S8: changed delivery evidence')
                     source = self._delivered()
                     if source:
                         status = source['deliveryStatus']
-                        self.readback(r['receipts'][status['key']])
-                        # Reinstating a missing file is not a new approval.
-                        if source['basis'] == r['basis'] and source['approvals'] == r['approvals']:
+                        expected = self.readback(r['receipts'][status['key']])
+                        # A restored copy still needs the original seat and its evidence.
+                        if not changed and source['basis'] == r['basis'] and source['approvals'] == r['approvals']:
+                            if 'content.v1' in r['receipts']:
+                                tid = source['receipts']['page.v1']['delivery']
+                                require(r['receipts'][tid] == source['receipts'][tid]
+                                        and r['receipts']['page.v1'].setdefault('delivery', tid) == tid,
+                                        'S8: conflicting delivery seat')
+                                engine.page_content(self.root, r)
+                                _check_installed_review(self, expected)
                             r['deliveryStatus'] = status
             if changed and changed <= r['stage']:
                 self._invalidate(changed)
@@ -649,7 +653,7 @@ class M2Run:
         try:
             actual = self.readback(expected) if delivery else observe(pending['key'])
             if delivery and 'content.v1' in r['receipts']:
-                _page_ready_for_reconcile(self, actual)
+                _check_installed_review(self, actual)
             require(actual == expected, 'incomplete or unknown result')
         except EXPECTED as error:
             self._save('reconciliation blocked: ' + str(error), status='Blocked')
@@ -2162,7 +2166,8 @@ def _page_reviews(session, stage, *, installed=None):
     r, slots = session.run, session.run['receipts']
     roles = engine.PAGE_SEATS if stage == 'S7' else ('delivery',)
     active = slots['page.v1']
-    product = installed or _page_source(session)
+    # S7 validates each sealed, relocated tree. Only S8 depends on out.
+    product = None if stage == 'S7' else installed or _page_source(session)
     reviews = {}
     for role in roles:
         tid = active[role]
@@ -2177,13 +2182,9 @@ def _page_reviews(session, stage, *, installed=None):
                 runId=r['runId'], build=r['approvals']['S6'], browser=r['basis']['browser'])
 
 
-def _page_ready_for_reconcile(session, expected):
+def _check_installed_review(session, expected):
+    # Reconcile the original effect first. Only audit requalifies current inputs.
     import course_engine as engine
-    workspace(session.run)
-    engine.page_content(session.root, session.run)
-    if session.run['page']:
-        engine.page_build(session.root, session.run)
-        session._check_approval('S7')
     target = engine.m2_destination(session.run['authorization'], expected['destination'])
     require(_page_reviews(session, 'S8', installed=target) == expected, 'S8: missing independent approval')
 

@@ -1103,10 +1103,18 @@ class _ScenarioText(HTMLParser):
 def validate_visible_scenarios(packet, text):
     cases = packet["candidate"]["evidence"]["proof"]["scenarios"]
     _scenario_markers(cases, text.splitlines())
+    # A case can span paragraphs and recur in an answer section. Stop each
+    # passage at the next ID, even when both labels are on the same line.
+    ids = "|".join(re.escape(case["id"]) for case in cases)
+    parts = re.split(r"(?<![A-Za-z0-9_-])(" + ids + r")(?![A-Za-z0-9_-])", text)
+    passages = defaultdict(list)
+    for name, body in zip(parts[1::2], parts[2::2], strict=True):
+        passages[name].append(body)
     for case in cases:
+        scope = "\n".join(passages[case["id"]])
         for key in ("input", "prediction", "steps", "snapshot", "counts", "feedback", "answer"):
-            _require(case[key] in text, "S7: missing visible Scenario " + key)
-        _require(text.index(case["prediction"]) < text.index(case["answer"]), "S7: answer leaks prediction")
+            _require(case[key] in scope, "S7: missing visible Scenario " + key)
+        _require(scope.index(case["prediction"]) < scope.index(case["answer"]), "S7: answer leaks prediction")
 
 
 def validate_page(packet, observed, evidence_dir):
