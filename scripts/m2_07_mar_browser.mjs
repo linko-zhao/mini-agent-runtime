@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync 
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Blocked, byteEvidence, DiagnosticEvidence, digest, parsedSelection, verifyDiagnostic } from './m2_07_candidate_evidence.mjs';
-import { browserObservationPass } from './m2_07_mar_observations.mjs';
+import { browserObservationPass, racePhases } from './m2_07_mar_observations.mjs';
 import { fixture, shapes, tree } from './m2_07_mar_build.mjs';
 
 const [playwrightPath, executablePath, generated, destination, ...options] = process.argv.slice(2);
@@ -226,6 +226,9 @@ for (const item of scenarios) {
     }), { measurement: { kind: 'manual', url: url(), scenario: item, controlCount: 8 } });
 }
 
+const raceMeasurement = { kind: 'race', url: url(), initialSteps: scenarios[1].frames.length,
+  switchedScenario: scenarios[2].id, finalSteps: scenarios[2].frames.length, final: scenarios[2].frames.at(-1) };
+
 add('workbench-play-race', 'single scheduled frame, first-frame race, cancellation, scenario switching and terminal', () =>
   withPage({ viewport: { width: 390, height: 740 }, reducedMotion: 'reduce' }, async (page) => {
     await open(page);
@@ -260,68 +263,72 @@ add('workbench-play-race', 'single scheduled frame, first-frame race, cancellati
         return [x + width / 2, y + height / 2];
       });
     });
+    const raw = { layout: await layout(page) };
     await page.mouse.click(...points[0]);
     await page.mouse.click(...points[1]);
-    const clicks = await host(page).evaluate((element) => element.marClicks);
-    assert.deepEqual(clicks.map(({ name, trusted }) => [name, trusted]), [['play', true], ['pause', true]]);
-    const requested = clicks[1];
-    await page.waitForTimeout(900);
-    const cancelled = await controlState(page);
-    if (!requested.step.startsWith('第 0/')) {
-      throw new Blocked('actual pause arrived after first frame: ' + JSON.stringify(clicks));
+    raw.clicks = await host(page).evaluate((element) => element.marClicks);
+    let stage = 'early';
+    try {
+      await page.waitForTimeout(900);
+      raw.cancelled = await controlState(page);
+      if (!raw.clicks[1]?.step.startsWith('第 0/')) {
+        raw.reason = 'Early Pause did not reach step zero';
+        return raw;
+      }
+
+      stage = 'firstFramePause';
+      await wb.get('play').click({ clickCount: 2 });
+      const ready = await page.waitForFunction(() => {
+        const root = document.querySelector('[data-workbench]').shadowRoot;
+        const step = root.querySelector('[data-progress]').textContent;
+        if (step.startsWith('第 0/')) return false;
+        const pause = root.querySelector('[data-pause]');
+        const { x, y, width, height } = pause.getBoundingClientRect();
+        return { step, pauseDisabled: pause.disabled, point: [x + width / 2, y + height / 2] };
+      });
+      raw.reached = await ready.jsonValue();
+      if (!raw.reached.step.startsWith('第 1/') || raw.reached.pauseDisabled) {
+        raw.reason = 'Pause was unavailable at the required first frame';
+        return raw;
+      }
+      await page.mouse.click(...raw.reached.point);
+      raw.pauseAtFirstFrame = await host(page).evaluate((element) => element.marClicks.slice(2)
+        .find((click) => click.name === 'pause')) ?? null;
+      raw.first = await controlState(page);
+      if (!raw.pauseAtFirstFrame?.step.startsWith('第 1/')) {
+        raw.reason = 'Trusted Pause was not captured in the required first frame';
+        return raw;
+      }
+      await page.waitForTimeout(900);
+      raw.heldAfterPause = await controlState(page);
+      if (racePhases(raceMeasurement, raw).firstFramePause !== 'PASS') return raw;
+
+      stage = 'continuation';
+      await wb.get('play').click();
+      await wb.scenario.selectOption(scenarios[2].id);
+      await wb.scenario.selectOption(scenarios[0].id);
+      await wb.scenario.selectOption(scenarios[2].id);
+      await page.waitForTimeout(900);
+      raw.switched = await controlState(page);
+      raw.switchedScenario = await wb.scenario.inputValue();
+      await predict(wb, '1/1');
+      await wb.get('play').click();
+      await page.waitForFunction(() => !document.querySelector('[data-workbench]').shadowRoot.querySelector('[data-reset]').hidden
+        && document.querySelector('[data-workbench]').shadowRoot.querySelector('[role="status"]').textContent.startsWith('推演结束'));
+      raw.ended = await controlState(page);
+      await page.waitForTimeout(900);
+      raw.heldAtTerminal = await controlState(page);
+      await wb.get('reset').click();
+      await predict(wb, '1/1');
+      await wb.get('play').click();
+      await wb.get('reset').click();
+      await page.waitForTimeout(900);
+      raw.resetBeforeFrame = await controlState(page);
+    } catch (error) {
+      raw.probeError = { stage, status: error instanceof Blocked ? 'BLOCKED' : 'FAIL', reason: String(error.message ?? error) };
     }
-    await wb.get('play').click({ clickCount: 2 });
-    const ready = await page.waitForFunction(() => {
-      const root = document.querySelector('[data-workbench]').shadowRoot;
-      const step = root.querySelector('[data-progress]').textContent;
-      if (step.startsWith('第 0/')) return false;
-      const pause = root.querySelector('[data-pause]');
-      const { x, y, width, height } = pause.getBoundingClientRect();
-      return { step, pauseDisabled: pause.disabled, point: [x + width / 2, y + height / 2] };
-    });
-    const reached = await ready.jsonValue();
-    if (!reached.step.startsWith('第 1/')) {
-      throw new Blocked('required first frame was missed before dispatching native pause: ' + JSON.stringify(reached));
-    }
-    if (reached.pauseDisabled) {
-      return { clicks, cancelled, reached, reason: 'Pause was disabled in the observed first frame' };
-    }
-    await page.mouse.click(...reached.point);
-    const pauseAtFirstFrame = await host(page).evaluate((element) => element.marClicks.slice(2)
-      .find((click) => click.name === 'pause'));
-    const first = await controlState(page);
-    if (!pauseAtFirstFrame && first.progress.startsWith('第 1/')) {
-      return { clicks, cancelled, reached, first, reason: 'Native input did not activate Pause while the first frame was displayed' };
-    }
-    if (!pauseAtFirstFrame?.step.startsWith('第 1/')) {
-      throw new Blocked('native pause did not reach the required first frame: ' + JSON.stringify({ clicks, reached, pauseAtFirstFrame, first }));
-    }
-    await page.waitForTimeout(900);
-    const heldAfterPause = await controlState(page);
-    await wb.get('play').click();
-    await wb.scenario.selectOption(scenarios[2].id);
-    await wb.scenario.selectOption(scenarios[0].id);
-    await wb.scenario.selectOption(scenarios[2].id);
-    await page.waitForTimeout(900);
-    const switched = await controlState(page);
-    const switchedScenario = await wb.scenario.inputValue();
-    await predict(wb, '1/1');
-    await wb.get('play').click();
-    await page.waitForFunction(() => !document.querySelector('[data-workbench]').shadowRoot.querySelector('[data-reset]').hidden
-      && document.querySelector('[data-workbench]').shadowRoot.querySelector('[role="status"]').textContent.startsWith('推演结束'));
-    const ended = await controlState(page);
-    await page.waitForTimeout(900);
-    const heldAtTerminal = await controlState(page);
-    await wb.get('reset').click();
-    await predict(wb, '1/1');
-    await wb.get('play').click();
-    await wb.get('reset').click();
-    await page.waitForTimeout(900);
-    const resetBeforeFrame = await controlState(page);
-    return { clicks, cancelled, reached, pauseAtFirstFrame, first, heldAfterPause, switched, switchedScenario, ended, heldAtTerminal, resetBeforeFrame,
-      layout: await layout(page) };
-  }), { measurement: { kind: 'race', url: url(), initialSteps: scenarios[1].frames.length,
-    switchedScenario: scenarios[2].id, finalSteps: scenarios[2].frames.length, final: scenarios[2].frames.at(-1) } });
+    return raw;
+  }), { measurement: raceMeasurement });
 
 for (const js of [true, false]) {
   for (const name of Object.keys(expectedText)) {

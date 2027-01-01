@@ -61,22 +61,60 @@ function clickAtFrame(click, name, frame, total) {
     && click.revealDisabled === (frame === 0) && click.after.revealDisabled === (frame === 0);
 }
 
+function pastFrame(progress, frame, total) {
+  const match = typeof progress === 'string' && /^第 (\d+)\/(\d+) 步 · /.exec(progress);
+  return Boolean(match && Number(match[2]) === total && Number(match[1]) > frame && Number(match[1]) <= total);
+}
+
+export function racePhases(plan, raw) {
+  const { clicks, pauseAtFirstFrame, reached, first, heldAfterPause } = raw;
+  const earlyPauseLate = clicks?.[1]?.name === 'pause' && clicks[1].trusted === true
+    && pastFrame(clicks[1].step, 0, plan.initialSteps);
+  const earlyPlayPassed = offlineLayout(raw.layout, plan.url)
+    && Array.isArray(clicks) && clicks.length === 2 && clickAtFrame(clicks[0], 'play', 0, plan.initialSteps);
+  let early = 'FAIL';
+  if (earlyPlayPassed) {
+    if (earlyPauseLate && clicks[1].at >= clicks[0].after.at) early = 'BLOCKED';
+    else if (clickAtFrame(clicks[1], 'pause', 0, plan.initialSteps) && clicks[1].at >= clicks[0].after.at) {
+      if (zeroState(raw.cancelled, plan.initialSteps)) early = 'PASS';
+      else if (!raw.cancelled && raw.probeError?.stage === 'early') early = raw.probeError.status;
+    }
+  }
+  const phases = { early, firstFramePause: 'NOT RUN', continuation: 'NOT RUN' };
+  if (earlyPauseLate || raw.probeError?.stage === 'early') return phases;
+
+  const reachedFirstFrame = phase({ progress: reached?.step }, 1, plan.initialSteps);
+  const pauseWasLate = pastFrame(reached?.step, 1, plan.initialSteps)
+    || (pauseAtFirstFrame?.trusted === true && pastFrame(pauseAtFirstFrame.step, 1, plan.initialSteps))
+    || (!pauseAtFirstFrame && pastFrame(first?.progress, 1, plan.initialSteps));
+  if (reachedFirstFrame && reached.pauseDisabled !== false) phases.firstFramePause = 'FAIL';
+  else if (pauseWasLate) phases.firstFramePause = 'BLOCKED';
+  else if (reachedFirstFrame && reached.step === pauseAtFirstFrame?.step
+      && clickAtFrame(pauseAtFirstFrame, 'pause', 1, plan.initialSteps) && pauseAtFirstFrame.at > clicks?.[1]?.after?.at
+      && first?.progress === pauseAtFirstFrame.after.step && first.revealDisabled === false && answerConcealed(first)
+      && heldAfterPause?.progress === first.progress && heldAfterPause.revealDisabled === false
+      && answerConcealed(heldAfterPause)) phases.firstFramePause = 'PASS';
+  else phases.firstFramePause = raw.probeError?.stage === 'firstFramePause' ? raw.probeError.status : 'FAIL';
+
+  if (phases.firstFramePause === 'PASS') {
+    const continued = raw.switchedScenario === plan.switchedScenario && zeroState(raw.switched, plan.finalSteps)
+      && phase(raw.ended, plan.finalSteps, plan.finalSteps) && raw.heldAtTerminal?.progress === raw.ended.progress
+      && raw.ended.active?.key === 'data-reset' && raw.ended.model === plan.final.model
+      && raw.ended.tool === plan.final.tool && raw.ended.history === plan.final.history
+      && zeroState(raw.resetBeforeFrame, plan.finalSteps);
+    phases.continuation = continued ? 'PASS' : raw.probeError?.stage === 'continuation' ? raw.probeError.status : 'FAIL';
+  }
+  return phases;
+}
+
+export function raceStatus(phases) {
+  const statuses = Object.values(phases);
+  if (statuses.includes('FAIL')) return 'FAIL';
+  return statuses.every((status) => status === 'PASS') ? 'PASS' : 'BLOCKED';
+}
+
 function race(plan, raw) {
-  const { clicks, pauseAtFirstFrame } = raw;
-  return offlineLayout(raw.layout, plan.url)
-    && Array.isArray(clicks) && clicks.length === 2
-    && clickAtFrame(clicks[0], 'play', 0, plan.initialSteps) && clickAtFrame(clicks[1], 'pause', 0, plan.initialSteps)
-    && clicks[1].at >= clicks[0].after.at && zeroState(raw.cancelled, plan.initialSteps)
-    && raw.reached?.pauseDisabled === false && raw.reached.step === pauseAtFirstFrame?.step
-    && clickAtFrame(pauseAtFirstFrame, 'pause', 1, plan.initialSteps) && pauseAtFirstFrame.at > clicks[1].after.at
-    && raw.first?.progress === pauseAtFirstFrame.after.step && raw.first.revealDisabled === false && answerConcealed(raw.first)
-    && raw.heldAfterPause?.progress === raw.first.progress && raw.heldAfterPause.revealDisabled === false
-    && answerConcealed(raw.heldAfterPause)
-    && raw.switchedScenario === plan.switchedScenario && zeroState(raw.switched, plan.finalSteps)
-    && phase(raw.ended, plan.finalSteps, plan.finalSteps) && raw.heldAtTerminal?.progress === raw.ended.progress
-    && raw.ended.active?.key === 'data-reset' && raw.ended.model === plan.final.model
-    && raw.ended.tool === plan.final.tool && raw.ended.history === plan.final.history
-    && zeroState(raw.resetBeforeFrame, plan.finalSteps);
+  return raceStatus(racePhases(plan, raw)) === 'PASS';
 }
 
 function visibility(plan, raw) {

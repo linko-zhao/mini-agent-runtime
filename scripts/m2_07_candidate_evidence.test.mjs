@@ -250,11 +250,46 @@ test('browser replay rejects contradictory and missing observations with rehashe
     for (const alter of [item.contradictory, item.absent, ...(item.additional ?? [])]) {
       const observed = structuredClone(item.raw);
       alter(observed);
-      const bytes = JSON.stringify({ ...evidence.results.get(item.id), observed: { pass: true, ...observed } });
+      const row = evidence.results.get(item.id);
+      if (row.observed.phases) observed.phases = row.observed.phases;
+      const bytes = JSON.stringify({ ...row, observed: { pass: true, ...observed } });
       writeFileSync(join(directory, '000.json'), bytes);
       writeFileSync(join(directory, 'receipt.json'), JSON.stringify({ ...receipt,
         files: [{ file: '000.json', sha256: digest(bytes) }] }));
       assert.throws(() => verifyDiagnostic(directory, plan, node), /verdict contradicts measured browser observations/, item.id);
     }
+  }
+
+  const race = cases.find((item) => item.id === 'workbench-play-race');
+  const plan = [{ id: race.id, basis: 'candidate browser case', measurement: { ...race.plan, url: document } }];
+  for (const leaked of [false, true]) {
+    const directory = join(root, leaked ? 'early-failure-and-late-pause' : 'late-pause-only');
+    const raw = structuredClone(race.raw);
+    if (leaked) Object.assign(raw.clicks[0], { revealDisabled: false, answerHidden: false, answer: '答案已泄露' });
+    raw.pauseAtFirstFrame = null;
+    raw.first = { ...state(2, 3), ...concealed, revealDisabled: false };
+    for (const field of ['heldAfterPause', 'switched', 'switchedScenario', 'ended', 'heldAtTerminal', 'resetBeforeFrame']) delete raw[field];
+    const evidence = new DiagnosticEvidence(directory, plan, node);
+    // Measured phases, not this declaration, determine the stored verdict.
+    await evidence.check(race.id, () => ({ pass: false, ...raw }));
+    const expectedStatus = leaked ? 'FAIL' : 'BLOCKED';
+    const receipt = evidence.seal();
+    assert.equal(receipt.result, expectedStatus);
+    assert.deepEqual(evidence.results.get(race.id).observed.phases, {
+      early: leaked ? 'FAIL' : 'PASS', firstFramePause: 'BLOCKED', continuation: 'NOT RUN',
+    });
+    assert.equal(receipt.firstFailure?.file, leaked ? '000.json' : undefined);
+    assert.deepEqual(verifyDiagnostic(directory, plan, node), receipt);
+    const row = evidence.results.get(race.id);
+    const forged = JSON.stringify({ ...row, status: leaked ? 'BLOCKED' : 'FAIL' });
+    writeFileSync(join(directory, '000.json'), forged);
+    writeFileSync(join(directory, 'receipt.json'), JSON.stringify({ ...receipt, result: leaked ? 'BLOCKED' : 'FAIL',
+      files: [{ file: '000.json', sha256: digest(forged) }] }));
+    assert.throws(() => verifyDiagnostic(directory, plan, node), /verdict contradicts measured browser observations/);
+    const stripped = JSON.stringify({ ...row, status: 'BLOCKED', observed: { reason: JSON.stringify(raw) } });
+    writeFileSync(join(directory, '000.json'), stripped);
+    writeFileSync(join(directory, 'receipt.json'), JSON.stringify({ ...receipt, result: 'BLOCKED',
+      files: [{ file: '000.json', sha256: digest(stripped) }] }));
+    assert.throws(() => verifyDiagnostic(directory, plan, node), /missing structured race observations/);
   }
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { browserObservationPass } from './m2_07_mar_observations.mjs';
+import { browserObservationPass, racePhases, raceStatus } from './m2_07_mar_observations.mjs';
 
 export const contract = 'm2-07-b.diagnostic.v2';
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -98,6 +98,18 @@ function checkBrowserMeasurement(item, row) {
       })[item.id];
   assert(kind && item.measurement?.kind === kind, 'missing or wrong planned browser measurement');
   const { observed, status } = row;
+  if (kind === 'race' && (status === 'BLOCKED' || 'clicks' in observed || 'phases' in observed)) {
+    assert(Array.isArray(observed.clicks) && observed.phases, 'missing structured race observations');
+    if (observed.probeError) {
+      const { stage, status: verdict, reason } = observed.probeError;
+      assert(['early', 'firstFramePause', 'continuation'].includes(stage) && ['BLOCKED', 'FAIL'].includes(verdict)
+        && typeof reason === 'string' && reason.length, 'invalid later race probe error');
+    }
+    const phases = racePhases(item.measurement, observed);
+    assert.equal(status, raceStatus(phases), 'verdict contradicts measured browser observations');
+    assert.deepEqual(observed.phases, phases, 'race phase verdicts contradict measured observations');
+    return;
+  }
   if (status === 'BLOCKED' || status === 'NOT RUN' || status === 'NOT APPLICABLE' || observed.executionError === true) {
     assert.deepEqual(Object.keys(observed).sort(), observed.executionError === true
       ? ['executionError', 'reason'] : ['reason'], 'cannot discard measured browser observations');
@@ -164,8 +176,14 @@ export class DiagnosticEvidence {
       } else {
         const observed = await action();
         assert(observed && typeof observed.pass === 'boolean', 'missing measured verdict');
-        row.status = observed.pass ? 'PASS' : 'FAIL';
-        row.observed = observed;
+        if (item.measurement?.kind === 'race') {
+          const phases = racePhases(item.measurement, observed);
+          row.status = raceStatus(phases);
+          row.observed = { ...observed, phases, pass: row.status === 'PASS' };
+        } else {
+          row.status = observed.pass ? 'PASS' : 'FAIL';
+          row.observed = observed;
+        }
       }
     } catch (error) {
       row.status = error instanceof Blocked ? 'BLOCKED' : 'FAIL';
