@@ -1067,25 +1067,46 @@ def page_downloads(packet):
 
 
 class _ScenarioText(HTMLParser):
-    """Keep rendered paragraphs intact across links and inline markup."""
+    """Separate learnable body text from alternative claims and hidden subtrees."""
+    void = set("area base br col embed hr img input link meta param source track wbr".split())
+
     def __init__(self):
         super().__init__()
-        self.ignore = False
+        self.hidden = []
         self.parts = []
+        self.labels = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in ("script", "style", "template"):
-            self.ignore = True
+        values = dict(attrs)
+        style = re.sub(r"\s+", "", (values.get("style") or "").lower())
+        invisible = (tag in ("head", "script", "style", "template", "title")
+                     or "hidden" in values or (values.get("aria-hidden") or "").lower() == "true"
+                     or re.search(r"(?:^|;)(?:display:none|visibility:(?:hidden|collapse)|"
+                                  r"content-visibility:hidden|opacity:0(?:\.0+)?)(?:!important)?(?:;|$)", style))
+        if self.hidden or invisible:
+            if tag not in self.void:
+                self.hidden.append(tag)
+            return
+        self.labels.extend(v for k, v in attrs if v and k in ("alt", "title", "aria-label", "aria-description"))
         if tag in ("p", "li", "br", "summary", "div", "tr", "h1", "h2", "h3"):
             self.parts.append("\n")
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style", "template"):
-            self.ignore = False
+        if self.hidden and tag == self.hidden[-1]:
+            self.hidden.pop()
 
     def handle_data(self, data):
-        if not self.ignore:
+        if not self.hidden:
             self.parts.append(data)
+
+
+def validate_visible_scenarios(packet, text):
+    cases = packet["candidate"]["evidence"]["proof"]["scenarios"]
+    _scenario_markers(cases, text.splitlines())
+    for case in cases:
+        for key in ("input", "prediction", "steps", "snapshot", "counts", "feedback", "answer"):
+            _require(case[key] in text, "S7: missing visible Scenario " + key)
+        _require(text.index(case["prediction"]) < text.index(case["answer"]), "S7: answer leaks prediction")
 
 
 def validate_page(packet, observed, evidence_dir):
@@ -1100,8 +1121,8 @@ def validate_page(packet, observed, evidence_dir):
     view.feed(read(at(evidence_dir / "中文 空格", packet["page"]["entry"])).decode("utf-8"))
     view.close()
     text = "".join(view.parts)
-    _scenario_markers(cases, text.splitlines())
+    _scenario_markers(cases, view.labels, require_all=False)
+    validate_visible_scenarios(packet, text)
     for source, row in zip(cases, actual, strict=True):
         for key in ("id", "mode", "input", "prediction", "steps", "snapshot", "counts", "feedback", "answer"):
-            _require(row[key] == source[key] and row[key] in text, "S7: wrong Scenario " + key)
-        _require(text.index(row["prediction"]) < text.index(row["answer"]), "S7: answer leaks prediction")
+            _require(row[key] == source[key], "S7: wrong Scenario " + key)

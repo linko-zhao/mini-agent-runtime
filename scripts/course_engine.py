@@ -1100,8 +1100,26 @@ def legacy_snapshot(repo, run):
 PAGE_SEATS = (*PAGE, 'domain')
 
 
+def _page_actions(root, run):
+    import toolkit_evidence_inputs as io
+    slots = run['receipts']
+    for task in run['tasks']:
+        if task['role'] != 'page-fix':
+            continue
+        tid = task['taskId']
+        if 'stop.' + tid in slots:
+            continue
+        launch = slots[tid]
+        receipt(root, run, task, launch, task['receipt'])
+        action = parse(verify(root, launch['result']))
+        require(action['packet'] == task['receipt']['sha256']
+                and action['evidence'] == io.inventory(at(root, task['writes'][1])),
+                'changed diagnosis or correction evidence')
+
+
 def page_content(root, run):
     """Re-read the sealed S1–5 chain, including preflight, author and freeze."""
+    _page_actions(root, run)
     receipts = run['receipts']
     state = receipts['content.v1']
     done = state['accepted']
@@ -1186,6 +1204,133 @@ def page_submit(packet, findings, verdicts, observed, *, defects=None, blind=Tru
     io.write(safe(packet['output']), io.encode(validate('m2PageReview', result)))
 
 
+@lru_cache(maxsize=128)
+def _page_png(data):
+    from io import BytesIO
+    from PIL import Image
+    width = screenshot_width(data)
+    with Image.open(BytesIO(data)) as image:
+        require(image.size[0] == width and not image.is_animated
+                and min(image.convert('RGBA').getextrema()[3]) == 255
+                and any(lo != hi for lo, hi in image.convert('RGB').getextrema()), 'S7: blank screenshot')
+        return image.size
+
+
+def _request_cells(log, moved, entry):
+    from urllib.parse import unquote, urlsplit
+    loaded = set()
+    for row in log:
+        require(isinstance(row, list) and len(row) >= 3, 'S7: malformed request log')
+        cell, event, value = row[:3]
+        if event == 'console':
+            require(value != 'error', 'S7: console error')
+            continue
+        require(event == 'request', 'S7: blocked request, browser error or failure')
+        url = urlsplit(value)
+        if url.scheme in ('data', 'blob', 'about'):
+            require(not value.startswith(('blob:http:', 'blob:https:')), 'S7: remote object')
+            continue
+        path = Path(unquote(url.path))
+        require(url.scheme == 'file' and not url.netloc and safe(path).is_relative_to(moved)
+                and path.is_file(), 'S7: external or missing resource')
+        if path == entry:
+            loaded.add(cell)
+    return loaded
+
+
+def _page_track(evidence, track, size=None):
+    rows = parse(read(at(evidence, track['file'])))
+    require(rows and len(rows) == track['count'] and track['overflow'] <= 0
+            and track['end'] == 0 and abs(track['reach'] - track['max']) <= 1,
+            'S7: missing scroll coverage')
+    sweeps = {}
+    for row in rows:
+        require(row['scrollWidth'] <= row['width'] and row['reading']['width'] > 0
+                and row['toc']['width'] > 0 and (not size or (row['width'], row['height']) == size),
+                'S7: broken layout or wrong scroll viewport')
+        sweeps.setdefault((row.get('pass', row.get('speed')), row['dir']), []).append(row['y'])
+    require(set(sweeps) == {(speed, sign) for speed in ('slow', 'fast') for sign in (-1, 1)}
+            and all(abs(max(ys) - track['max']) <= 1 and min(ys) == 0 for ys in sweeps.values()),
+            'S7: missing two-way scroll traces')
+
+
+def _page_probe(packet, b, evidence, html, shots):
+    """Bind raw browser cells, frame logs and click results to this moved tree."""
+    from collections import defaultdict
+    from urllib.parse import unquote, urlsplit
+    moved = evidence / '中文 空格'
+    raw = parse(read(at(evidence, b.get('raw', 'observations.json'))))
+    require(all(raw[k] == b[k] for k in ('taskId', 'pageId', 'htmlSha256', 'url', 'browser',
+            'widths', 'nativeZoom', 'zoom', 'offline', 'noJS', 'keyboard', 'reducedMotion',
+            'requests', 'coordinates', 'downloads', 'screenshots'))
+            and parse(read(at(evidence, b.get('errors', 'errors.json')))) == [], 'S7: inconsistent probe')
+    loaded = _request_cells(parse(read(at(evidence, b['requests']))), moved, html)
+    cells = defaultdict(lambda: defaultdict(list))
+    indexed = set()
+    for key, action, data in parse(read(at(evidence, b['coordinates']))):
+        cells[key][action].append(data)
+        if isinstance(data, dict) and data.get('png'):
+            name = data['png']
+            # Chromium may capture CSS pixels or physical pixels at native 200%.
+            zoom = cells[key]['browser'][0]['getZoom']
+            sizes = {(data['width'] * z, data['height'] * z) for z in (1, zoom)}
+            require(name in shots and name not in indexed and shots[name] in sizes,
+                    'S7: screenshot missing or mismatched')
+            indexed.add(name)
+    require(indexed == shots.keys(), 'S7: unbound screenshots')
+    required = {320, 390, 768, 1440}
+    compact = packet['role'] == 'domain'
+    source = {name: read(at(m2_source(packet), name)) for name in domain.page_downloads(packet)}
+    coverage, clicks = set(), set()
+    zoom = False
+    for key, actions in cells.items():
+        match = re.fullmatch(r'(\d+)x(\d+)-js([01])-z([12])-f(\d+)', key)
+        require(match and key in loaded, 'S7: missing navigation')
+        width, height, js, scale, font = map(int, match.groups())
+        proof, = actions['browser']
+        state, = actions['initial']
+        after = proof['after']
+        url = urlsplit(state['url'])
+        require(url.scheme == 'file' and not url.netloc and unquote(url.path) == str(html)
+                and state['width'] == width == after['width'] and state['height'] == height == after['height']
+                and after['dpr'] == proof['getZoom'] == scale and after['scale'] == 1
+                and after['online'] is False and after['reduced'] is True and after['font'] == f'{font}px'
+                and (js or all(v is None for v in after['scripts']))
+                and state['reading']['width'] > 0 and state['focus']['tag'], 'S7: wrong browser cell')
+        zoom |= proof == b['zoom'] and scale == 2
+        if font == 16:
+            coverage.add((width, js, scale))
+        if not compact:
+            track, = actions['track']
+            _page_track(evidence, track, (width, height))
+        if scale != 1 or font != 16 or width not in required:
+            continue
+        inventory, = actions['inventory']
+        if compact and hasattr(domain, 'validate_visible_scenarios'):
+            domain.validate_visible_scenarios(packet, inventory['text'])
+        require(inventory['text'].strip() and inventory['headings'] and actions['first-tab']
+                and actions['toc-tab'][0]['focus']['box']['width'] > 0 and actions['enter']
+                and actions['end-backtab'], 'S7: missing text or focus coordinates')
+        if not compact and width in (320, 1440):
+            require(actions['sequence'] and actions['back'] and actions['reload']
+                    and actions['forward'] and actions['again-back']
+                    and any(k.startswith('fresh-') for k in actions), 'S7: missing deep link history')
+        names = set()
+        for name, path, size, sha, same, asset, local in actions['download']:
+            dest = at(evidence, path)
+            require(name in source and dest.name == Path(name).name and not dest.is_relative_to(moved)
+                    and read(dest) == source[name] and size == len(source[name]) and sha == digest(source[name])
+                    and same is not False and (not asset or local is True), 'S7: wrong click or download')
+            names.add(name)
+            clicks.add((name, path))
+        require(names == source.keys() and len(actions['download-hit']) == len(actions['download']),
+                'S7: incomplete download coverage')
+    required_zoom = {320} if compact else required
+    require(zoom and all((w, js, scale) in coverage for js in (0, 1) for scale in (1, 2)
+                         for w in (required if scale == 1 else required_zoom))
+            and set(b['downloads'].items()) <= clicks, 'S7: missing browser cells or clicks')
+
+
 def page_browser(packet, b):
     from urllib.parse import unquote, urlsplit
     evidence = safe(packet['evidence'])
@@ -1205,16 +1350,14 @@ def page_browser(packet, b):
     widths = {320, 390, 768, 1440}
     require(widths <= set(b['widths']) and b['screenshots'] and b['nativeZoom'] == 200,
             'S7: incomplete viewports')
-    shots = {screenshot_width(read(at(evidence, name))) for name in b['screenshots']}
+    shots = {name: _page_png(read(at(evidence, name))) for name in b['screenshots']}
     before, after = b['zoom']['before'], b['zoom']['after']
     require(before['width'] > after['width'] > 0 and abs(before['width'] - 2 * after['width']) <= 2
             and after['dpr'] == 2 * before['dpr'] > 0, 'S7: native zoom not established')
-    if packet['role'] in PAGE:
-        require(widths <= shots and b['keyboard'] is True and b['reducedMotion'] is True,
-                'S7: missing screenshot or accessibility check')
-    for name in ('requests', 'coordinates'):
-        log = parse(read(at(evidence, b[name])))
-        require(isinstance(log, (list, dict)) and log, 'S7: missing browser log')
+    require(widths <= {size[0] for size in shots.values()} and len(shots) == len(b['screenshots'])
+            and b['keyboard'] is True and b['reducedMotion'] is True,
+            'S7: missing screenshot or accessibility check')
+    _page_probe(packet, b, evidence, html, shots)
     if packet['role'] != 'visual':
         downloads = b['downloads']
         require(set(downloads) == set(domain.page_downloads(packet)), 'S7: missing or extra downloads')
@@ -1223,6 +1366,36 @@ def page_browser(packet, b):
             require(not path.is_relative_to(moved) and path.name == Path(source).name
                     and read(path) == read(at(m2_source(packet), source)), 'S7: wrong download name or bytes')
     domain.validate_page(packet, b, evidence)
+
+
+def page_action_submit(packet, findings, *, outcome=None):
+    """Only the assigned diagnosis/trial seat writes its report and trial evidence."""
+    import toolkit_evidence_inputs as io
+    require(packet['role'] == 'page-fix', 'wrong duty')
+    result = dict(taskId=packet['taskId'], agentId=packet['agentId'], packet=fingerprint(packet),
+                  findings=findings, evidence=io.inventory(safe(packet['evidence'])))
+    if packet['duty'] == 'repair':
+        result.update(before=packet['failure']['recipe'], after=packet['basis']['recipe'], outcome=outcome)
+    io.write(safe(packet['output']), io.encode(result))
+
+
+def _page_residual(packet, observed, issue, used):
+    """A trial and its retest must be separate from routine browser output."""
+    require(issue['resume'] != 'unknown' and issue.get('decision') in ('接受残留', '已修复'),
+            'S7: unresolved P2')
+    for key in ('attempt', 'risk', 'impact', 'recommendation', 'retest'):
+        m2_disposition(issue.get(key))
+    base = safe(packet['evidence'])
+    regular = [observed.get(name) for name in ('requests', 'coordinates')]
+    regular += observed.get('screenshots', []) + list(observed.get('downloads', {}).values())
+    regular += [observed.get('raw', 'observations.json'), observed.get('errors', 'errors.json')]
+    excluded = {digest(read(at(base, f))) for f in regular if f and at(base, f).exists()}
+    for key in ('attempt', 'retest'):
+        path = at(base, issue[key])
+        data = read(path)
+        require(data.strip() and not path.is_relative_to(base / '中文 空格')
+                and digest(data) not in excluded | used, 'S7: reused or missing P2 evidence')
+        used.add(digest(data))
 
 
 def page_report(packet, report, product):
@@ -1237,6 +1410,9 @@ def page_report(packet, report, product):
             m2_disposition(text)
             require(not re.match(r'^(?:FAIL|BLOCKED|SKIPPED|NOT RUN)\b|^(?:未执行|未验证|未通过|不通过|失败)',
                                  text.strip(), re.I), 'conflicting evidence')
+    passed = all(v == 'PASS' for v in report['verdicts'].values()) and not any(
+        d['severity'] in ('P0', 'P1') for d in report['defects'])
+    used = set()
     for issue in report['defects']:
         require(issue['severity'] in ('P0', 'P1', 'P2', 'P3') and
                 issue['resume'] in ('S2', 'S3', 'S6', 'S7', 'S8', 'unknown'), 'invalid page defect')
@@ -1244,13 +1420,9 @@ def page_report(packet, report, product):
         if issue['severity'] == 'P3':
             m2_disposition(issue['impact'])
             require(issue['decision'] in ('采纳', '暂缓'), 'invalid P3 decision')
-        if issue['severity'] == 'P2':
-            for key in ('attempt', 'risk', 'impact', 'recommendation', 'retest', 'decision'):
-                m2_disposition(issue.get(key))
-            for key in ('attempt', 'retest'):
-                require(read(at(Path(packet['evidence']), issue[key])).strip(), 'missing P2 evidence')
-    if any(v != 'PASS' for v in report['verdicts'].values()) or any(
-            d['severity'] in ('P0', 'P1') for d in report['defects']):
+        if issue['severity'] == 'P2' and passed:
+            _page_residual(packet, report['observed'], issue, used)
+    if not passed:
         return False
     if packet['role'] == 'delivery':
         require(report['observed'] == m2_delivery(packet, packet['destination'], product),
@@ -1282,6 +1454,7 @@ def verify_delivery(root, delivery_id):
     require(expected['deliveryId'] == validate('sha', delivery_id)
             and expected == m2_delivery(run, dest, product), 'S8: incomplete or conflicting destination')
     s6_reviews(root, run, run['candidate']['origin']['candidateId'])
+    _page_actions(root, run)
     for t in run['tasks']:
         verify(root, t['receipt'])
     for key, item in slots.items():

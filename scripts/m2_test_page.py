@@ -1,6 +1,7 @@
 """Disposable S7–S8 protocol fixtures. No browser run or professional attestation."""
 import copy
 import shutil
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -23,7 +24,8 @@ def launch(task):
 class Page(unittest.TestCase):
     def prepare(self, target='plain'):
         # Protocol only. Keep PNG validation and real browser evidence outside this fixture.
-        self.enterContext(patch.object(E, "screenshot_width", side_effect=int))
+        self.enterContext(patch.object(E, "_page_png", side_effect=lambda datum: (int(datum), 640)))
+        self.enterContext(patch.object(E, "_page_probe"))
         c = self.c = m2_test_content.Content()
         self.addCleanup(c.doCleanups)
         c.prepare(target=target)
@@ -138,10 +140,14 @@ class Page(unittest.TestCase):
         reviews = self.verify()
         self.assertRaises((KeyError, ValueError), P.deliver_page, self.s)
         packet = self.delivery()
-        item = P.deliver_page(self.s)
+        with patch.object(self.s, 'reconcile', side_effect=OSError('interrupted after rename')):
+            self.assertRaises(OSError, P.deliver_page, self.s)
+        item = self.s.run['pending']['expected']
+        shutil.rmtree(Path(self.auth['roots']['temp']) / 'runs')
+        self.assertEqual(self.audit(), 'reconcile')
+        self.s.reconcile()
         self.assertEqual(self.s.run['deliveryStatus']['status'], 'Delivered')
         self.assertIsNone(self.s.run['publicationStatus'])
-        shutil.rmtree(Path(self.auth['roots']['temp']) / 'runs')
         self.assertEqual(E.verify_delivery(self.s.root, item['deliveryId']), item)
         self.assertEqual(self.audit(), 'S8')
         self.assertEqual(P.deliver_page(self.s), item)
@@ -177,7 +183,9 @@ class Page(unittest.TestCase):
                        dict(nativeZoom=100), dict(url='file:///wrong'), dict(screenshots=obs['screenshots'][:2])]:
             with self.subTest(change=change):
                 self.assertRaises(ValueError, E.page_browser, p, dict(obs, **change))
-        (Path(p['evidence']) / 'coordinates').write_text('[]')
+        coords = Path(p['evidence']) / 'coordinates'
+        coords.unlink()
+        io.write(coords, b'[]')
         self.assertRaises(ValueError, self.receive, p)
         self.assertIsNone(self.s.run['verificationStatus'])
 
@@ -223,3 +231,79 @@ class Page(unittest.TestCase):
         self.assertEqual(self.s.run['contentStatus'], 'Draft')
         self.assertEqual(self.c.flow.state['due'], ['repair'])
         self.assertEqual(self.c.flow.state['budgets']['page']['used'], 0)
+
+    def action(self, packet, point=None):
+        path = Path(packet['evidence'])
+        path.mkdir()
+        io.write(path / 'trace', b'isolated test')
+        findings = {key: 'fixture ' + key for key in packet['checks']}
+        if point:
+            findings['earliest-stage'] = point
+        E.page_action_submit(packet, findings, outcome='PASS')
+        task = self.s.run['tasks'][-1]
+        P.receive_page_action(self.s, task, launch(task))
+
+    def test_diagnosis_then_approved_recipe_and_charging(self):
+        self.prepare()
+        packets = [self.packet(role) for role in E.PAGE_SEATS]
+        for p in packets:
+            self.submit(p, defects=[dict(severity='P0', reason='wrong presentation', resume='unknown')])
+            self.assertFalse(self.receive(p))
+        self.audit()
+        self.assertRaises(ValueError, self.packet, 'functional')
+        self.assertRaises(ValueError, P.dispatch_page_action, self.s, packets[0]['agentId'])
+        self.action(P.dispatch_page_action(self.s, 'new-diagnosis'), 'S6')
+        self.assertEqual(self.audit(), 'S6')
+        self.assertEqual(self.c.flow.state['budgets']['page']['used'], 0)
+        self.assertRaises(ValueError, P.dispatch_page_action, self.s, 'trial')
+        self.assertEqual(self.audit(recipe='tool2'), 'S6')
+        trial = P.dispatch_page_action(self.s, 'trial')
+        self.assertEqual(self.c.flow.state['budgets']['page']['used'], 1)
+        self.assertRaises(ValueError, P.dispatch_page_action, self.s, 'other')
+        self.action(trial)
+        self.assertEqual(self.s.run['stage'], 'S6')
+        self.assertIsNone(self.s.run['verificationStatus'])
+        self.assertNotIn('page.stop', self.s.run['receipts'])
+
+
+class Integrity(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def test_hidden_answer_and_false_alt_claim(self):
+        case = dict(id='R0-A', mode='推演', input='输入', prediction='预测', steps='步骤',
+                    snapshot='状态', counts='计数', feedback='反馈', answer='答案')
+        packet = dict(role='domain', page=dict(entry='lesson.html'),
+                      candidate=dict(evidence=dict(proof=dict(scenarios=[case]))))
+        path = self.root / '中文 空格/lesson.html'
+        path.parent.mkdir()
+        prose = '<p>R0-A 推演 输入预测步骤状态计数反馈答案</p>'
+        path.write_text(prose)
+        D.validate_page(packet, dict(scenarios=[case]), self.root)
+        for html in ('<div hidden>' + prose + '</div>', prose.replace('答案', '<span hidden>答案</span>'),
+                     prose.replace('答案', '<div style="display:none"><em>答案</em></div>'),
+                     prose + '<img alt="R0-A 实测">', prose + '<img aria-label="实测 R0-A">'):
+            path.write_text(html)
+            self.assertRaises(ValueError, D.validate_page, packet, dict(scenarios=[case]), self.root)
+
+    def test_external_requests_and_invalid_traces(self):
+        entry = self.root / 'lesson.html'
+        entry.write_text('fixture')
+        rows = [['cell', 'request', entry.as_uri()]]
+        self.assertEqual(E._request_cells(rows, self.root, entry), {'cell'})
+        for extra in (['cell', 'request', 'https://example.invalid'], ['cell', 'blocked', 'ad'],
+                      ['cell', 'request', 'file:///etc/hosts'], ['cell', 'pageerror', 'error']):
+            self.assertRaises(ValueError, E._request_cells, rows + [extra], self.root, entry)
+        (self.root / 'trace').write_text('[]')
+        self.assertRaises(ValueError, E._page_track, self.root, dict(file='trace'))
+
+    def test_unresolved_or_reused_p2(self):
+        for key in ('attempt', 'retest', 'requests'):
+            io.write(self.root / key, key.encode())
+        issue = dict(resume='S7', attempt='attempt', retest='retest', risk='risk',
+                     impact='impact', recommendation='verify', decision='接受残留')
+        args = dict(evidence=str(self.root)), dict(requests='requests')
+        E._page_residual(*args, issue, set())
+        for change in (dict(resume='unknown'), dict(decision='拒绝'), dict(retest='attempt'),
+                       dict(attempt='requests'), dict(retest='requests')):
+            self.assertRaises(ValueError, E._page_residual, *args, dict(issue, **change), set())

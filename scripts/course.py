@@ -313,8 +313,9 @@ class M2Run:
         self.run = io.decode(raw)
         self._guard()
 
-    def _idle(self):
+    def _idle(self, *, recovery=False):
         self._guard()
+        require(recovery or 'page.stop' not in self.run['receipts'], 'page correction pending')
         require(not self.run['pending'] and self.audited and self.run['status'] == 'Running',
                 'reconcile and audit before continuing')
         workspace(self.run)
@@ -646,9 +647,9 @@ class M2Run:
         expected = pending['expected']
         delivery = expected.get('schema') == 'delivery.v1'
         try:
-            if delivery and 'content.v1' in r['receipts']:
-                _page_ready_for_reconcile(self, expected)
             actual = self.readback(expected) if delivery else observe(pending['key'])
+            if delivery and 'content.v1' in r['receipts']:
+                _page_ready_for_reconcile(self, actual)
             require(actual == expected, 'incomplete or unknown result')
         except EXPECTED as error:
             self._save('reconciliation blocked: ' + str(error), status='Blocked')
@@ -2156,12 +2157,12 @@ def _page_review(session, task, launch, product):
     return engine.page_report(packet, report, product), report
 
 
-def _page_reviews(session, stage):
+def _page_reviews(session, stage, *, installed=None):
     import course_engine as engine
     r, slots = session.run, session.run['receipts']
     roles = engine.PAGE_SEATS if stage == 'S7' else ('delivery',)
     active = slots['page.v1']
-    product = _page_source(session)
+    product = installed or _page_source(session)
     reviews = {}
     for role in roles:
         tid = active[role]
@@ -2183,7 +2184,8 @@ def _page_ready_for_reconcile(session, expected):
     if session.run['page']:
         engine.page_build(session.root, session.run)
         session._check_approval('S7')
-    require(_page_reviews(session, 'S8') == expected, 'S8: missing independent approval')
+    target = engine.m2_destination(session.run['authorization'], expected['destination'])
+    require(_page_reviews(session, 'S8', installed=target) == expected, 'S8: missing independent approval')
 
 
 def _page_ready(session):
@@ -2217,9 +2219,14 @@ def dispatch_page(session, role, agent):
     task = dict(taskId=tid, role=role, duty=role, stage=r['stage'], agentId=agent,
                 checks=r['matrix'][role], writes=[base + '/result.json', base + '/evidence'])
     packet = _page_packet(session, task, now(), product)
-    task['receipt'] = dict(path=base + '/packet.json', sha256=fingerprint(packet))
     active[role] = tid
     r['receipts']['page.v1'] = active
+    return _reserve_page(session, task, packet)
+
+
+def _reserve_page(session, task, packet):
+    r, tid = session.run, task['taskId']
+    task['receipt'] = dict(path='tasks/' + tid + '/packet.json', sha256=fingerprint(packet))
     r['tasks'].append(validate('m2Task', task))
     r['pending'] = dict(key='send.' + tid, expected=task['receipt'])
     session._save('page dispatch reserved', status='Interrupted')
@@ -2233,32 +2240,135 @@ def dispatch_page(session, role, agent):
 def stop_page(session, task, *, stopped, observed, reason):
     """Retire a contaminated or incomplete read-only seat after reconciling its writes."""
     import course_engine as engine
-    session._idle()
+    correction = task['role'] == 'page-fix'
+    session._idle(recovery=correction)
     r = session.run
     tid = task['taskId']
-    active = r['receipts']['page.v1']
+    active = r['receipts']['page.stop' if correction else 'page.v1']
+    key = 'active' if correction else task['role']
     require(stopped is True and validate('text', reason) and task in r['tasks']
-            and active.get(task['role']) == tid and task['stage'] == r['stage']
+            and active.get(key) == tid and task['stage'] == r['stage']
             and tid not in r['receipts'] and observed == engine.s6_effects(session.root, r, task),
             'unresolved or completed review')
     r['receipts']['stop.' + tid] = dict(reason=reason, observed=observed, stopped=True)
-    active.pop(task['role'])
+    active.pop(key)
     session._save('retired page review')
+
+
+def _route_page(session, failure, diagnosed=None):
+    r, issues = session.run, failure['issues']
+    stage = failure['stage']
+    unknown = any(d['resume'] == 'unknown' or d['severity'] == 'P0' for d in issues)
+    if unknown and not diagnosed:
+        # Keep the problem and all sealed reports isolated until a fresh diagnosis.
+        point = stage
+        failure['duty'] = 'diagnose'
+    else:
+        point = min([stage, diagnosed or stage] + [d['resume'] for d in issues])
+        failure['duty'] = 'repair' if point == 'S6' else None
+    session._invalidate(point)
+    slots = r['receipts']
+    if failure['duty']:
+        slots['page.stop'] = failure
+    else:
+        slots.pop('page.stop', None)
+    if point in ('S2', 'S3'):
+        state = slots['content.v1']
+        state.update(defects=[dict(d, resume=point) for d in issues], charged=False, correction=True)
+        M2Content(session, None, None, None, None)._reset(point)
+    reason = {'diagnose': 'quarantined for independent diagnosis',
+              'repair': 'blocked pending corrected build inputs and independent trial'}
+    session._save(point + ': ' + reason.get(failure['duty'], 'failed or incomplete review'), status='Blocked')
 
 
 def _page_failure(session, stage, reports):
     r = session.run
-    issues = [d for row in reports for d in row['defects'] if d['severity'] in ('P0', 'P1')]
-    point = min([stage] + [d['resume'] for d in issues])
-    session._invalidate(point)
-    state = r['receipts']['content.v1']
-    if point in ('S2', 'S3'):
-        state.update(defects=issues, charged=False, correction=True)
-        M2Content(session, None, None, None, None)._reset(point)
-    if any(d['severity'] == 'P0' or d['resume'] == 'unknown' for d in issues):
-        r['receipts']['page.stop'] = dict(issues=issues, stage=stage)
-        state['blocked'] = 'isolate and independently diagnose before remediation'
-    session._save(point + ': failed or incomplete review', status='Blocked')
+    issues = [d for row in reports for d in row['defects']
+              if d['severity'] in ('P0', 'P1') or d['severity'] == 'P2' and not d.get('retest')]
+    failure = dict(issues=issues, stage=stage, recipe=r['basis'].get('recipe'),
+                   candidateId=r['candidate']['origin']['candidateId'], page=r['page'],
+                   reports=[r['receipts'][row['taskId']]['result'] for row in reports])
+    _route_page(session, failure)
+
+
+def _action_inputs(session):
+    """No permission to modify the source, Toolkit, product or a protected root."""
+    import toolkit_evidence_inputs as io
+    session._idle(recovery=True)
+    r = session.run
+    stop = r['receipts']['page.stop']
+    require(stop['candidateId'] == r['candidate']['origin']['candidateId']
+            and r['stage'] in ('S6', 'S7', 'S8'), 'stale correction request')
+    for pointer in stop['reports']:
+        report = parse(verify(session.root, pointer))
+        directory = at(session.root, 'tasks/' + validate('m2UUID', report['taskId']) + '/evidence')
+        require(io.inventory(directory) == report['evidence'], 'changed original failure')
+    if stop['duty'] == 'repair':
+        require(r['stage'] == 'S6' and r['qualifications']['build']['ok'] is True
+                and r['basis']['recipe'] != stop['recipe'], 'external blocker: no new approved recipe')
+    return stop
+
+
+def dispatch_page_action(session, agent):
+    """Dispatch a read-only diagnosis or a trial confined to its own evidence directory."""
+    stop = _action_inputs(session)
+    r = session.run
+    require(not stop.get('active') and validate('text', agent) != r['controllerId']
+            and all(t['agentId'] != agent for t in r['tasks']), 'active action or repeated identity')
+    duty = stop['duty']
+    budget = r['receipts']['content.v1']['budgets']['page']
+    if duty == 'repair' and not stop.get('charged'):
+        require(budget['used'] < budget['limit'], 'page budget exhausted')
+        budget['used'] += 1
+        stop['charged'] = True
+    tid = str(uuid.uuid4())
+    base = 'tasks/' + tid
+    required = ['cause', 'earliest-stage'] if duty == 'diagnose' else ['before', 'after', 'regression']
+    task = dict(taskId=tid, agentId=agent, stage=r['stage'], role='page-fix', duty=duty,
+                checks=list(dict.fromkeys(r['matrix']['page-fix'] + required)),
+                writes=[base + '/result.json', base + '/evidence'])
+    packet = dict(task, at=now(), runId=r['runId'], round=budget['used'], selection=r['selection'],
+                  auth=r['authorization'], failure=parse(encode(stop)), basis=r['basis'],
+                  output=str(at(session.root, task['writes'][0])), evidence=str(at(session.root, task['writes'][1])))
+    stop['active'] = tid
+    return _reserve_page(session, task, packet)
+
+
+def receive_page_action(session, task, launch):
+    import toolkit_evidence_inputs as io
+    stop = _action_inputs(session)
+    r, root = session.run, session.root
+    tid = task['taskId']
+    require(task in r['tasks'] and stop['active'] == tid and task['duty'] == stop['duty']
+            and task['stage'] == r['stage'] and 'result' not in launch, 'wrong action')
+    receipt(root, r, task, launch, task['receipt'])
+    packet = parse(verify(root, task['receipt']))
+    pointer = ref(root, at(root, task['writes'][0]))
+    result = parse(verify(root, pointer))
+    evidence = io.inventory(at(root, task['writes'][1]))
+    require(packet['basis'] == r['basis'] and packet['failure'] == {k: v for k, v in stop.items() if k != 'active'}
+            and result['packet'] == task['receipt']['sha256'] and result['agentId'] == task['agentId']
+            and result['taskId'] == tid and set(result['findings']) == set(task['checks'])
+            and result['evidence'] == evidence and evidence and all(f['size'] for f in evidence),
+            'incomplete action evidence')
+    import course_engine as engine
+    for text in result['findings'].values():
+        engine.m2_disposition(text)
+    diagnosis = task['duty'] == 'diagnose'
+    if diagnosis:
+        point = result['findings']['earliest-stage']
+        allowed = ('S2', 'S3', 'S8') if not stop['page'] else ('S2', 'S3', 'S6', 'S7', 'S8')
+        require(point in allowed and point <= stop['stage'], 'cause unresolved')
+    else:
+        require(result['before'] == stop['recipe'] and result['after'] == r['basis']['recipe']
+                and result['outcome'] == 'PASS', 'unresolved repair or no progress')
+    r['receipts'][tid] = dict(launch, result=pointer)
+    stop.pop('active')
+    if diagnosis:
+        _route_page(session, stop, point)
+    else:
+        r['receipts'].pop('page.stop')
+        session._save('S6: isolated trial recorded, fresh build and full review required')
 
 
 def receive_page(session, task, launch):
