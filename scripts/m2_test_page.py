@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import course as P
+import course_domain as D
 import course_engine as E
 import m2_test_content
 from m2_test_recovery import tool
