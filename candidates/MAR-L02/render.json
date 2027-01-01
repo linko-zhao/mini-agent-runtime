@@ -1,0 +1,24 @@
+{
+  "collapse": [
+    {
+      "section": [
+        "参考答案"
+      ],
+      "inToc": false
+    }
+  ],
+  "preview": [
+    {
+      "resource": "driver.go"
+    },
+    {
+      "resource": "model.go"
+    },
+    {
+      "resource": "protocol.go"
+    },
+    {
+      "resource": "runtime_test.go"
+    }
+  ]
+}
