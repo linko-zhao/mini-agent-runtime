@@ -724,7 +724,21 @@ def _archive(repo):
     return f"{VENDOR}/learning-design-system-{version}.zip"
 
 
-def build_inputs(repo, lesson):
+def build_inputs(repo, lesson, *, s6=None):
+    if s6 is not None:
+        import toolkit_evidence_receipt as receipt
+        import toolkit_evidence_inputs as io
+        auth, fixed, frozen = s6["authorization"], s6["selection"], s6["candidate"]
+        io.require(lesson == fixed["lessonId"] and auth.get("builder", "legacy") == "toolkit"
+                   and auth.get("build", True) is True and auth["target"] in ("plain", "domain")
+                   and fixed["target"] == auth["target"] and fixed["authorizationDigest"] == io.digest(auth)
+                   and auth["mode"] in ("single", "directory") and frozen["origin"]["kind"] == "new",
+                   "S1: unauthorized Toolkit source or recipe")
+        render = auth["render"]
+        io.require(render == ("render.json" if any(f["path"] == "render.json" for f in frozen["files"]) else None)
+                   and (not render or auth["target"] == "domain"), "S3: enhancement mismatch")
+        return dict(selection=fixed, candidate=frozen, tool=receipt.tool_files(repo))
+
     paths = {
         "scripts/build-course-preview.py", "scripts/check-course-structure.py", "scripts/course_domain.py",
         "scripts/course_render/requirements.txt", f"{VENDOR}/verify-vendor.mjs",
@@ -755,7 +769,19 @@ def page_fix_inputs(repo, lesson):
             or re.fullmatch(r"scripts/course_render/[^/]+\.(py|js)", name)]
 
 
-def build_commands(repo, lesson, out):
+def build_commands(repo, lesson, out, *, s6=None):
+    if s6 is not None:
+        from pathlib import Path
+        import toolkit_evidence_inputs as io
+        auth = s6["authorization"]
+        io.require(out == Path(auth["roots"]["temp"]) / "runs", "S1: output root")
+        native = build_inputs(repo, lesson, s6=s6)
+        calls = s6["calls"][-2:]
+        io.require(len(set(calls)) == 2 and calls[-1] == s6["activeCall"], "S6: missing invocation")
+        # C04 emits both check and build commands for each independent invocation.
+        return [dict(action="build", mode=auth["mode"], enhanced=auth["render"] is not None,
+                     mermaid=False, peer=peer, run=None, native=native) for peer in (None, calls[0])]
+
     py = [sys.executable, "-B"]
     build = [*py, "scripts/build-course-preview.py", "--source", _source(lesson), "--output"]
     preview, repeat = str(out / "preview.html"), str(out / "repeat.html")

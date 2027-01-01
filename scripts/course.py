@@ -641,6 +641,385 @@ class M2Run:
         self.audited = False
 
 
+# M2-05: no worker process. The caller is the sole, authorized Codex controller.
+class M2Content:
+    KEY = 'content.v1'
+
+    @classmethod
+    def start(cls, auth, requested, *, context, controller, basis, research, limit=3, page_limit=3):
+        require(all(type(n) is int and n > 0 for n in (limit, page_limit)), 'invalid budget')
+        context = parse(encode(context))
+        require(context.get('lock') is None, 'S1: occupied')
+        context['runId'] = M2Run.reserve(auth)
+        selected = domain.select(Path(auth['roots']['main']), requested, auth, context=context)
+        require(selected['selection'] is not None, 'S1: no eligible lesson: ' + str(selected.get('rejected')))
+        session = M2Run.start(auth, selected, controller=controller, basis=basis, run_id=context['runId'])
+        context['lock'] = context['runId']
+        session.run['receipts'][cls.KEY] = dict(
+            due=['preflight'], active={}, accepted={}, defects=[], research=fingerprint(research),
+            budgets=dict(content=dict(used=0, limit=limit), page=dict(used=0, limit=page_limit)))
+        try:
+            session._save('S1: awaiting independent preflight')
+            return cls(session, auth, context, basis, research)
+        except BaseException:
+            session.close()
+            raise
+
+    @classmethod
+    def recover(cls, auth, run_id, *, context, controller, basis, research):
+        session = M2Run.recover(auth['roots']['log'], run_id, controller=controller)
+        try:
+            flow = cls(session, auth, context, basis, research)
+            if session.run['pending']:
+                flow._reconcile()
+            flow._audit()
+            flow._advance()
+            return flow
+        except BaseException:
+            session.close()
+            raise
+
+    def __init__(self, session, auth, context, basis, research):
+        self.session, self.auth, self.context = session, auth, context
+        self.basis, self.research = basis, research
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.session.close()
+
+    @property
+    def state(self):
+        return self.session.run['receipts'][self.KEY]
+
+    def next_roles(self):
+        if self.state.get('blocked') or self.session.run['status'] != 'Running':
+            return []
+        return [d for d in self.state['due'] if d not in self.state['active']]
+
+    def _audit(self):
+        s = self.session
+        r = s.run
+        require(not self.state.get('blocked'), self.state.get('blocked'))
+        before = r['stage']
+        changed = self.state['research'] != fingerprint(self.research)
+        approved = 'S5' in r['approvals']
+        expected = min((point for k, point in M2_BASIS.items()
+                        if self.basis.get(k) != r['basis'].get(k)), default='S9')
+        stage = s.audit(self.auth, self.basis, select=domain.select, context=self.context)
+        if not s.audited:
+            reason = s.run['reason']
+            if stage <= 'S4':
+                if set(self.state['active']).intersection(('write', 'repair', 'freeze')):
+                    self.state['blocked'] = 'unresolved write: verify prior side effects'
+                self.state['active'].clear()
+                self._reset(stage)
+                s._save(reason, status='Blocked')
+            raise ValueError(reason)
+        if changed:
+            stage = min(stage, 'S2')
+        if changed or stage < before or expected <= stage <= 'S5':
+            if set(self.state['active']).intersection(('write', 'repair', 'freeze')):
+                self._stop('reconcile outstanding writes before changing inputs')
+                raise ValueError(self.state['blocked'])
+            self.state['active'].clear()
+            self.state['research'] = fingerprint(self.research)
+            if stage == 'S5':
+                self.state.update(due=[])
+            elif stage <= 'S4':
+                s._invalidate(stage)
+                # A new approval basis alone needs new evidence, not a writable edit.
+                if stage == 'S2' and not changed and r['candidate'] and approved:
+                    self.state['revalidate'] = True
+                self._reset(stage)
+            s._save(stage + ': displaced content inputs')
+        s._guard()
+        if self.state.get('trialCopy'):
+            import toolkit_evidence_inputs as io
+            trial = self.state['trialCopy']
+            require(io.inventory(at(s.root, trial['path'])) == trial['files'], 'changed isolated trial')
+        for key, pointer in s.run['receipts'].items():
+            if key.startswith(('send.', 'launch.')):
+                verify(s.root, pointer)
+
+    def _reset(self, stage):
+        order = dict(preflight='S1', research='S2', design='S2', write='S3', repair='S3',
+                     freeze='S3', teaching='S4', technical='S4', delivery='S8')
+        if stage == 'S2' and self.state.get('revalidate'):
+            order.update(write='S1', repair='S1')
+        else:
+            self.state.pop('revalidate', None)
+        accepted = self.state['accepted']
+        self.state.update(accepted={k: v for k, v in accepted.items() if order.get(k, 'S4') < stage},
+                          due={'S1': ['preflight'], 'S2': ['research'], 'S3': ['repair'],
+                               'S4': list(CONTENT)}[stage])
+
+    def _report(self, duty):
+        return parse(verify(self.session.root, self.state['accepted'][duty]))
+
+    def _reconcile(self):
+        s = self.session
+        pending = s.run['pending']
+        require(pending['key'].startswith('send.'), 'unrelated unresolved operation')
+        s.reconcile(observe=lambda key: ref(s.root, at(s.root, 'tasks/' + key[5:] + '/packet.json')))
+
+    def dispatch(self, duty, agent):
+        import course_engine as engine
+        self._audit()
+        s, state = self.session, self.state
+        r = s.run
+        require(duty in self.next_roles(), 'wrong stage or duplicate dispatch')
+        require(validate('text', agent) != r['controllerId'] and
+                all(t['agentId'] != agent for t in r['tasks']), 'reused identity')
+        role = {'write': 'author', 'freeze': 'author', 'repair': 'content-fix',
+                'trial': 'content-fix', 'diagnose': 'technical'}.get(duty, duty)
+        checks = list(dict.fromkeys(r['matrix'][role] + engine.CONTENT_CHECKS[duty].split()))
+        if duty in CONTENT and state['defects']:
+            checks.extend('retest-' + str(i) for i in range(1, 1 + len(state['defects'])))
+        if duty in ('repair', 'trial'):
+            checks.extend('attempt-' + str(i) for i, issue in enumerate(state['defects'], 1)
+                          if issue['severity'] == 'P2')
+        task_id = str(uuid.uuid4())
+        directory = at(s.root, 'tasks/' + task_id)
+        selected = r['selection']
+        budget = state['budgets']['content']
+        if duty == 'repair' and not state.get('charged'):
+            require(budget['used'] < budget['limit'], 'content budget exhausted')
+            budget['used'] += 1
+            state['charged'] = True
+        frozen = r['candidate']
+        packet = dict(at=now(), runId=r['runId'], taskId=task_id, agentId=agent, duty=duty, role=role,
+                      selection=selected, auth=self.auth, research=self.research,
+                      stage=r['stage'], checks=checks, round=budget['used'], defects=state['defects'],
+                      output=str(directory / 'result.json'), basis=r['basis'],
+                      candidateId=frozen['origin']['candidateId'] if frozen else None,
+                      inputs={k: self._report(k)['findings'] for k in ('research', 'design')
+                              if k in state['accepted']})
+        if duty in ('freeze', 'preflight'):
+            packet['current'] = dict(selection=selected, qualifications=r['qualifications'])
+        if duty in CONTENT:
+            if state.get('attempts'):
+                packet['attempts'] = state['attempts']
+            visible = encode([packet['inputs'], packet['defects'], packet['research'],
+                              [row['evidence'] for row in packet.get('attempts', {}).values()]])
+            require(not any(t['agentId'].encode() in visible for t in r['tasks']),
+                    'review packet discloses identity')
+            packet['candidate'] = frozen
+            if duty == 'technical' and self.auth['render']:
+                packet['enhancements'] = {x['path']: x['sha256'] for x in frozen['files']
+                                          if x['path'] != 'content.md'}
+        if duty == 'delivery':
+            packet.update(goods={k: r[k] for k in ('selection', 'candidate', 'authorization')},
+                          destination=self.basis['destination'], approvals=r['approvals'])
+        packet['writes'] = ['tasks/' + task_id + '/result.json']
+        if duty == 'trial':
+            packet['writes'].append('tasks/' + task_id + '/trial')
+        if duty in ('write', 'repair'):
+            packet['writes'].append(selected['resourceRoot'])
+        if duty == 'freeze':
+            packet['writes'].append('refs/m2')
+            packet['beforeFreeze'] = engine.m2_freeze_state(packet)
+        path = directory / 'packet.json'
+        reference = dict(path=str(path.relative_to(s.root)), sha256=fingerprint(packet))
+        task = {k: packet[k] for k in ('taskId', 'role', 'duty', 'agentId', 'stage', 'checks', 'writes')}
+        task['receipt'] = reference
+        state['active'][duty] = len(r['tasks'])
+        r['tasks'].append(validate('m2Task', task))
+        # Same write-ahead checkpoint charges the round and reserves the seat.
+        r['pending'] = dict(key='send.' + task_id, expected=reference)
+        s._save('dispatch ' + duty, status='Interrupted')
+        persist(path, encode(packet))
+        self._reconcile()
+        self._audit()
+        return parse(encode(packet))
+
+    def _packet(self, duty, agent):
+        s = self.session
+        require(duty in self.state['active'], 'unknown active duty')
+        task = s.run['tasks'][self.state['active'][duty]]
+        require(task['agentId'] == agent, 'wrong returning agent')
+        packet = parse(verify(s.root, task['receipt']))
+        require(packet['stage'] == s.run['stage'] and packet['selection'] == s.run['selection']
+                and packet['research'] == self.research and packet['auth'] == self.auth, 'stale task')
+        return task, packet
+
+    def reject(self, duty, agent, reason):
+        """Reassign only after verifying the former agent stopped and settling any writes."""
+        self._audit()
+        self._packet(duty, agent)
+        validate('text', reason)
+        require(duty in CONTENT, 'unresolved write or early task')
+        self.state['active'].pop(duty)
+        self.session._save('S4: quarantine ' + duty + ': ' + reason)
+
+    def receive(self, duty, agent, launch, *, stopped=False):
+        import course_engine as engine
+        self._audit()
+        task, packet = self._packet(duty, agent)
+        s = self.session
+        state = self.state
+        if duty in CONTENT:
+            require(set(state['due']) <= state['active'].keys(), 'dispatch both blind seats first')
+        require(launch['agentId'] == agent, 'unmatched launch')
+        receipt(s.root, s.run, task, launch, task['receipt'])
+        result = ref(s.root, Path(packet['output']))
+        report = parse(verify(s.root, result))
+        failure = duty == 'freeze' and 'error' in report
+        if failure:
+            require(stopped is True and report['packet'] == fingerprint(packet)
+                    and report['error'].startswith(('S2: ', 'S3: '))
+                    and packet['beforeFreeze'] == engine.m2_freeze_state(packet),
+                    'unresolved freeze side effects')
+        else:
+            engine.m2_content_report(packet, report)
+        if duty == 'freeze' and not failure:
+            require(report['frozen']['files'] == self._report('repair' if 'repair' in state['accepted']
+                                                              else 'write')['files'], 'author draft replaced')
+        path = Path(packet['output']).with_name('launch.json')
+        persist(path, encode(launch))
+        s.run['receipts']['launch.' + task['taskId']] = ref(s.root, path)
+        task['receipt'] = result
+        state['active'].pop(duty)
+        state['due'].remove(duty)
+        if failure:
+            stage = report['error'][:2]
+            state.update(defects=[dict(severity='P1', reason=report['error'], resume=stage)],
+                         charged=False, correction=True)
+            if state['budgets']['content']['used'] >= state['budgets']['content']['limit']:
+                return self._stop('S3: content budget exhausted')
+            state.pop('revalidate', None)
+            s._invalidate(stage)
+            self._reset(stage)
+            s._save(stage + ': failed freeze reconciled')
+            return
+        if duty == 'trial':
+            state['trialCopy'] = dict(path=packet['writes'][1], files=report['trial'])
+        if duty in ('trial', 'repair'):
+            state['attempts'] = {
+                'retest-' + str(i): dict(digest=result['sha256'], reason=issue['reason'],
+                                        resume=issue['resume'], evidence=report['findings']['attempt-' + str(i)])
+                for i, issue in enumerate(state['defects'], 1) if issue['severity'] == 'P2'
+            }
+        state['accepted'][duty] = result
+        s._save('received ' + duty)
+        self._advance()
+
+    def _stop(self, reason):
+        self.state['blocked'] = reason
+        self.session._save(reason, status='Blocked')
+
+    def _advance(self):
+        s = self.session
+        if self.state['due'] or self.state.get('blocked'):
+            return
+        stage = s.run['stage']
+        done = self.state['accepted']
+        if stage == 'S1':
+            self.state['due'] = ['research']
+            s.run['stage'] = 'S2'
+        elif stage == 'S2':
+            if 'design' not in done:
+                self.state['due'] = ['design']
+            else:
+                if self.state.get('revalidate'):
+                    self.state['due'] = ['freeze']
+                else:
+                    self.state['due'] = ['repair' if s.run['candidate'] or self.state.get('correction') else 'write']
+                s.run['stage'] = 'S3'
+        elif stage == 'S3':
+            if 'freeze' not in done:
+                self.state['due'] = ['freeze']
+            else:
+                frozen = self._report('freeze')['frozen']
+                if self.state.get('revalidate'):
+                    require(frozen == s.run['candidate'], 'S3: recheck changed the draft')
+                elif (s.run['candidate'] and frozen['inputDigest'] == s.run['candidate']['inputDigest']
+                        and frozen['evidence'] == s.run['candidate']['evidence']):
+                    return self._stop('S3: no progress')
+                s.freeze(frozen)
+                self.state.pop('revalidate', None)
+                self.state.pop('correction', None)
+                self.state.update(due=list(CONTENT), charged=False)
+        elif stage == 'S4':
+            if not all(d in done for d in CONTENT):
+                require('freeze' in done, 'missing freeze')
+                self.state.update(due=list(CONTENT), charged=False)
+            else:
+                return self._decide()
+        elif stage == 'S5':
+            return self._approve()
+        elif stage == 'S8' and self.auth['target'] == 'content' and 'delivery' not in done:
+            self.state['due'] = ['delivery']
+        else:
+            return
+        s._save('content: ' + ', '.join(self.state['due']))
+
+    def _decide(self):
+        s = self.session
+        reports = [self._report(duty) for duty in CONTENT]
+        if any('BLOCKED' in report['verdicts'].values() for report in reports):
+            return self._stop('S4: required check blocked')
+        defects = [d for report in reports for d in report['defects']]
+        hard = [d for d in defects if d['severity'] in ('P0', 'P1')]
+        pending = hard + [d for d in defects if d['severity'] == 'P2' and 'attempt' not in d]
+        if pending:
+            if 'diagnose' in self.state['accepted']:
+                point = min([self._report('diagnose')['findings']['earliest-stage']] +
+                            [d['resume'] for d in pending if d['resume'] != 'unknown'])
+            elif any(d['resume'] == 'unknown' for d in pending):
+                self.state['defects'] = defects
+                self.state['due'] = ['diagnose']
+                s._save('S4: isolate and diagnose')
+                return
+            else:
+                point = min(d['resume'] for d in pending)
+            self.state['defects'] = defects
+            budget = self.state['budgets']['content']
+            if budget['used'] >= budget['limit']:
+                if hard or point != 'S3' or self.state.get('trialCopy'):
+                    return self._stop('S5: content budget exhausted')
+                for duty in CONTENT:
+                    self.state['accepted'].pop(duty)
+                self.state['due'] = ['trial']
+                s._save('S4: final isolated P2 trial, no draft edits')
+                return
+            s._invalidate(point)
+            self._reset(point)
+            s._save(point + ': isolate failed draft and correct')
+            return
+        require(all(set(report['verdicts'].values()) == {'PASS'} for report in reports),
+                'S4: incomplete or failed checks')
+        for issue in defects:
+            if issue['severity'] == 'P2':
+                require(all(report['verdicts'].get(issue['retest']) == 'PASS' for report in reports),
+                        'missing independent P2 retest')
+        s.record('S4', self._decision('Reviewed'))
+        self._approve()
+
+    def _decision(self, status):
+        s, r = self.session, self.session.run
+        candidate = r['candidate']
+        data = dict(runId=r['runId'], candidateId=candidate['origin']['candidateId'],
+                    inputDigest=candidate['inputDigest'], basis=r['basis'], status=status,
+                    reviews={d: self.state['accepted'][d] for d in CONTENT},
+                    decisions=self.state['accepted'], budgets=self.state['budgets'],
+                    notExecuted=['S6', 'S7'] if self.auth['target'] == 'content' else [])
+        path = s.root / 'decisions' / (fingerprint(data) + '.json')
+        persist(path, encode(data))
+        return ref(s.root, path)
+
+    def _approve(self):
+        s = self.session
+        require(all(k in self.state['accepted'] for k in CONTENT), 'missing reviews')
+        s.record('S5', self._decision('Content Ready'))
+        self._audit()
+        if self.auth['target'] == 'content':
+            self.state['due'] = ['delivery']
+            s._save('S8: verify content only; S6/S7 not executed')
+# End M2-05
+
+
 class Session:
     def __init__(self, root, args):
         self.root, self.args = root, args
@@ -1566,6 +1945,145 @@ class Session:
         if self.query or result['status'] == 'Completed' or 'artifacts' in self.output:
             return result, 0
         return result, 3 if result['status'] == 'Blocked' else 4
+
+
+def _build_last(run, duty=None):
+    return next((t for t in reversed(run['tasks']) if t['role'] == 'build'
+                 and (not duty or t['duty'] == duty)), None)
+
+
+def stop_build(session, task, *, stopped, observed, reason):
+    """A stopped, reconciled agent can be retired. Never erase or reuse its outputs."""
+    import course_engine as engine
+    session._idle()
+    run = session.run
+    require(task == _build_last(run) and stopped is True and validate('text', reason)
+            and task['taskId'] not in run['receipts'] and 'stop.' + task['taskId'] not in run['receipts'],
+            'S6: unresolved or completed task')
+    actual = engine.s6_effects(session.root, run, task)
+    require(observed == actual, 'S6: unresolved side effects')
+    run['receipts']['stop.' + task['taskId']] = dict(stopped=True, observed=actual, reason=reason)
+    session._save('S6: stopped and reconciled')
+
+
+def build_attempt(session):
+    """Read the whole active S6 write scope, including interrupted reservations."""
+    import course_engine as engine
+    session._idle()
+    r = session.run
+    active = r['activeCall']
+    require(r['stage'] == 'S6' and active and active == r['calls'][-1], 'S6: no active build')
+    retired = {uid for key, item in r['receipts'].items() if key.startswith('quarantine.')
+               for uid in item['observed']['calls']}
+    tasks, claimed = [], set()
+    for task in r['tasks']:
+        if task['role'] != 'build':
+            continue
+        packet = parse(verify(session.root, task['receipt']))
+        if active not in packet['calls']:
+            claimed.update(packet['calls'])
+            continue
+        tid = task['taskId']
+        stop = r['receipts'].get('stop.' + tid)
+        require(tid in r['receipts'] or stop and stop['stopped'] is True
+                and stop['observed'] == engine.s6_effects(session.root, r, task),
+                'S6: outstanding work or unresolved writes')
+        tasks.append(tid)
+    calls = [uid for uid in r['calls'][-2:] if uid not in retired | claimed]
+    require(active in calls, 'S6: stale invocation')
+    paths = [prefix + uid for uid in calls
+             for prefix in ('temp/runs/', 'temp/failures/', 'build/evidence/', 'build/')]
+    effects = engine.s6_effects(session.root, r, dict(writes=paths))
+    return dict(runId=r['runId'], calls=calls, tasks=tasks, effects=effects)
+
+
+def quarantine_build(session, *, stopped, observed, reason):
+    """Withdraw a broken invocation without invalidating S5 or rewriting its recipe."""
+    require(stopped is True and validate('text', reason), 'S6: stop the former agents first')
+    actual = build_attempt(session)
+    require(observed == actual, 'S6: unresolved build effects')
+    r = session.run
+    r['receipts']['quarantine.' + r['activeCall']] = dict(observed=actual, reason=reason)
+    r['activeCall'] = None
+    session._save('S6: previous invocation quarantined')
+
+
+def _build_executor(session):
+    run = session.run
+    previous = _build_last(run, 'execute')
+    require(previous and previous['taskId'] in run['receipts'], 'S6: execute receipt required')
+    accepted = run['receipts'][previous['taskId']]
+    require(accepted['agentId'] == previous['agentId'] and
+            accepted['result'] == ref(session.root, at(session.root, previous['writes'][0])) and
+            parse(verify(session.root, previous['receipt']))['calls'] == run['calls'][-2:]
+            and run['activeCall'] == run['calls'][-1], 'S6: stale executor')
+    return previous
+
+
+def dispatch_build(session, duty, agent):
+    """Controller only. Reserve fresh C06 IDs before any native work."""
+    import course_engine as engine
+    session._idle()
+    r = session.run
+    require(duty in ('execute', 'verify') and validate('text', agent) != r['controllerId']
+            and not any(t['agentId'] == agent for t in r['tasks']), 'S6: wrong or repeated identity')
+    last = _build_last(r)
+    if last:
+        tid = last['taskId']
+        stop = r['receipts'].get('stop.' + tid)
+        require(tid in r['receipts'] or stop and stop['observed'] == engine.s6_effects(session.root, r, last),
+                'S6: previous seat still active or side effects unknown')
+    require(duty != 'execute' or not r['activeCall'], 'S6: verification or quarantine pending')
+    request = engine.s6_request(session.root, r)
+    if duty == 'execute':
+        request['calls'] = [session.adapter_id(), session.adapter_id()]
+    else:
+        _build_executor(session)
+    base = 'build/' + request['calls'][-1] + '/' + duty + '-' + str(uuid.uuid4())
+    packet = at(session.root, base + '/packet.json')
+    writes = [base + '/result.json', base + '/observed.json']
+    if duty == 'execute':
+        writes.extend(prefix + uid for uid in request['calls']
+                      for prefix in ('temp/runs/', 'temp/failures/', 'build/evidence/'))
+    persist(packet, encode(dict(request, duty=duty, agent=agent, at=now(), writes=writes)))
+    session.task('build', duty, agent, request['checks'], writes, ref(session.root, packet))
+    return session.run['tasks'][-1]
+
+
+def receive_build(session, task, launch):
+    """Read-only recomputation; only a verified pair may advance to Built."""
+    import course_engine as engine
+    session._idle()
+    run, root = session.run, session.root
+    tid = task['taskId']
+    require(task == _build_last(run) and 'stop.' + tid not in run['receipts'], 'S6: retired task')
+    engine.s6_launch(root, run, task, launch, task['receipt'])
+    response = at(root, task['writes'][0])
+    item = dict(launch, result=ref(root, response))
+    slots = run['receipts']
+    if tid in slots:
+        require(slots[tid] == item, 'S6: conflicting receipt')
+        if 'S6' in run['approvals']:
+            require(run['approvals']['S6']['receipt'] == item['result'], 'S6: stale result')
+            return parse(verify(root, item['result']))['observed']
+    result = engine.s6_result(root, run, task)
+    report = load(response)
+    require(report == engine.s6_report(root, task, result, report['checks'])
+            and all(item['verdict'] == 'PASS' for item in report['checks'].values()),
+            'S6: wrong build receipt or unresolved checks')
+    if task['duty'] == 'verify':
+        executor = _build_executor(session)
+        require(executor['agentId'] != task['agentId'] and
+                parse(verify(root, slots[executor['taskId']]['result']))['observed'] == dict(result, task=executor),
+                'S6: independent verification mismatch')
+    if tid not in slots:
+        slots[tid] = item
+        session._save('S6: collected ' + task['duty'])
+    if task['duty'] == 'verify':
+        session.record('S6', item['result'], product=Path(result['product']),
+                       entry=result['page']['entry'], tool=result['tool'])
+        require(session.run['page'] == result['page'], 'S6: page changed')
+    return result
 
 
 def arguments():
