@@ -34,6 +34,7 @@ const host = (page) => page.locator('[data-workbench][data-state="ready"]');
 const answers = (page) => page.locator('details.ltk-section').filter({ has: page.getByText('参考答案', { exact: true }) });
 const layout = (page) => page.evaluate(() => ({
   width: innerWidth, height: innerHeight,
+  clientWidth: document.documentElement.clientWidth,
   pageWidth: document.documentElement.scrollWidth,
   dpr: devicePixelRatio, url: location.href,
   online: navigator.onLine, hidden: document.hidden,
@@ -100,6 +101,7 @@ async function openCode(page, name) {
 const source = (name) => readFileSync(join(fixture, 'sources', name));
 const expected = (name) => Buffer.from(expectedText[name]);
 async function screenshot(page, name) {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const raw = await page.screenshot({ path: join(output, name) });
   return { file: name, size: raw.length, sha256: digest(raw) };
 }
@@ -124,7 +126,7 @@ for (const [kind, entry] of Object.entries(shapes)) {
           const answerVisible = await page.locator('main').innerText().then((text) => text.includes('结束历史只含用户消息'));
           const image = width === 320 && kind === 'enhanced-single'
             ? await screenshot(page, `mar-${kind}-${width}-js${Number(js)}.png`) : null;
-          return { pass: rootLayout.pageWidth === width && !rootLayout.online && !net.length && staticContent
+          return { pass: rootLayout.pageWidth === rootLayout.clientWidth && !rootLayout.online && !net.length && staticContent
               && controls === Number(enhanced && js) && (!enhanced || originallyHidden) && answerVisible,
             ...rootLayout, entry, staticContent, answerVisible, originallyHidden, controls, net, screenshot: image };
         }));
@@ -460,7 +462,8 @@ add('workbench-native-zoom', 'actual Chrome 200%, keyboard focus geometry and of
   await open(page);
   const wb = await operate(page);
   await predict(wb);
-  await wb.get('play').focus();
+  native('Tab');
+  assert.equal((await controlState(page)).active?.key, 'data-play');
   const original = await layout(page);
   native(...Array(5).fill('Control_L+equal'));
   try {
@@ -468,8 +471,8 @@ add('workbench-native-zoom', 'actual Chrome 200%, keyboard focus geometry and of
       Math.abs(innerWidth * 2 - width) <= 2 && devicePixelRatio === dpr * 2, original);
     const zoomed = await layout(page);
     const focused = (await controlState(page)).active;
-    return { pass: zoomed.pageWidth === zoomed.width && !zoomed.online && focused.key === 'data-play'
-      && focused.top >= 0 && focused.bottom <= zoomed.height && focused.height >= 44,
+    return { pass: zoomed.pageWidth === zoomed.clientWidth && !zoomed.online && focused.key === 'data-play'
+      && focused.top >= 0 && focused.bottom <= zoomed.height && focused.height >= 44 && focused.visibleOutline,
     original, zoomed, focused, screenshot: await screenshot(page, 'mar-native-200.png') };
   } finally {
     native('Control_L+0');
