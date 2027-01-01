@@ -77,6 +77,11 @@ async function open(page, entry = url()) {
     sessions.set(page, cdp);
   }
   await page.goto(entry);
+  if (page.context() === headed) {
+    // Playwright otherwise simulates an active page for each target, masking
+    // the actual visibility transition when a real browser tab takes focus.
+    await sessions.get(page).send('Emulation.setFocusEmulationEnabled', { enabled: false });
+  }
   // CfT 151 observes CDP's legacy command rather than the newer split
   // commands Playwright uses for its pinned browser.
   await sessions.get(page).send('Network.emulateNetworkConditions', {
