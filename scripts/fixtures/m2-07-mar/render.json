@@ -1,0 +1,40 @@
+{
+  "collapse": [
+    {
+      "section": [
+        "静态推演",
+        "参考答案"
+      ]
+    }
+  ],
+  "workbench": [
+    {
+      "resource": "./scenarios.json",
+      "script": "./work.js",
+      "style": "./work.css"
+    }
+  ],
+  "preview": [
+    {
+      "resource": "./sources/one-lf.txt"
+    },
+    {
+      "resource": "./sources/two-lf.txt"
+    },
+    {
+      "resource": "./sources/no-lf.txt"
+    },
+    {
+      "resource": "./sources/crlf.txt"
+    },
+    {
+      "resource": "./sources/unicode.txt"
+    },
+    {
+      "resource": "./sources/spaces.txt"
+    },
+    {
+      "resource": "./sources/interior.txt"
+    }
+  ]
+}

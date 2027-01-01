@@ -1,0 +1,9 @@
+{
+  "one-lf.txt": "let result = 1;\n",
+  "two-lf.txt": "a\n\n",
+  "no-lf.txt": "no final LF",
+  "crlf.txt": "alpha-one\nbeta-two\nlastxx\n",
+  "unicode.txt": "中文 é 🚦\n",
+  "spaces.txt": "tail  \n\tindent\t\n",
+  "interior.txt": "    first\n\nsecond\t third\n    last"
+}

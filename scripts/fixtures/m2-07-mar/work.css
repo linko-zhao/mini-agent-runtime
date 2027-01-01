@@ -1,0 +1,58 @@
+.mar-lab {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: clamp(.75rem, 3vi, 1.25rem);
+  color: var(--lds-color-text-primary, #243227);
+  background: var(--lds-color-bg-surface, #fff);
+  border: 1px solid var(--lds-color-border-strong, #637467);
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+}
+
+h3 { margin-block-start: 0; }
+
+dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .25rem .75rem;
+}
+
+dd { margin: 0; }
+
+form, .actions {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block-start: .75rem;
+}
+
+form label { flex-basis: 100%; }
+
+button, select {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: .45rem .7rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #53645a;
+  border-radius: .4rem;
+}
+
+[data-play]:enabled:not([aria-disabled="true"]) {
+  background: #31473c;
+  color: #fff;
+}
+
+button:disabled, button[aria-disabled="true"] {
+  color: #526055;
+  background: #eef1ef;
+}
+
+button:focus-visible, select:focus-visible {
+  outline: 2px solid #254e72;
+  outline-offset: 3px;
+}
