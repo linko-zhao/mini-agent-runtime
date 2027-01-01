@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
-export const contract = 'm2-07-b.diagnostic.v1';
+export const contract = 'm2-07-b.diagnostic.v2';
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const json = (value) => JSON.stringify(value, null, 2) + '\n';
 const statuses = new Set(['PASS', 'FAIL', 'BLOCKED', 'NOT RUN', 'NOT APPLICABLE']);
@@ -15,28 +15,77 @@ export function byteEvidence(bytes) {
 }
 
 export function parsedSelection(expected, observed, reference, environment) {
+  const { target, anchorWithin, focusWithin, rangeWithin, rangeCount } = environment;
+  if (target !== 'preview code' || anchorWithin !== true || focusWithin !== true
+      || rangeWithin !== true || rangeCount !== 1) {
+    return { pass: false, policy: 'wrong selection target' };
+  }
   if (expected.equals(observed)) return { pass: true, policy: 'exact' };
-  // The exception is for Selection.toString() only. The caller records its exact
-  // observed context separately from the A2 reference. The caller never uses this
-  // result for Range, button copy, Ctrl+C or a download.
-  const matches = reference
-    && reference.issue === 'MAR#83/A2/R05'
-    && reference.environment.browser === '151.0.7922.34'
-    && reference.environment.os === 'Debian 13.7 x86_64'
-    && reference.environment.protocol === 'file:'
-    && reference.environment.offline === true
-    && reference.environment.js === true
-    && reference.environment.target === 'preview code'
-    && (
-      (reference.environment.mode === 'headless' && reference.environment.action === 'selectAllChildren(code)')
-      || (reference.environment.mode === 'headed Xvfb/X11' && reference.environment.action === 'single-line mouse drag'
-        && reference.environment.width === 1440 && reference.environment.height === 873 && reference.environment.dpr === 1)
-    )
-    && Object.keys(reference.environment).every((key) => reference.environment[key] === environment[key]);
-  if (matches && expected.at(-1) === 0x0a && expected.subarray(0, -1).equals(observed)) {
+  const { product, browser, os, protocol, offline, js, mode, action, width, height, dpr, xvfb } = environment;
+  const preciseA2 = reference?.issue === 'MAR#83/A2/R05'
+    && product === 'Google Chrome for Testing' && browser === '151.0.7922.34'
+    && os === 'Debian 13.7 x86_64' && protocol === 'file:' && offline === true && js === true
+    && ((mode === 'headless' && action === 'selectAllChildren(code)')
+      || (mode === 'headed Xvfb/X11' && action === 'single-line mouse drag'
+        && width === 1440 && height === 873 && dpr === 1 && xvfb?.server === 'Xvfb'
+        && /^:\d+$/.test(xvfb.display) && Number.isSafeInteger(xvfb.pid) && xvfb.pid > 0));
+  if (preciseA2 && expected.at(-1) === 0x0a && expected.subarray(0, -1).equals(observed)) {
     return { pass: true, policy: 'A2 one terminal 0a' };
   }
   return { pass: false, policy: 'exact required' };
+}
+
+function measuredBytes(raw) {
+  assert(raw && typeof raw.hex === 'string' && /^(?:[0-9a-f]{2})*$/.test(raw.hex),
+    'missing or invalid measured raw bytes');
+  const bytes = Buffer.from(raw.hex, 'hex');
+  assert.deepEqual(raw, byteEvidence(bytes), 'raw byte digest or length mismatch');
+  return bytes;
+}
+
+const lfKey = /^lf-(download|dom-range|selection|button|headed-drag|ctrl-c)(?:-|$)/;
+
+function checkMeasurement(item, row) {
+  const kind = lfKey.exec(item.id)?.[1];
+  if (!item.id.startsWith('lf-')) return;
+  assert(kind, 'unknown LF check kind');
+  const { measurement } = item;
+  assert.equal(measurement?.kind, kind, 'missing or wrong planned LF measurement');
+  const expected = measuredBytes(measurement.expected);
+  const { observed, status } = row;
+  if (status === 'BLOCKED' || status === 'NOT RUN' || status === 'NOT APPLICABLE' || observed.executionError === true) {
+    assert(!('actual' in observed) && !('pass' in observed), 'cannot discard a measured LF result');
+    assert(typeof observed.reason === 'string' && observed.reason.length, 'missing execution reason');
+    assert(observed.executionError !== true || status === 'FAIL', 'invalid execution error verdict');
+    return;
+  }
+  assert.deepEqual(observed.expected, measurement.expected, 'measurement differs from frozen LF truth');
+  let pass;
+  if (kind === 'dom-range') {
+    pass = [measuredBytes(observed.actual?.dom), measuredBytes(observed.actual?.range)]
+      .every((actual) => expected.equals(actual));
+  } else {
+    const actual = measuredBytes(observed.actual);
+    pass = actual.equals(expected);
+    if (kind === 'download') {
+      assert(typeof observed.filename === 'string', 'missing observed download name');
+      pass &&= observed.filename === measurement.name;
+    }
+    if (kind === 'selection' || kind === 'headed-drag') {
+      const { environment } = observed;
+      assert(environment && environment.js === measurement.js && environment.action === measurement.action,
+        'wrong planned Selection operation');
+      assert(measurement.mode === environment.mode
+        || (measurement.mode === 'headed X11' && environment.mode === 'headed Xvfb/X11'), 'wrong browser mode');
+      assert.equal(environment.browser, measurement.browser, 'wrong browser version');
+      assert.equal(environment.product, measurement.product, 'wrong browser product');
+      assert.equal(environment.os, measurement.os, 'wrong Selection OS');
+      const verdict = parsedSelection(expected, actual, { issue: 'MAR#83/A2/R05' }, environment);
+      assert.equal(observed.policy, verdict.policy, 'wrong Selection policy');
+      pass = verdict.pass;
+    }
+  }
+  assert.equal(status, pass ? 'PASS' : 'FAIL', 'verdict contradicts measured LF bytes or target');
 }
 
 function summarize(results) {
@@ -55,6 +104,7 @@ function checkResult(item, row, previous) {
   assert(row.basis && row.observed !== undefined, 'missing evidence or planned basis');
   for (const dep of row.dependencies) assert(previous.has(dep), 'unknown or later dependency');
   assert.equal(row.status === 'NOT APPLICABLE', row.applicability === 'excluded', 'unauthorized N/A');
+  checkMeasurement(item, row);
   if (row.applicability === 'excluded') return;
   const unmet = row.dependencies.some((dep) => previous.get(dep).status !== 'PASS');
   assert.equal(row.status === 'NOT RUN', unmet, 'dependency result does not match');
@@ -98,6 +148,7 @@ export class DiagnosticEvidence {
     } catch (error) {
       row.status = error instanceof Blocked ? 'BLOCKED' : 'FAIL';
       row.observed = { reason: String(error.message ?? error) };
+      if (row.status === 'FAIL') row.observed.executionError = true;
     }
     checkResult(item, row, this.results);
     const index = this.results.size;
@@ -149,8 +200,11 @@ export function verifyDiagnostic(directory, plan, identity) {
     if (row.status === 'FAIL') firstFailure ??= ref;
   }
   assert.deepEqual(receipt.firstFailure, firstFailure, 'first failure discarded');
+  const sentinel = join(directory, 'first-failure.json');
   if (firstFailure) {
-    assert.deepEqual(JSON.parse(readFileSync(join(directory, 'first-failure.json'))), firstFailure, 'changed first-failure record');
+    assert.deepEqual(JSON.parse(readFileSync(sentinel)), firstFailure, 'changed first-failure record');
+  } else {
+    assert(!lstatSync(sentinel, { throwIfNoEntry: false }), 'first-failure record conflicts with an all-success replay');
   }
   assert.equal(receipt.result, summarize([...results.values()]), 'hard gate was bypassed');
   return receipt;

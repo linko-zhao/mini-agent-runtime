@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Blocked, byteEvidence, DiagnosticEvidence, digest, parsedSelection, verifyDiagnostic } from './m2_07_candidate_evidence.mjs';
 import { fixture, shapes, tree } from './m2_07_mar_build.mjs';
 
-const [playwrightPath, executablePath, generated, destination, nativeInput] = process.argv.slice(2);
+const [playwrightPath, executablePath, generated, destination, ...options] = process.argv.slice(2);
+const verifyOnly = options.includes('--verify');
+const nativeInput = options.find((option) => option !== '--verify');
 if (!playwrightPath || !executablePath || !generated || !destination) {
-  throw new Error('Usage: node scripts/m2_07_mar_browser.mjs /path/to/playwright/index.mjs /path/to/chrome /path/to/build /path/to/new/evidence [/path/to/native-input.py]');
+  throw new Error('Usage: node scripts/m2_07_mar_browser.mjs /path/to/playwright/index.mjs /path/to/chrome /path/to/build /path/to/new/evidence [/path/to/native-input.py] [--verify]');
 }
 const { chromium } = await import(pathToFileURL(resolve(playwrightPath)));
 const root = resolve(generated);
@@ -20,13 +22,16 @@ const scenarios = JSON.parse(readFileSync(join(fixture, 'scenarios.json'))).case
 const jobs = [];
 const browser = await chromium.launch({ executablePath });
 const version = browser.version();
+const reportedBrowser = execFileSync(executablePath, ['--version'], { encoding: 'utf8' });
+const product = /^Google Chrome for Testing (\d+\.\d+\.\d+\.\d+)\s*$/.exec(reportedBrowser)?.[1] === version
+  ? 'Google Chrome for Testing' : 'unverified product';
 const os = 'Debian ' + readFileSync('/etc/debian_version', 'utf8').split('\n')[0]
   + ' ' + execFileSync('uname', ['-m'], { encoding: 'utf8' }).split('\n')[0];
-const identity = { scope: build.scope, browser: version, os, build: digest(buildData),
+const identity = { scope: build.scope, product, browser: version, os, build: digest(buildData),
   artifacts: tree(root).filter((entry) => entry.name !== 'candidate-build.json') };
 assert.deepEqual(identity.artifacts, build.outputs);
 assert.deepEqual(tree(fixture), build.inputs);
-mkdirSync(output);
+if (!verifyOnly) mkdirSync(output);
 
 const add = (id, basis, action, fields = {}) => jobs.push({ id, basis, action, ...fields });
 const url = (shape = 'enhanced-single') => pathToFileURL(join(root, shapes[shape])).href;
@@ -105,6 +110,29 @@ async function openCode(page, name) {
 }
 const source = (name) => readFileSync(join(fixture, 'sources', name));
 const expected = (name) => Buffer.from(expectedText[name]);
+const measure = (kind, name, fields = {}) => ({
+  measurement: { kind, name, expected: byteEvidence(
+    ['download', 'button'].includes(kind) ? source(name) : expected(name)), ...fields },
+});
+const selectionPlan = (kind, name, js, action, mode) =>
+  measure(kind, name, { js, action, mode, browser: version, product, os });
+
+const A2 = { issue: 'MAR#83/A2/R05' };
+function readSelection(code, programmatic = false) {
+  return code.evaluate((node, choose) => {
+    const selection = getSelection();
+    if (choose) selection.selectAllChildren(node);
+    const { anchorNode, focusNode, rangeCount } = selection;
+    const raw = {
+      text: selection.toString(), target: 'preview code', rangeCount,
+      anchorWithin: node.contains(anchorNode), focusWithin: node.contains(focusNode),
+      rangeWithin: rangeCount === 1 && node.contains(selection.getRangeAt(0).commonAncestorContainer),
+    };
+    if (choose) selection.removeAllRanges();
+    return raw;
+  }, programmatic);
+}
+
 async function screenshot(page, name) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const raw = await page.screenshot({ path: join(output, name) });
@@ -281,8 +309,10 @@ for (const js of [true, false]) {
       const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name, exact: true }).click()]);
       const actual = readFileSync(await download.path());
       const original = source(name);
-      return { pass: actual.equals(original) && download.suggestedFilename() === name, expected: byteEvidence(original), actual: byteEvidence(actual) };
-    }));
+      const filename = download.suggestedFilename();
+      return { pass: actual.equals(original) && filename === name, filename,
+        expected: byteEvidence(original), actual: byteEvidence(actual) };
+    }), measure('download', name));
     add('lf-dom-range-' + suffix, 'B predeclared E', () => withPage({ javaScriptEnabled: js }, async (page) => {
       await open(page);
       const raw = await (await openCode(page, name)).locator('code').evaluate((code) => {
@@ -293,28 +323,18 @@ for (const js of [true, false]) {
       const truth = expected(name);
       const actual = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, byteEvidence(Buffer.from(value))]));
       return { pass: Object.values(raw).every((value) => truth.equals(Buffer.from(value))), expected: byteEvidence(truth), actual };
-    }));
+    }), measure('dom-range', name));
     add('lf-selection-' + suffix, 'D native Selection.toString by A2 headless operation', () =>
       withPage({ javaScriptEnabled: js }, async (page) => {
         await open(page);
-        const raw = await (await openCode(page, name)).locator('code').evaluate((code) => {
-          const selection = getSelection();
-          selection.selectAllChildren(code);
-          const raw = { text: selection.toString(), target: code.contains(selection.anchorNode) ? 'preview code' : 'other' };
-          selection.removeAllRanges();
-          return raw;
-        });
+        const { text, ...target } = await readSelection((await openCode(page, name)).locator('code'), true);
         const state = await layout(page);
-        const environment = { browser: version, os, protocol: new URL(state.url).protocol,
-          offline: !state.online, js, target: raw.target, mode: 'headless', action: 'selectAllChildren(code)' };
-        const A2 = { issue: 'MAR#83/A2/R05', environment: {
-          browser: '151.0.7922.34', os: 'Debian 13.7 x86_64', protocol: 'file:', offline: true, js: true,
-          target: 'preview code', mode: 'headless', action: 'selectAllChildren(code)',
-        } };
-        const actual = Buffer.from(raw.text);
+        const environment = { product, browser: version, os, protocol: new URL(state.url).protocol,
+          offline: !state.online, js, ...target, mode: 'headless', action: 'selectAllChildren(code)' };
+        const actual = Buffer.from(text);
         const verdict = parsedSelection(expected(name), actual, A2, environment);
         return { ...verdict, expected: byteEvidence(expected(name)), actual: byteEvidence(actual), environment };
-      }));
+      }), selectionPlan('selection', name, js, 'selectAllChildren(code)', 'headless'));
   }
 }
 
@@ -359,10 +379,29 @@ for (const name of Object.keys(expectedText)) {
     const actual = native('clipboard');
     const original = source(name);
     return { pass: actual.equals(original), expected: byteEvidence(original), actual: byteEvidence(actual), layout: await layout(page) };
-  });
+  }, measure('button', name));
 }
 
-add('lf-headed-drag', 'D real X11 mouse drag, plus separately measured actual Ctrl+C', async () => {
+function observedXvfb() {
+  const display = /^:(\d+)(?:\.0)?$/.exec(process.env.DISPLAY ?? '')?.[1];
+  if (display === undefined) return null;
+  try {
+    const lock = readFileSync('/tmp/.X' + display + '-lock', 'utf8');
+    const pid = Number(lock.match(/^\s*(\d+)\s*$/)?.[1]);
+    const exe = readlinkSync('/proc/' + pid + '/exe');
+    const args = readFileSync('/proc/' + pid + '/cmdline', 'utf8').split('\0');
+    if (basename(exe) === 'Xvfb' && args.includes(':' + display)
+        && statSync('/tmp/.X11-unix/X' + display).isSocket()) {
+      return { server: 'Xvfb', display: ':' + display, pid };
+    }
+  } catch {
+    // The strict E comparison still applies when the server cannot be identified.
+  }
+  return null;
+}
+
+let nativeSelection;
+add('lf-headed-drag', 'D real X11 mouse drag', async () => {
   const page = await headedRun();
   await page.bringToFront();
   await open(page);
@@ -379,27 +418,39 @@ add('lf-headed-drag', 'D real X11 mouse drag, plus separately measured actual Ct
       Math.round(first.right + x + 2), Math.round(first.top + first.height / 2 + y)];
   });
   native('drag', ...coordinates.map(String));
-  const raw = await code.evaluate((node) => {
-    const selection = getSelection();
-    return { text: selection.toString(), target: node.contains(selection.anchorNode) ? 'preview code' : 'other' };
-  });
+  const raw = await readSelection(code);
+  const { text, ...target } = raw;
   const state = await layout(page);
-  const environment = { browser: version, os, protocol: new URL(state.url).protocol, offline: !state.online,
-    js: true, target: raw.target, mode: 'headed Xvfb/X11', action: 'single-line mouse drag',
-    width: state.width, height: state.height, dpr: state.dpr };
-  const reference = { issue: 'MAR#83/A2/R05', environment: {
-    browser: '151.0.7922.34', os: 'Debian 13.7 x86_64', protocol: 'file:', offline: true, js: true,
-    target: 'preview code', mode: 'headed Xvfb/X11', action: 'single-line mouse drag', width: 1440, height: 873, dpr: 1,
-  } };
-  if (!raw.text) return { pass: false, reason: 'empty X11 selection', actual: byteEvidence(Buffer.from(raw.text)), coordinates, environment };
+  const environment = { product, browser: version, os, protocol: new URL(state.url).protocol, offline: !state.online,
+    js: true, ...target, mode: 'headed X11', action: 'single-line mouse drag',
+    width: state.width, height: state.height, dpr: state.dpr, xvfb: observedXvfb() };
+  if (environment.xvfb) environment.mode = 'headed Xvfb/X11';
+  nativeSelection = { code, raw };
+  const actual = Buffer.from(text);
+  const verdict = parsedSelection(expected('one-lf.txt'), actual, A2, environment);
+  const observation = { ...verdict, expected: byteEvidence(expected('one-lf.txt')),
+    actual: byteEvidence(actual), coordinates, environment };
+  try {
+    observation.screenshot = await screenshot(page, 'mar-lf-native-selection.png');
+  } catch (error) {
+    observation.screenshotIssue = String(error.message ?? error);
+  }
+  return observation;
+}, selectionPlan('headed-drag', 'one-lf.txt', true, 'single-line mouse drag', 'headed X11'));
+
+add('lf-ctrl-c', 'D auxiliary real X11 Ctrl+C compared strictly against E', async () => {
+  if (!nativeSelection || !nativeSelection.raw.text) throw new Blocked('no observed native mouse selection to copy');
+  const { code, raw } = nativeSelection;
+  const current = await readSelection(code);
+  if (!current.anchorWithin || !current.focusWithin || !current.rangeWithin || current.rangeCount !== 1
+      || current.text !== raw.text) {
+    throw new Blocked('native selection no longer matches the captured preview code');
+  }
   native('Control_L+c');
-  const clipboard = native('clipboard');
-  const actual = Buffer.from(raw.text);
-  const verdict = parsedSelection(expected('one-lf.txt'), actual, reference, environment);
-  return { ...verdict, expected: byteEvidence(expected('one-lf.txt')), actual: byteEvidence(actual),
-    clipboard: { ...byteEvidence(clipboard), status: clipboard.equals(expected('one-lf.txt')) ? 'PASS' : 'FAIL' },
-    coordinates, environment, screenshot: await screenshot(page, 'mar-lf-native-selection.png') };
-});
+  const actual = native('clipboard');
+  const truth = expected('one-lf.txt');
+  return { pass: actual.equals(truth), expected: byteEvidence(truth), actual: byteEvidence(actual) };
+}, { applicability: 'optional', ...measure('ctrl-c', 'one-lf.txt') });
 
 async function observedVisibility(page, hidden) {
   const deadline = Date.now() + 6400;
@@ -486,20 +537,33 @@ add('workbench-native-zoom', 'actual Chrome 200%, keyboard focus geometry and of
 
 const plan = jobs.map(({ action: _, ...item }) => item);
 const evidencePath = join(output, 'records');
-writeFileSync(join(output, 'plan.json'), JSON.stringify({ identity, plan }, null, 2) + '\n', { flag: 'wx' });
-const evidence = new DiagnosticEvidence(evidencePath, plan, identity);
 try {
+  if (verifyOnly) {
+    console.log(JSON.stringify(verifyRun()));
+  } else {
+    await runPlan();
+  }
+} finally {
+  await headed?.close();
+  await browser.close();
+  if (!verifyOnly) rmSync(profile, { recursive: true, force: true });
+}
+
+function verifyRun() {
+  assert.deepEqual(JSON.parse(readFileSync(join(output, 'plan.json'))), { identity, plan }, 'sealed plan differs from fixture and commands');
+  return verifyDiagnostic(evidencePath, plan, identity);
+}
+
+async function runPlan() {
+  writeFileSync(join(output, 'plan.json'), JSON.stringify({ identity, plan }, null, 2) + '\n', { flag: 'wx' });
+  const evidence = new DiagnosticEvidence(evidencePath, plan, identity);
   for (const { id, action } of jobs) {
     await evidence.check(id, action);
     const result = evidence.results.get(id);
     console.log(result.status, id, result.observed.reason ?? '');
   }
   const receipt = evidence.seal();
-  verifyDiagnostic(evidencePath, plan, identity);
+  verifyRun();
   console.log(JSON.stringify({ result: receipt.result, firstFailure: receipt.firstFailure, identity }));
   process.exitCode = { PASS: 0, FAIL: 1, BLOCKED: 2 }[receipt.result];
-} finally {
-  await headed?.close();
-  await browser.close();
-  rmSync(profile, { recursive: true, force: true });
 }
