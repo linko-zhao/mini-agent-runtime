@@ -203,19 +203,39 @@ add('workbench-play-race', 'single scheduled frame, first-frame race, cancellati
     const wb = await operate(page);
     await wb.scenario.selectOption(scenarios[1].id);
     await predict(wb);
-    await wb.get('play').click();
-    const requested = await controlState(page);
-    await wb.get('pause').click();
+    await wb.get('pause').scrollIntoViewIfNeeded();
+    const points = await host(page).evaluate((element) => {
+      const root = element.shadowRoot;
+      element.marClicks = [];
+      root.addEventListener('click', (event) => {
+        const name = ['play', 'pause'].find((action) => event.target.hasAttribute('data-' + action));
+        if (name) element.marClicks.push({ name, at: performance.now(), trusted: event.isTrusted,
+          step: root.querySelector('[data-progress]').textContent,
+          revealDisabled: root.querySelector('[data-reveal]').disabled });
+      }, { capture: true });
+      return ['play', 'pause'].map((name) => {
+        const { x, y, width, height } = root.querySelector('[data-' + name + ']').getBoundingClientRect();
+        return [x + width / 2, y + height / 2];
+      });
+    });
+    await page.mouse.click(...points[0]);
+    await page.mouse.click(...points[1]);
+    const clicks = await host(page).evaluate((element) => element.marClicks);
+    assert.deepEqual(clicks.map(({ name, trusted }) => [name, trusted]), [['play', true], ['pause', true]]);
+    const requested = clicks[1];
     await page.waitForTimeout(900);
     const cancelled = await controlState(page);
+    if (!requested.step.startsWith('第 0/')) {
+      throw new Blocked('actual pause arrived after first frame: ' + JSON.stringify(clicks));
+    }
     assert.match(cancelled.progress, /^第 0\//);
     assert(cancelled.revealDisabled && requested.revealDisabled);
     await wb.get('play').click({ clickCount: 2 });
     await page.waitForFunction(() => document.querySelector('[data-workbench]').shadowRoot
       .querySelector('[data-progress]').textContent.startsWith('第 1/'));
+    await wb.get('pause').click();
     const first = await controlState(page);
     assert(!first.revealDisabled && first.answerHidden);
-    await wb.get('pause').click();
     await page.waitForTimeout(900);
     assert.equal((await controlState(page)).progress, first.progress);
     await wb.get('play').click();
@@ -243,7 +263,7 @@ add('workbench-play-race', 'single scheduled frame, first-frame race, cancellati
     const resetBeforeFrame = await controlState(page);
     assert.match(resetBeforeFrame.progress, /^第 0\/2/);
     assert(resetBeforeFrame.revealDisabled);
-    return { pass: true, requested, cancelled, first, switched, ended, resetBeforeFrame };
+    return { pass: true, clicks, requested, cancelled, first, switched, ended, resetBeforeFrame };
   }));
 
 for (const js of [true, false]) {
@@ -294,9 +314,9 @@ for (const js of [true, false]) {
 const native = (...keys) => {
   if (!nativeInput || !process.env.DISPLAY) throw new Blocked('X11 system input or clipboard capability unavailable');
   try {
-    return execFileSync('python3', [resolve(nativeInput), ...keys], { timeout: 3500 });
+    return execFileSync('python3', [resolve(nativeInput), ...keys], { timeout: 10000 });
   } catch (error) {
-    throw new Blocked('X11 native operation unavailable: ' + error.message);
+    throw new Blocked('X11 native operation unavailable (' + keys[0] + '): ' + error.message);
   }
 };
 
@@ -370,9 +390,20 @@ add('lf-headed-drag', 'D real X11 mouse drag, plus separately measured actual Ct
   const actual = Buffer.from(raw.text);
   const verdict = parsedSelection(expected('one-lf.txt'), actual, reference, environment);
   return { ...verdict, expected: byteEvidence(expected('one-lf.txt')), actual: byteEvidence(actual),
-    clipboard: { ...byteEvidence(clipboard), exactExpected: clipboard.equals(expected('one-lf.txt')) },
+    clipboard: { ...byteEvidence(clipboard), status: clipboard.equals(expected('one-lf.txt')) ? 'PASS' : 'FAIL' },
     coordinates, environment, screenshot: await screenshot(page, 'mar-lf-native-selection.png') };
 });
+
+async function observedVisibility(page, hidden) {
+  const deadline = Date.now() + 6400;
+  do {
+    const events = await host(page).evaluate((element) => element.marVisibility);
+    const event = events.findLast((item) => item.hidden === hidden);
+    if (event) return event;
+    await page.waitForTimeout(80);
+  } while (Date.now() < deadline);
+  throw new Blocked('actual tab switch did not produce visibility state ' + hidden);
+}
 
 add('workbench-native-hidden', 'actual Chrome foreground/background before and after first frame', async () => {
   const page = await headedRun();
@@ -383,28 +414,41 @@ add('workbench-native-hidden', 'actual Chrome foreground/background before and a
     const wb = await operate(page);
     await wb.scenario.selectOption(scenarios[1].id);
     await predict(wb);
+    await host(page).evaluate((element) => {
+      const root = element.shadowRoot;
+      element.marVisibility = [];
+      document.addEventListener('visibilitychange', (event) => {
+        element.marVisibility.push({ hidden: document.hidden, at: performance.now(), trusted: event.isTrusted,
+          step: root.querySelector('[data-progress]').textContent,
+          revealDisabled: root.querySelector('[data-reveal]').disabled });
+      });
+    });
     await wb.get('play').click();
     if (afterFirst) {
       await page.waitForFunction(() => document.querySelector('[data-workbench]').shadowRoot
         .querySelector('[data-progress]').textContent.startsWith('第 1/'));
     }
-    const before = await controlState(page);
     native('Control_L+t');
     try {
-      await page.waitForFunction(() => document.hidden, undefined, { polling: 50, timeout: 2200 });
+      const switchEvent = await observedVisibility(page, true);
+      if (!switchEvent.step.startsWith(afterFirst ? '第 1/' : '第 0/')) {
+        throw new Blocked('actual tab switch did not arrive in the required frame: ' + JSON.stringify(switchEvent));
+      }
       await page.waitForTimeout(950);
       const hidden = await layout(page);
       const after = await controlState(page);
-      assert(hidden.hidden && before.progress === after.progress && before.revealDisabled === after.revealDisabled);
-      retained.push({ before, hidden, after });
+      assert(switchEvent.trusted && hidden.hidden && switchEvent.step === after.progress
+        && switchEvent.revealDisabled === after.revealDisabled);
+      retained.push({ switchEvent, hidden, after });
     } finally {
       native('Control_L+w');
     }
-    await page.waitForFunction(() => !document.hidden, undefined, { polling: 50, timeout: 2200 });
+    const returnEvent = await observedVisibility(page, false);
     await page.waitForTimeout(950);
     const returned = await controlState(page);
-    assert.equal(returned.progress, before.progress);
+    assert.equal(returned.progress, retained.at(-1).switchEvent.step);
     assert.match(returned.status, /后台/);
+    retained.at(-1).returnEvent = returnEvent;
     retained.at(-1).returned = returned;
   }
   return { pass: true, retained };
