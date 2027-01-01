@@ -131,6 +131,23 @@ class Content(unittest.TestCase):
         self.assertIsNone(self.journal['deliveryStatus'])
         self.assertEqual(self.flow.next_roles(), [])
 
+    def test_content_defers_minor_findings_but_requires_correction_for_errors(self):
+        self.prepare('content', 'B', limit=2)
+        self.draft()
+        minor = dict(severity='P2', reason='consider a shorter heading', resume='S3')
+        self.review([minor, dict(severity='P1', reason='wrong expected result', resume='S3')])
+        self.assertEqual(self.flow.next_roles(), ['repair'])
+        fix = self.dispatch('repair')
+        with (self.src / 'content.md').open('a') as out:
+            out.write('\n## 修正\n第二次请求带结果。\n')
+        self.submit(fix)
+        self.receive(fix)
+        self.step('freeze')
+        self.review([minor])
+        self.assertEqual(self.flow.next_roles(), ['delivery'])
+        self.assertEqual(self.flow.state['budgets']['content']['used'], 1)
+        self.assertIn(minor, self.flow._report(E.CONTENT[0])['defects'])
+
     def test_preflight_binding_and_receipt_failures(self):
         self.prepare()
         p = self.dispatch('preflight')

@@ -1,5 +1,7 @@
 # 从已存在的 Markdown 候选接续生产
 
+第七批 L02 的 [M2-09 A](L01-L02.md) 使用下文 M2Content，显式传入 limit=2、page_limit=2、target 为 content。内容审查发现 P2 时只在 reason 写清影响与建议，保留在原报告，免试修和专门复验。P3 记录影响与暂缓决定。
+
 在 Codex 中给唯一主控以下指令，替换尖括号中的值。提供授权原件，明确课号、仓库、版本、预览目标、可写范围及有效期。无需转交席位报告或手工签字。
 
 > 请作为唯一主控，按本仓 docs/production/ 契约，在 <记录根> 恢复 <课号> 的隔离预览生产。依据本次授权和现有 Markdown，未有有效断点时用独立的 preflight、research、design、author 依次核证和冻结。按 controller.md 调用本仓 CLI，逐次创建空上下文子 Agent，自动完成双审、整改、构建、验证和交付。禁止发布或调度。缺证时保留原件并报告具体恢复条件。
