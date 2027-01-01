@@ -151,6 +151,12 @@ test('browser replay rejects contradictory and missing observations with rehashe
   const layout = { url: document, height: 840, width: 320, clientWidth: 320, pageWidth: 320,
     dpr: 1, online: false, hidden: false, reducedMotion: true };
   const state = (i, total, description = '等待预测') => ({ progress: `第 ${i}/${total} 步 · ${description}` });
+  const concealed = { answerHidden: true, answer: '' };
+  const reset = (total) => ({ ...state(0, total), ...concealed, revealDisabled: true, model: 0, tool: 0, history: '用户消息' });
+  const click = (name, at, i) => {
+    const snapshot = { ...concealed, step: state(i, 3).progress, revealDisabled: i === 0, at };
+    return { name, trusted: true, ...snapshot, after: { ...snapshot, at: at + 1 } };
+  };
   const focus = (key) => ({ key, top: 20, bottom: 64, width: 44, height: 44, visibleOutline: true });
   const scenario = { id: 'MAR-TEST', frames: [{ state: '读到终态', model: 1, tool: 0, history: '用户消息' }], answer: '模型 1 次' };
   const frame = { ...state(1, 1, scenario.frames[0].state), model: 1, tool: 0, history: '用户消息',
@@ -183,21 +189,38 @@ test('browser replay rejects contradictory and missing observations with rehashe
       raw: { begin: state(0, 1), playInitiallyEnabled: false, nextInitiallyEnabled: false, playAfterEmptySubmit: false,
         answerLockedAfterPrediction: true, tabTarget: 'data-next', backtabTarget: 'data-play', sameControl: true,
         layout: { ...layout, height: 640 }, narrow: { active: focus('data-next') }, sizes: Array(8).fill(focus('control')),
-        steps: [frame], revealedAnswer: '所选预测 1/0。模型 1 次', terminal: { active: focus('data-reset') },
-        nextAtTerminal: false, playAtTerminal: false, reset: state(0, 1), resetScenario: scenario.id, resetPrediction: '' },
+        steps: [frame], revealedAnswer: '所选预测 1/0。模型 1 次',
+        terminal: { active: focus('data-reset'), answerHidden: false, answer: '所选预测 1/0。模型 1 次' },
+        nextAtTerminal: false, playAtTerminal: false, reset: reset(1), resetScenario: scenario.id, resetPrediction: '' },
       contradictory: (raw) => { raw.steps[0].model = 2; },
       absent: (raw) => { delete raw.sameControl; },
+      additional: [
+        (raw) => Object.assign(raw.reset, { revealDisabled: false, answerHidden: false, answer: '旧答案' }),
+        ...['revealDisabled', 'answerHidden', 'answer', 'model', 'tool', 'history'].map((field) =>
+          (raw) => { delete raw.reset[field]; }),
+      ],
     },
     {
       id: 'workbench-play-race', plan: { kind: 'race', initialSteps: 3, finalSteps: 2,
         switchedScenario: 'MAR-TEST', final: scenario.frames[0] },
-      raw: { layout, clicks: [{ name: 'play', trusted: true, at: 20 }, { name: 'pause', trusted: true, at: 30, step: state(0, 3).progress, revealDisabled: true }],
-        cancelled: { ...state(0, 3), revealDisabled: true }, first: { ...state(1, 3), revealDisabled: false, answerHidden: true },
-        heldAfterPause: state(1, 3), switched: { ...state(0, 2), revealDisabled: true }, switchedScenario: 'MAR-TEST',
-        ended: { ...state(2, 2), ...scenario.frames[0], active: focus('data-reset') },
-        heldAtTerminal: state(2, 2), resetBeforeFrame: { ...state(0, 2), revealDisabled: true } },
+      raw: { layout, clicks: [click('play', 20, 0), click('pause', 30, 0)], cancelled: reset(3),
+        reached: { step: state(1, 3).progress, pauseDisabled: false },
+        pauseAtFirstFrame: click('pause', 900, 1), first: { ...state(1, 3), ...concealed, revealDisabled: false },
+        heldAfterPause: { ...state(1, 3), ...concealed, revealDisabled: false }, switched: reset(2),
+        switchedScenario: 'MAR-TEST', ended: { ...state(2, 2), ...scenario.frames[0], active: focus('data-reset') },
+        heldAtTerminal: state(2, 2), resetBeforeFrame: reset(2) },
       contradictory: (raw) => { raw.heldAfterPause = state(2, 3); },
       absent: (raw) => { delete raw.heldAtTerminal; },
+      additional: [
+        (raw) => { raw.clicks[0].revealDisabled = false; },
+        ...['step', 'revealDisabled', 'answerHidden', 'answer'].map((field) => (raw) => { delete raw.clicks[0][field]; }),
+        (raw) => { raw.clicks[0].after.answerHidden = false; },
+        (raw) => { raw.clicks[0].after.at = 31; },
+        (raw) => { delete raw.clicks[1].after; },
+        (raw) => { raw.clicks[1].after.step = state(1, 3).progress; },
+        (raw) => { raw.pauseAtFirstFrame = click('pause', 900, 2); },
+        (raw) => { raw.reached.pauseDisabled = true; },
+      ],
     },
     {
       id: 'workbench-native-hidden', plan: { kind: 'visibility', steps: 2 }, raw: { retained: nativeTrace },
@@ -224,7 +247,7 @@ test('browser replay rejects contradictory and missing observations with rehashe
     await evidence.check(item.id, () => ({ pass: true, ...item.raw }));
     const receipt = evidence.seal();
     assert.equal(verifyDiagnostic(directory, plan, node).result, 'PASS', item.id);
-    for (const alter of [item.contradictory, item.absent]) {
+    for (const alter of [item.contradictory, item.absent, ...(item.additional ?? [])]) {
       const observed = structuredClone(item.raw);
       alter(observed);
       const bytes = JSON.stringify({ ...evidence.results.get(item.id), observed: { pass: true, ...observed } });

@@ -1,6 +1,10 @@
 // Predicates for the isolated browser diagnostic. The plan holds the fixed
 // expectations. Both collection and sealed replay use the raw observations.
 const phase = (state, number, total) => state?.progress?.startsWith(`第 ${number}/${total} 步 · `) === true;
+const answerConcealed = (state) => state?.answerHidden === true && state.answer === '';
+const answerLocked = (state) => answerConcealed(state) && state.revealDisabled === true;
+const zeroState = (state, total) => phase(state, 0, total) && answerLocked(state)
+  && state.model === 0 && state.tool === 0 && state.history === '用户消息';
 const focused = (state, key, height, visible = false) => {
   const box = state?.active;
   return box?.key === key && Number.isFinite(box.top) && Number.isFinite(box.bottom)
@@ -43,24 +47,36 @@ function manual(plan, raw) {
     })
     && raw.steps[0].answerHidden === true && raw.steps[0].answer === '' && raw.revealedAnswer === '所选预测 1/0。' + answer
     && focused(raw.terminal, 'data-reset', raw.layout.height)
+    && raw.terminal.answerHidden === false && raw.terminal.answer === raw.revealedAnswer
     && raw.nextAtTerminal === false && raw.playAtTerminal === false
-    && phase(raw.reset, 0, frames.length) && raw.resetScenario === id && raw.resetPrediction === '';
+    && zeroState(raw.reset, frames.length) && raw.resetScenario === id && raw.resetPrediction === '';
+}
+
+function clickAtFrame(click, name, frame, total) {
+  const step = `第 ${frame}/${total} 步 · `;
+  return click?.name === name && click.trusted === true && Number.isFinite(click.at)
+    && Number.isFinite(click.after?.at) && click.after.at >= click.at
+    && click.step?.startsWith(step) === true && click.after.step === click.step
+    && answerConcealed(click) && answerConcealed(click.after)
+    && click.revealDisabled === (frame === 0) && click.after.revealDisabled === (frame === 0);
 }
 
 function race(plan, raw) {
-  const { clicks } = raw;
+  const { clicks, pauseAtFirstFrame } = raw;
   return offlineLayout(raw.layout, plan.url)
-    && Array.isArray(clicks) && clicks.length === 2 && clicks[0].name === 'play' && clicks[1].name === 'pause'
-    && clicks.every((click) => click.trusted === true && Number.isFinite(click.at))
-    && clicks[1].at >= clicks[0].at && clicks[1].step?.startsWith(`第 0/${plan.initialSteps} 步 · `) === true
-    && clicks[1].revealDisabled === true && phase(raw.cancelled, 0, plan.initialSteps) && raw.cancelled.revealDisabled === true
-    && phase(raw.first, 1, plan.initialSteps) && raw.first.revealDisabled === false && raw.first.answerHidden === true
-    && raw.heldAfterPause?.progress === raw.first.progress
-    && raw.switchedScenario === plan.switchedScenario && phase(raw.switched, 0, plan.finalSteps) && raw.switched.revealDisabled === true
+    && Array.isArray(clicks) && clicks.length === 2
+    && clickAtFrame(clicks[0], 'play', 0, plan.initialSteps) && clickAtFrame(clicks[1], 'pause', 0, plan.initialSteps)
+    && clicks[1].at >= clicks[0].after.at && zeroState(raw.cancelled, plan.initialSteps)
+    && raw.reached?.pauseDisabled === false && raw.reached.step === pauseAtFirstFrame?.step
+    && clickAtFrame(pauseAtFirstFrame, 'pause', 1, plan.initialSteps) && pauseAtFirstFrame.at > clicks[1].after.at
+    && raw.first?.progress === pauseAtFirstFrame.after.step && raw.first.revealDisabled === false && answerConcealed(raw.first)
+    && raw.heldAfterPause?.progress === raw.first.progress && raw.heldAfterPause.revealDisabled === false
+    && answerConcealed(raw.heldAfterPause)
+    && raw.switchedScenario === plan.switchedScenario && zeroState(raw.switched, plan.finalSteps)
     && phase(raw.ended, plan.finalSteps, plan.finalSteps) && raw.heldAtTerminal?.progress === raw.ended.progress
     && raw.ended.active?.key === 'data-reset' && raw.ended.model === plan.final.model
     && raw.ended.tool === plan.final.tool && raw.ended.history === plan.final.history
-    && phase(raw.resetBeforeFrame, 0, plan.finalSteps) && raw.resetBeforeFrame.revealDisabled === true;
+    && zeroState(raw.resetBeforeFrame, plan.finalSteps);
 }
 
 function visibility(plan, raw) {

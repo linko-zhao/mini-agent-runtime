@@ -213,7 +213,6 @@ for (const item of scenarios) {
         if (index === 0) {
           await wb.get('reveal').press('Space');
           revealedAnswer = (await controlState(page)).answer;
-          await wb.get('reveal').press('Enter');
         }
       }
       const terminal = await controlState(page);
@@ -237,12 +236,25 @@ add('workbench-play-race', 'single scheduled frame, first-frame race, cancellati
     const points = await host(page).evaluate((element) => {
       const root = element.shadowRoot;
       element.marClicks = [];
+      const clicks = new WeakMap();
+      const state = () => ({
+        at: performance.now(),
+        step: root.querySelector('[data-progress]').textContent,
+        revealDisabled: root.querySelector('[data-reveal]').disabled,
+        answerHidden: root.querySelector('#answer').hidden,
+        answer: root.querySelector('#answer').textContent,
+      });
       root.addEventListener('click', (event) => {
         const name = ['play', 'pause'].find((action) => event.target.hasAttribute('data-' + action));
-        if (name) element.marClicks.push({ name, at: performance.now(), trusted: event.isTrusted,
-          step: root.querySelector('[data-progress]').textContent,
-          revealDisabled: root.querySelector('[data-reveal]').disabled });
+        if (!name) return;
+        const click = { name, trusted: event.isTrusted, ...state() };
+        clicks.set(event, click);
+        element.marClicks.push(click);
       }, { capture: true });
+      root.addEventListener('click', (event) => {
+        const click = clicks.get(event);
+        if (click) click.after = state();
+      });
       return ['play', 'pause'].map((name) => {
         const { x, y, width, height } = root.querySelector('[data-' + name + ']').getBoundingClientRect();
         return [x + width / 2, y + height / 2];
@@ -259,10 +271,31 @@ add('workbench-play-race', 'single scheduled frame, first-frame race, cancellati
       throw new Blocked('actual pause arrived after first frame: ' + JSON.stringify(clicks));
     }
     await wb.get('play').click({ clickCount: 2 });
-    await page.waitForFunction(() => document.querySelector('[data-workbench]').shadowRoot
-      .querySelector('[data-progress]').textContent.startsWith('第 1/'));
-    await wb.get('pause').click();
+    const ready = await page.waitForFunction(() => {
+      const root = document.querySelector('[data-workbench]').shadowRoot;
+      const step = root.querySelector('[data-progress]').textContent;
+      if (step.startsWith('第 0/')) return false;
+      const pause = root.querySelector('[data-pause]');
+      const { x, y, width, height } = pause.getBoundingClientRect();
+      return { step, pauseDisabled: pause.disabled, point: [x + width / 2, y + height / 2] };
+    });
+    const reached = await ready.jsonValue();
+    if (!reached.step.startsWith('第 1/')) {
+      throw new Blocked('required first frame was missed before dispatching native pause: ' + JSON.stringify(reached));
+    }
+    if (reached.pauseDisabled) {
+      return { clicks, cancelled, reached, reason: 'Pause was disabled in the observed first frame' };
+    }
+    await page.mouse.click(...reached.point);
+    const pauseAtFirstFrame = await host(page).evaluate((element) => element.marClicks.slice(2)
+      .find((click) => click.name === 'pause'));
     const first = await controlState(page);
+    if (!pauseAtFirstFrame && first.progress.startsWith('第 1/')) {
+      return { clicks, cancelled, reached, first, reason: 'Native input did not activate Pause while the first frame was displayed' };
+    }
+    if (!pauseAtFirstFrame?.step.startsWith('第 1/')) {
+      throw new Blocked('native pause did not reach the required first frame: ' + JSON.stringify({ clicks, reached, pauseAtFirstFrame, first }));
+    }
     await page.waitForTimeout(900);
     const heldAfterPause = await controlState(page);
     await wb.get('play').click();
@@ -285,7 +318,7 @@ add('workbench-play-race', 'single scheduled frame, first-frame race, cancellati
     await wb.get('reset').click();
     await page.waitForTimeout(900);
     const resetBeforeFrame = await controlState(page);
-    return { clicks, cancelled, first, heldAfterPause, switched, switchedScenario, ended, heldAtTerminal, resetBeforeFrame,
+    return { clicks, cancelled, reached, pauseAtFirstFrame, first, heldAfterPause, switched, switchedScenario, ended, heldAtTerminal, resetBeforeFrame,
       layout: await layout(page) };
   }), { measurement: { kind: 'race', url: url(), initialSteps: scenarios[1].frames.length,
     switchedScenario: scenarios[2].id, finalSteps: scenarios[2].frames.length, final: scenarios[2].frames.at(-1) } });
