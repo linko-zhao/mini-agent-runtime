@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -141,5 +141,97 @@ test('strict Ctrl+C records its own first failure and can be blocked independent
     assert.equal(evidence.results.get(plan[1].id).status, blocked ? 'BLOCKED' : 'FAIL');
     assert.equal(receipt.firstFailure?.file, blocked ? undefined : '001.json');
     assert.equal(verifyDiagnostic(directory, plan, identity).result, 'PASS');
+  }
+});
+
+test('browser replay rejects contradictory and missing observations with rehashed rows', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'mar-m2-07-browser-replay-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const document = 'file:///isolated/lesson.html';
+  const layout = { url: document, height: 840, width: 320, clientWidth: 320, pageWidth: 320,
+    dpr: 1, online: false, hidden: false, reducedMotion: true };
+  const state = (i, total, description = '等待预测') => ({ progress: `第 ${i}/${total} 步 · ${description}` });
+  const focus = (key) => ({ key, top: 20, bottom: 64, width: 44, height: 44, visibleOutline: true });
+  const scenario = { id: 'MAR-TEST', frames: [{ state: '读到终态', model: 1, tool: 0, history: '用户消息' }], answer: '模型 1 次' };
+  const frame = { ...state(1, 1, scenario.frames[0].state), model: 1, tool: 0, history: '用户消息',
+    revealDisabled: false, answerHidden: true, answer: '' };
+  const nativeTrace = [0, 1].map((step) => {
+    const current = state(step, 2);
+    const switchEvent = { trusted: true, hidden: true, at: 400, step: current.progress, revealDisabled: step === 0 };
+    return { switchEvent, hidden: { ...layout, hidden: true }, after: { ...current, revealDisabled: step === 0 },
+      returnEvent: { ...switchEvent, hidden: false, at: 1400 },
+      returned: { ...current, revealDisabled: step === 0, status: '后台暂停' } };
+  });
+  const image = Buffer.from('synthetic screenshot bytes for this protocol test');
+  const cases = [
+    {
+      id: 'matrix-plain-single-320-js0',
+      plan: { kind: 'matrix', entry: 'lesson.html', width: 320, height: 840, enhanced: false, js: false },
+      raw: { ...layout, entry: 'lesson.html', staticContent: true, answerVisible: true, controls: 0, originallyHidden: false, net: [], screenshot: null },
+      contradictory: (raw) => Object.assign(raw, { online: true, pageWidth: 900, answerVisible: false, net: ['https://unexpected.invalid'] }),
+      absent: (raw) => { delete raw.net; },
+    },
+    {
+      id: 'matrix-enhanced-single-320-js1',
+      plan: { kind: 'matrix', entry: 'lesson.html', width: 320, height: 840, enhanced: true, js: true },
+      raw: { ...layout, entry: 'lesson.html', staticContent: true, answerVisible: true, controls: 1, originallyHidden: true, net: [], screenshot: null },
+      contradictory: (raw) => { raw.controls = 0; },
+      absent: (raw) => { delete raw.originallyHidden; },
+    },
+    {
+      id: 'workbench-MAR-TEST-manual', plan: { kind: 'manual', scenario, controlCount: 8 },
+      raw: { begin: state(0, 1), playInitiallyEnabled: false, nextInitiallyEnabled: false, playAfterEmptySubmit: false,
+        answerLockedAfterPrediction: true, tabTarget: 'data-next', backtabTarget: 'data-play', sameControl: true,
+        layout: { ...layout, height: 640 }, narrow: { active: focus('data-next') }, sizes: Array(8).fill(focus('control')),
+        steps: [frame], revealedAnswer: '所选预测 1/0。模型 1 次', terminal: { active: focus('data-reset') },
+        nextAtTerminal: false, playAtTerminal: false, reset: state(0, 1), resetScenario: scenario.id, resetPrediction: '' },
+      contradictory: (raw) => { raw.steps[0].model = 2; },
+      absent: (raw) => { delete raw.sameControl; },
+    },
+    {
+      id: 'workbench-play-race', plan: { kind: 'race', initialSteps: 3, finalSteps: 2,
+        switchedScenario: 'MAR-TEST', final: scenario.frames[0] },
+      raw: { layout, clicks: [{ name: 'play', trusted: true, at: 20 }, { name: 'pause', trusted: true, at: 30, step: state(0, 3).progress, revealDisabled: true }],
+        cancelled: { ...state(0, 3), revealDisabled: true }, first: { ...state(1, 3), revealDisabled: false, answerHidden: true },
+        heldAfterPause: state(1, 3), switched: { ...state(0, 2), revealDisabled: true }, switchedScenario: 'MAR-TEST',
+        ended: { ...state(2, 2), ...scenario.frames[0], active: focus('data-reset') },
+        heldAtTerminal: state(2, 2), resetBeforeFrame: { ...state(0, 2), revealDisabled: true } },
+      contradictory: (raw) => { raw.heldAfterPause = state(2, 3); },
+      absent: (raw) => { delete raw.heldAtTerminal; },
+    },
+    {
+      id: 'workbench-native-hidden', plan: { kind: 'visibility', steps: 2 }, raw: { retained: nativeTrace },
+      contradictory: (raw) => { raw.retained[1].returned.progress = state(2, 2).progress; },
+      absent: (raw) => { delete raw.retained[1].returnEvent; },
+    },
+    {
+      id: 'workbench-native-zoom', plan: { kind: 'zoom', screenshot: 'native.png' },
+      raw: { original: layout, originalFocus: focus('data-play'),
+        zoomed: { ...layout, width: 160, clientWidth: 160, pageWidth: 160, dpr: 2 }, focused: focus('data-play'),
+        screenshot: { file: 'native.png', size: image.length, sha256: digest(image) } },
+      contradictory: (raw) => { raw.focused.bottom = 950; },
+      absent: (raw) => { delete raw.originalFocus; },
+    },
+  ];
+  const node = { htmlSha256: 'frozen' };
+  for (const item of cases) {
+    const output = join(root, item.id);
+    const directory = join(output, 'records');
+    mkdirSync(output);
+    writeFileSync(join(output, 'native.png'), image);
+    const plan = [{ id: item.id, basis: 'candidate browser case', measurement: { ...item.plan, url: document } }];
+    const evidence = new DiagnosticEvidence(directory, plan, node);
+    await evidence.check(item.id, () => ({ pass: true, ...item.raw }));
+    const receipt = evidence.seal();
+    assert.equal(verifyDiagnostic(directory, plan, node).result, 'PASS', item.id);
+    for (const alter of [item.contradictory, item.absent]) {
+      const observed = structuredClone(item.raw);
+      alter(observed);
+      const bytes = JSON.stringify({ ...evidence.results.get(item.id), observed: { pass: true, ...observed } });
+      writeFileSync(join(directory, '000.json'), bytes);
+      writeFileSync(join(directory, 'receipt.json'), JSON.stringify({ ...receipt,
+        files: [{ file: '000.json', sha256: digest(bytes) }] }));
+      assert.throws(() => verifyDiagnostic(directory, plan, node), /verdict contradicts measured browser observations/, item.id);
+    }
   }
 });

@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync 
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Blocked, byteEvidence, DiagnosticEvidence, digest, parsedSelection, verifyDiagnostic } from './m2_07_candidate_evidence.mjs';
+import { browserObservationPass } from './m2_07_mar_observations.mjs';
 import { fixture, shapes, tree } from './m2_07_mar_build.mjs';
 
 const [playwrightPath, executablePath, generated, destination, ...options] = process.argv.slice(2);
@@ -134,20 +135,26 @@ function readSelection(code, programmatic = false) {
 }
 
 async function screenshot(page, name) {
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const raw = await page.screenshot({ path: join(output, name) });
-  return { file: name, size: raw.length, sha256: digest(raw) };
+  try {
+    const raw = await page.screenshot({ path: join(output, name), timeout: 10000 });
+    return { file: name, size: raw.length, sha256: digest(raw) };
+  } catch (error) {
+    throw new Blocked('browser could not capture the required screenshot: ' + error.message);
+  }
 }
 
 for (const [kind, entry] of Object.entries(shapes)) {
   for (const width of [320, 390, 768, 1440]) {
     for (const js of [false, true]) {
+      const enhanced = kind.startsWith('enhanced');
+      const imageName = width === 320 && kind === 'enhanced-single'
+        ? `mar-${kind}-${width}-js${Number(js)}.png` : null;
+      const measurement = { kind: 'matrix', entry, url: url(kind), enhanced, js, width, height: 840, screenshot: imageName };
       add(`matrix-${kind}-${width}-js${Number(js)}`, 'MAR V08–14 synthetic file reading', () =>
         withPage({ viewport: { width, height: 840 }, javaScriptEnabled: js, reducedMotion: 'reduce' }, async (page) => {
           const net = [];
           page.on('request', (r) => { if (/^https?:/.test(r.url())) net.push(r.url()); });
           await open(page, url(kind));
-          const enhanced = kind.startsWith('enhanced');
           if (enhanced && js) await operate(page);
           const controls = await host(page).count();
           const rootLayout = await layout(page);
@@ -157,12 +164,9 @@ for (const [kind, entry] of Object.entries(shapes)) {
           const container = enhanced ? answers(page) : null;
           if (container) await container.locator('summary').click();
           const answerVisible = await page.locator('main').innerText().then((text) => text.includes('结束历史只含用户消息'));
-          const image = width === 320 && kind === 'enhanced-single'
-            ? await screenshot(page, `mar-${kind}-${width}-js${Number(js)}.png`) : null;
-          return { pass: rootLayout.pageWidth === rootLayout.clientWidth && !rootLayout.online && !net.length && staticContent
-              && controls === Number(enhanced && js) && (!enhanced || originallyHidden) && answerVisible,
-            ...rootLayout, entry, staticContent, answerVisible, originallyHidden, controls, net, screenshot: image };
-        }));
+          const image = imageName ? await screenshot(page, imageName) : null;
+          return { ...rootLayout, entry, staticContent, answerVisible, originallyHidden, controls, net, screenshot: image };
+        }), { measurement });
     }
   }
 }
@@ -172,21 +176,20 @@ for (const item of scenarios) {
     withPage({ viewport: { width: 1440, height: 840 }, reducedMotion: 'reduce' }, async (page) => {
       await open(page);
       const wb = await operate(page);
-      const before = await controlState(page);
       await wb.scenario.selectOption(item.id);
       const begin = await controlState(page);
-      assert.match(begin.progress, /^第 0\//);
-      assert(!await wb.get('play').isEnabled() && !await wb.get('next').isEnabled());
+      const playInitiallyEnabled = await wb.get('play').isEnabled();
+      const nextInitiallyEnabled = await wb.get('next').isEnabled();
       await wb.get('submit').press('Enter');
-      assert(!await wb.get('play').isEnabled());
+      const playAfterEmptySubmit = await wb.get('play').isEnabled();
       await predict(wb, '1/0');
-      assert((await controlState(page)).revealDisabled);
+      const answerLockedAfterPrediction = (await controlState(page)).revealDisabled;
       const control = await wb.get('next').elementHandle();
       await wb.get('play').focus();
       await page.keyboard.press('Tab');
-      assert.equal((await controlState(page)).active.key, 'data-next');
+      const tabTarget = (await controlState(page)).active?.key ?? null;
       await page.keyboard.press('Shift+Tab');
-      assert.equal((await controlState(page)).active.key, 'data-play');
+      const backtabTarget = (await controlState(page)).active?.key ?? null;
       await wb.get('next').focus();
       await page.setViewportSize({ width: 320, height: 640 });
       await page.waitForFunction(() => {
@@ -200,36 +203,28 @@ for (const item of scenarios) {
           const { width, height } = node.getBoundingClientRect();
           return { control: node.id || node.textContent, width, height };
         }));
-      assert.equal(narrow.active.key, 'data-next');
-      assert(narrow.active.width >= 44 && narrow.active.height >= 44 && narrow.active.visibleOutline);
-      assert(sizes.every(({ width, height }) => width >= 44 && height >= 44));
-      assert(await wb.get('next').evaluate((node, earlier) => node === earlier, control));
+      const sameControl = await wb.get('next').evaluate((node, earlier) => node === earlier, control);
       const steps = [];
-      for (const [index, frame] of item.frames.entries()) {
+      let revealedAnswer;
+      for (const index of item.frames.keys()) {
         await wb.get('next').press(index === 0 ? 'Enter' : 'Space');
         const measured = await controlState(page);
-        assert.deepEqual([measured.model, measured.tool, measured.history], [frame.model, frame.tool, frame.history]);
-        assert.match(measured.progress, new RegExp(frame.state));
-        assert(!measured.revealDisabled);
         steps.push(measured);
         if (index === 0) {
-          assert(measured.answerHidden && measured.answer === '');
           await wb.get('reveal').press('Space');
-          assert.equal((await controlState(page)).answer, '所选预测 1/0。' + item.answer);
+          revealedAnswer = (await controlState(page)).answer;
           await wb.get('reveal').press('Enter');
         }
       }
       const terminal = await controlState(page);
-      assert.equal(terminal.active.key, 'data-reset');
-      assert(terminal.active.top >= 0 && terminal.active.bottom <= 640);
-      assert(!await wb.get('next').isEnabled() && !await wb.get('play').isEnabled());
+      const nextAtTerminal = await wb.get('next').isEnabled();
+      const playAtTerminal = await wb.get('play').isEnabled();
       await page.keyboard.press('Enter');
       const reset = await controlState(page);
-      assert.match(reset.progress, /^第 0\//);
-      assert.equal(await wb.scenario.inputValue(), item.id);
-      assert.equal(await wb.prediction.inputValue(), '');
-      return { pass: true, before, narrow, sizes, steps, terminal, reset, layout: await layout(page) };
-    }));
+      return { begin, playInitiallyEnabled, nextInitiallyEnabled, playAfterEmptySubmit, answerLockedAfterPrediction,
+        tabTarget, backtabTarget, sameControl, narrow, sizes, steps, revealedAnswer, terminal, nextAtTerminal, playAtTerminal,
+        reset, resetScenario: await wb.scenario.inputValue(), resetPrediction: await wb.prediction.inputValue(), layout: await layout(page) };
+    }), { measurement: { kind: 'manual', url: url(), scenario: item, controlCount: 8 } });
 }
 
 add('workbench-play-race', 'single scheduled frame, first-frame race, cancellation, scenario switching and terminal', () =>
@@ -263,43 +258,37 @@ add('workbench-play-race', 'single scheduled frame, first-frame race, cancellati
     if (!requested.step.startsWith('第 0/')) {
       throw new Blocked('actual pause arrived after first frame: ' + JSON.stringify(clicks));
     }
-    assert.match(cancelled.progress, /^第 0\//);
-    assert(cancelled.revealDisabled && requested.revealDisabled);
     await wb.get('play').click({ clickCount: 2 });
     await page.waitForFunction(() => document.querySelector('[data-workbench]').shadowRoot
       .querySelector('[data-progress]').textContent.startsWith('第 1/'));
     await wb.get('pause').click();
     const first = await controlState(page);
-    assert(!first.revealDisabled && first.answerHidden);
     await page.waitForTimeout(900);
-    assert.equal((await controlState(page)).progress, first.progress);
+    const heldAfterPause = await controlState(page);
     await wb.get('play').click();
     await wb.scenario.selectOption(scenarios[2].id);
     await wb.scenario.selectOption(scenarios[0].id);
     await wb.scenario.selectOption(scenarios[2].id);
     await page.waitForTimeout(900);
     const switched = await controlState(page);
-    assert.match(switched.progress, /^第 0\/2/);
-    assert(switched.revealDisabled);
+    const switchedScenario = await wb.scenario.inputValue();
     await predict(wb, '1/1');
     await wb.get('play').click();
     await page.waitForFunction(() => !document.querySelector('[data-workbench]').shadowRoot.querySelector('[data-reset]').hidden
       && document.querySelector('[data-workbench]').shadowRoot.querySelector('[role="status"]').textContent.startsWith('推演结束'));
     const ended = await controlState(page);
     await page.waitForTimeout(900);
-    assert.equal((await controlState(page)).progress, ended.progress);
-    assert.equal(ended.active.key, 'data-reset');
-    assert.deepEqual([ended.model, ended.tool, ended.history], [1, 1, '用户消息']);
+    const heldAtTerminal = await controlState(page);
     await wb.get('reset').click();
     await predict(wb, '1/1');
     await wb.get('play').click();
     await wb.get('reset').click();
     await page.waitForTimeout(900);
     const resetBeforeFrame = await controlState(page);
-    assert.match(resetBeforeFrame.progress, /^第 0\/2/);
-    assert(resetBeforeFrame.revealDisabled);
-    return { pass: true, clicks, requested, cancelled, first, switched, ended, resetBeforeFrame };
-  }));
+    return { clicks, cancelled, first, heldAfterPause, switched, switchedScenario, ended, heldAtTerminal, resetBeforeFrame,
+      layout: await layout(page) };
+  }), { measurement: { kind: 'race', url: url(), initialSteps: scenarios[1].frames.length,
+    switchedScenario: scenarios[2].id, finalSteps: scenarios[2].frames.length, final: scenarios[2].frames.at(-1) } });
 
 for (const js of [true, false]) {
   for (const name of Object.keys(expectedText)) {
@@ -495,8 +484,6 @@ add('workbench-native-hidden', 'actual Chrome foreground/background before and a
       await page.waitForTimeout(950);
       const hidden = await layout(page);
       const after = await controlState(page);
-      assert(switchEvent.trusted && hidden.hidden && switchEvent.step === after.progress
-        && switchEvent.revealDisabled === after.revealDisabled);
       retained.push({ switchEvent, hidden, after });
     } finally {
       native('Control_L+w');
@@ -504,13 +491,11 @@ add('workbench-native-hidden', 'actual Chrome foreground/background before and a
     const returnEvent = await observedVisibility(page, false);
     await page.waitForTimeout(950);
     const returned = await controlState(page);
-    assert.equal(returned.progress, retained.at(-1).switchEvent.step);
-    assert.match(returned.status, /后台/);
     retained.at(-1).returnEvent = returnEvent;
     retained.at(-1).returned = returned;
   }
-  return { pass: true, retained };
-});
+  return { retained };
+}, { measurement: { kind: 'visibility', url: url(), steps: scenarios[1].frames.length } });
 
 add('workbench-native-zoom', 'actual Chrome 200%, keyboard focus geometry and offline', async () => {
   const page = await headedRun();
@@ -519,7 +504,7 @@ add('workbench-native-zoom', 'actual Chrome 200%, keyboard focus geometry and of
   const wb = await operate(page);
   await predict(wb);
   native('Tab');
-  assert.equal((await controlState(page)).active?.key, 'data-play');
+  const originalFocus = (await controlState(page)).active;
   const original = await layout(page);
   native(...Array(5).fill('Control_L+equal'));
   try {
@@ -527,13 +512,11 @@ add('workbench-native-zoom', 'actual Chrome 200%, keyboard focus geometry and of
       Math.abs(innerWidth * 2 - width) <= 2 && devicePixelRatio === dpr * 2, original);
     const zoomed = await layout(page);
     const focused = (await controlState(page)).active;
-    return { pass: zoomed.pageWidth === zoomed.clientWidth && !zoomed.online && focused.key === 'data-play'
-      && focused.top >= 0 && focused.bottom <= zoomed.height && focused.height >= 44 && focused.visibleOutline,
-    original, zoomed, focused, screenshot: await screenshot(page, 'mar-native-200.png') };
+    return { original, originalFocus, zoomed, focused, screenshot: await screenshot(page, 'mar-native-200.png') };
   } finally {
     native('Control_L+0');
   }
-});
+}, { measurement: { kind: 'zoom', url: url(), screenshot: 'mar-native-200.png' } });
 
 const plan = jobs.map(({ action: _, ...item }) => item);
 const evidencePath = join(output, 'records');
@@ -557,8 +540,12 @@ function verifyRun() {
 async function runPlan() {
   writeFileSync(join(output, 'plan.json'), JSON.stringify({ identity, plan }, null, 2) + '\n', { flag: 'wx' });
   const evidence = new DiagnosticEvidence(evidencePath, plan, identity);
-  for (const { id, action } of jobs) {
-    await evidence.check(id, action);
+  for (const { id, action, measurement } of jobs) {
+    await evidence.check(id, async () => {
+      const observed = await action();
+      if (typeof observed.pass === 'boolean') return observed; // LF predicates are replayed independently.
+      return { ...observed, pass: browserObservationPass(measurement, observed) };
+    });
     const result = evidence.results.get(id);
     console.log(result.status, id, result.observed.reason ?? '');
   }

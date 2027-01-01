@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { browserObservationPass } from './m2_07_mar_observations.mjs';
 
 export const contract = 'm2-07-b.diagnostic.v2';
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -45,7 +46,7 @@ function measuredBytes(raw) {
 
 const lfKey = /^lf-(download|dom-range|selection|button|headed-drag|ctrl-c)(?:-|$)/;
 
-function checkMeasurement(item, row) {
+function checkLfMeasurement(item, row) {
   const kind = lfKey.exec(item.id)?.[1];
   if (!item.id.startsWith('lf-')) return;
   assert(kind, 'unknown LF check kind');
@@ -88,6 +89,26 @@ function checkMeasurement(item, row) {
   assert.equal(status, pass ? 'PASS' : 'FAIL', 'verdict contradicts measured LF bytes or target');
 }
 
+function checkBrowserMeasurement(item, row) {
+  if (!item.id.startsWith('matrix-') && !item.id.startsWith('workbench-')) return;
+  const kind = item.id.startsWith('matrix-') ? 'matrix'
+    : item.id.endsWith('-manual') ? 'manual'
+      : ({
+        'workbench-play-race': 'race', 'workbench-native-hidden': 'visibility', 'workbench-native-zoom': 'zoom',
+      })[item.id];
+  assert(kind && item.measurement?.kind === kind, 'missing or wrong planned browser measurement');
+  const { observed, status } = row;
+  if (status === 'BLOCKED' || status === 'NOT RUN' || status === 'NOT APPLICABLE' || observed.executionError === true) {
+    assert.deepEqual(Object.keys(observed).sort(), observed.executionError === true
+      ? ['executionError', 'reason'] : ['reason'], 'cannot discard measured browser observations');
+    assert(typeof observed.reason === 'string' && observed.reason.length, 'missing browser execution reason');
+    assert(observed.executionError !== true || status === 'FAIL', 'invalid browser execution error verdict');
+    return;
+  }
+  const pass = browserObservationPass(item.measurement, observed);
+  assert.equal(status, pass ? 'PASS' : 'FAIL', 'verdict contradicts measured browser observations');
+}
+
 function summarize(results) {
   const applicable = results.filter((entry) => entry.applicability === 'required');
   assert(applicable.length, 'empty applicable hard-check plan');
@@ -104,7 +125,8 @@ function checkResult(item, row, previous) {
   assert(row.basis && row.observed !== undefined, 'missing evidence or planned basis');
   for (const dep of row.dependencies) assert(previous.has(dep), 'unknown or later dependency');
   assert.equal(row.status === 'NOT APPLICABLE', row.applicability === 'excluded', 'unauthorized N/A');
-  checkMeasurement(item, row);
+  checkLfMeasurement(item, row);
+  checkBrowserMeasurement(item, row);
   if (row.applicability === 'excluded') return;
   const unmet = row.dependencies.some((dep) => previous.get(dep).status !== 'PASS');
   assert.equal(row.status === 'NOT RUN', unmet, 'dependency result does not match');
