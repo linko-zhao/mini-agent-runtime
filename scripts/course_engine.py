@@ -25,7 +25,7 @@ CONTENT = ('teaching', 'technical')
 PAGE = ('functional', 'visual')
 REVIEWS = CONTENT + PAGE + ('delivery',)
 FIX = ('content-fix', 'page-fix')
-ROLES = EARLY + REVIEWS + FIX + ('build',)
+ROLES = EARLY + REVIEWS + FIX + ('build', 'domain')
 HEADER = 'version runId lessonId taskId role agentId candidateId pageId round'.split()
 ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', GIT_OPTIONAL_LOCKS='0')
 
@@ -71,7 +71,7 @@ def parse(data):
 
 @lru_cache(None)
 def validator(kind):
-    schema = parse((SPEC / ('review.schema.json' if kind in ('review', 'm2DomainHeader') else 'run.schema.json')).read_bytes())
+    schema = parse((SPEC / ('review.schema.json' if kind in ('review', 'm2DomainHeader', 'm2PageReview') else 'run.schema.json')).read_bytes())
     if kind not in ('run', 'review'):
         schema = {'$defs': schema['$defs'], '$ref': '#/$defs/' + kind}
     return Draft202012Validator(schema)
@@ -822,6 +822,9 @@ def m2_delivery(run, destination, product):
     selection, auth = run['selection'], run['authorization']
     m2_destination(auth, destination)
     files = io.inventory(product)
+    parents = {parent for row in files for parent in Path(row['path']).parents}
+    require(all(p.relative_to(product) in parents for p in product.rglob('*') if p.is_dir()),
+            'S8: unexpected empty directory')
     candidate = run['candidate']
     page_id = None
     if auth['target'] == 'content':
@@ -1091,3 +1094,218 @@ def legacy_snapshot(repo, run):
     return dict(runId=run['runId'], status=run['status'], candidateId=run['candidateId'],
                 pageId=run['pageId'], deliveryStatus=None, publicationStatus=None,
                 gateB=None, learning=None)
+
+
+# M2-07. The production 1.0.0 browser and JSONL readers above remain independent.
+PAGE_SEATS = (*PAGE, 'domain')
+
+
+def page_content(root, run):
+    """Re-read the sealed S1–5 chain, including preflight, author and freeze."""
+    receipts = run['receipts']
+    state = receipts['content.v1']
+    done = state['accepted']
+    candidate = run['candidate']
+    research = candidate['evidence']['research']
+    require(run['contentStatus'] == 'Content Ready' and candidate['origin']['kind'] == 'new'
+            and state['research'] == fingerprint(research) and not state.get('blocked')
+            and {'preflight', 'research', 'design', 'freeze', *CONTENT} <= done.keys()
+            and ('write' in done or 'repair' in done), 'S5: incomplete content chain')
+    s6_reviews(root, run, candidate['origin']['candidateId'])
+    for duty, pointer in done.items():
+        report = parse(verify(root, pointer))
+        tid = report['taskId']
+        task, = [t for t in run['tasks'] if t['taskId'] == tid]
+        packet_ref = receipts['send.' + tid]
+        packet = parse(verify(root, packet_ref))
+        launch = parse(verify(root, receipts['launch.' + tid]))
+        receipt(root, run, task, launch, packet_ref)
+        require(task['receipt'] == pointer and task['duty'] == duty
+                and all(task[k] == packet[k] for k in ('taskId', 'role', 'duty', 'agentId', 'checks', 'stage', 'writes'))
+                and packet['runId'] == run['runId'] and packet['selection'] == run['selection']
+                and packet['auth'] == run['authorization'], 'S5: wrong accepted task')
+        if duty in (*CONTENT, 'freeze', 'design', 'research'):
+            require(packet['research'] == research, 'S2: wrong research')
+        if duty == 'freeze':
+            require(report['frozen'] == candidate, 'S3: wrong freeze')
+        # A superseded writer's bytes need not match a later repair.
+        if duty == 'write' and 'repair' in done:
+            require(report['packet'] == packet_ref['sha256'], 'S3: wrong writer')
+        else:
+            m2_content_report(packet, report)
+
+
+def page_build(root, run):
+    """Recompute only from immutable S6 records. No CLI or dependency on temp."""
+    import toolkit_evidence_inputs as io
+    page, auth = run['page'], run['authorization']
+    approval = run['approvals']['S6']
+    calls = run['calls'][-2:]
+    require(run['buildStatus'] == 'Built' and run['qualifications']['build']['ok'] is True
+            and len(set(calls)) == 2 and calls[-1] == approval['adapterId']
+            and approval['product'] == 'runs/' + calls[-1] + '/product'
+            and page['entry'] == ('lesson.html' if auth['mode'] == 'single' else 'lesson/index.html'),
+            'S6: invalid Built receipt')
+    sealed = []
+    for uid in calls:
+        vault = at(root, 'build/evidence/' + uid)
+        sealed.append(io.digest(io.inventory(vault)))
+        outputs = parse(read(vault / 'evidence/outputs.json'))
+        require(outputs['status'] == 'pass' and outputs['runId'] == uid
+                and outputs['entry'] == 'product/' + page['entry']
+                and all(outputs[k] == page[k] for k in ('files', 'buildId', 'candidateId')),
+                'S6: archived output mismatch')
+    for duty in ('execute', 'verify'):
+        t = next((t for t in reversed(run['tasks']) if t['role'] == 'build' and t['duty'] == duty), None)
+        require(t and t['stage'] == 'S6', 'S6: missing build seat')
+        launch = run['receipts'][t['taskId']]
+        receipt(root, run, t, launch, t['receipt'])
+        pkt = parse(verify(root, t['receipt']))
+        require(pkt['agent'] == t['agentId'] and pkt['calls'] == calls and pkt['duty'] == duty
+                and pkt['runId'] == run['runId'] and pkt['approval'] == run['approvals']['S5']
+                and pkt['recipe'] == run['basis']['recipe'] and pkt['checks'] == t['checks']
+                and launch['result']['path'] == t['writes'][0]
+                and (duty != 'verify' or launch['result'] == approval['receipt']), 'S6: stale seat')
+        result = parse(verify(root, launch['result']))
+        obs = result['observed']
+        require(result == s6_report(root, t, obs, result['checks'])
+                and all(item['verdict'] == 'PASS' for item in result['checks'].values())
+                and obs['sealed'] == sealed and obs['page'] == page
+                and obs['product'] == str(Path(auth['roots']['temp']) / approval['product'])
+                and m2_build(auth, run['candidate'], obs['tool']) == page['buildId'],
+                'S6: incomplete, changed or failed build evidence')
+
+
+def page_submit(packet, findings, verdicts, observed, *, defects=None, blind=True):
+    """One immutable report, written only by the assigned reviewer."""
+    import toolkit_evidence_inputs as io
+    result = {k: packet[k] for k in HEADER}
+    result.update(packet=fingerprint(packet), findings=findings, verdicts=verdicts,
+                  observed=observed, blind=blind, defects=[] if defects is None else defects,
+                  evidence=io.inventory(safe(packet['evidence'])))
+    io.write(safe(packet['output']), io.encode(validate('m2PageReview', result)))
+
+
+def page_browser(packet, b):
+    from urllib.parse import unquote, urlsplit
+    evidence = safe(packet['evidence'])
+    page = packet['page']
+    moved = at(evidence, '中文 空格')
+    html = at(moved, page['entry'])
+    url = urlsplit(b['url'])
+    require(url.scheme == 'file' and not url.netloc and not url.query and not url.fragment
+            and unquote(url.path) == str(html) and b['htmlSha256'] == digest(read(html))
+            and b['taskId'] == packet['taskId'] and b['pageId'] == page['pageId']
+            and m2_page(page['candidateId'], page['buildId'], page['entry'], moved) == page,
+            'S7: wrong page, task or moved tree')
+    version = re.search(r'\d+\.\d+\.\d+\.\d+', str(packet['basis']['browser']))
+    require(re.search(r'chrom(?:e|ium).*\d', b['browser'], re.I)
+            and (not version or version[0] in b['browser']) and b['offline'] is True and b['noJS'] is True,
+            'S7: wrong browser or online')
+    widths = {320, 390, 768, 1440}
+    require(widths <= set(b['widths']) and b['screenshots'] and b['nativeZoom'] == 200,
+            'S7: incomplete viewports')
+    shots = {screenshot_width(read(at(evidence, name))) for name in b['screenshots']}
+    before, after = b['zoom']['before'], b['zoom']['after']
+    require(before['width'] > after['width'] > 0 and abs(before['width'] - 2 * after['width']) <= 2
+            and after['dpr'] == 2 * before['dpr'] > 0, 'S7: native zoom not established')
+    if packet['role'] in PAGE:
+        require(widths <= shots and b['keyboard'] is True and b['reducedMotion'] is True,
+                'S7: missing screenshot or accessibility check')
+    for name in ('requests', 'coordinates'):
+        log = parse(read(at(evidence, b[name])))
+        require(isinstance(log, (list, dict)) and log, 'S7: missing browser log')
+    if packet['role'] != 'visual':
+        downloads = b['downloads']
+        require(set(downloads) == set(domain.page_downloads(packet)), 'S7: missing or extra downloads')
+        for source, saved in downloads.items():
+            path = at(evidence, saved)
+            require(not path.is_relative_to(moved) and path.name == Path(source).name
+                    and read(path) == read(at(m2_source(packet), source)), 'S7: wrong download name or bytes')
+    domain.validate_page(packet, b, evidence)
+
+
+def page_report(packet, report, product):
+    import toolkit_evidence_inputs as io
+    validate('m2PageReview', report)
+    require(report['packet'] == fingerprint(packet) and all(report[k] == packet[k] for k in HEADER)
+            and set(report['verdicts']) == set(report['findings']) == set(packet['checks'])
+            and report['evidence'] == io.inventory(safe(packet['evidence']))
+            and any(f['size'] for f in report['evidence']), 'wrong seat, checks or evidence')
+    for key, text in report['findings'].items():
+        if report['verdicts'][key] == 'PASS':
+            m2_disposition(text)
+            require(not re.match(r'^(?:FAIL|BLOCKED|SKIPPED|NOT RUN)\b|^(?:未执行|未验证|未通过|不通过|失败)',
+                                 text.strip(), re.I), 'conflicting evidence')
+    for issue in report['defects']:
+        require(issue['severity'] in ('P0', 'P1', 'P2', 'P3') and
+                issue['resume'] in ('S2', 'S3', 'S6', 'S7', 'S8', 'unknown'), 'invalid page defect')
+        m2_disposition(issue['reason'])
+        if issue['severity'] == 'P3':
+            m2_disposition(issue['impact'])
+            require(issue['decision'] in ('采纳', '暂缓'), 'invalid P3 decision')
+        if issue['severity'] == 'P2':
+            for key in ('attempt', 'risk', 'impact', 'recommendation', 'retest', 'decision'):
+                m2_disposition(issue.get(key))
+            for key in ('attempt', 'retest'):
+                require(read(at(Path(packet['evidence']), issue[key])).strip(), 'missing P2 evidence')
+    if any(v != 'PASS' for v in report['verdicts'].values()) or any(
+            d['severity'] in ('P0', 'P1') for d in report['defects']):
+        return False
+    if packet['role'] == 'delivery':
+        require(report['observed'] == m2_delivery(packet, packet['destination'], product),
+                'S8: wrong delivery, location or goods')
+    else:
+        page_browser(packet, report['observed'])
+    return True
+
+
+def verify_delivery(root, delivery_id):
+    """Offline receipt audit using only the sealed log and authorized out tree."""
+    import toolkit_evidence_inputs as io
+    root = safe(root)
+    raw = io.read(root / 'run.json')
+    run = validate('m2Run', io.decode(raw))
+    auth, selected = run['authorization'], run['selection']
+    name = fingerprint([selected['courseId'], selected['lessonId']])
+    require(root == at(Path(auth['roots']['log']), run['runId'])
+            and read(root.parent / '.locks' / (name + '.head')) == digest(raw).encode()
+            and read(root / 'history' / (digest(raw) + '.json')) == raw
+            and run['deliveryStatus'] and not run['pending'], 'S8: unsealed receipt')
+    slots = run['receipts']
+    approved = run['approvals']
+    for saved in approved.values():
+        verify(root, saved['receipt'])
+    expected = slots[run['deliveryStatus']['key']]
+    dest = run['basis']['destination']
+    product = m2_destination(auth, dest)
+    require(expected['deliveryId'] == validate('sha', delivery_id)
+            and expected == m2_delivery(run, dest, product), 'S8: incomplete or conflicting destination')
+    s6_reviews(root, run, run['candidate']['origin']['candidateId'])
+    for t in run['tasks']:
+        verify(root, t['receipt'])
+    for key, item in slots.items():
+        if key.startswith(('send.', 'launch.')):
+            verify(root, item)
+    roles = ('delivery',)
+    if auth['target'] != 'content':
+        page_build(root, run)
+        roles += PAGE_SEATS
+        decision = parse(verify(root, approved['S7']['receipt']))
+        require(decision['page'] == run['page'] and run['verificationStatus'] == 'Verified',
+                'S7: wrong verification')
+    for role in roles:
+        tid = slots['page.v1'][role]
+        task, = [t for t in run['tasks'] if t['taskId'] == tid]
+        launch = slots[tid]
+        receipt(root, run, task, launch, task['receipt'])
+        result = validate('m2PageReview', parse(verify(root, launch['result'])))
+        require(task['role'] == result['role'] == role and result['packet'] == task['receipt']['sha256']
+                and result['pageId'] == expected['pageId'] and result['candidateId'] == expected['candidateId']
+                and result['verdicts'] == dict.fromkeys(task['checks'], 'PASS')
+                and result['evidence'] == io.inventory(at(root, task['writes'][1]))
+                and (result['observed'] == expected if role == 'delivery'
+                     else decision['reviews'][role] == launch['result']), 'S8: unbound evidence')
+    require(read(root / 'run.json') == raw, 'S8: journal changed')
+    return expected
+# End M2-07

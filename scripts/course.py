@@ -104,8 +104,9 @@ def rules():
 def checks(lesson, target, matrix, *, selection=None):
     options = {} if selection is None else dict(selection=selection)
     result = {}
-    require(isinstance(matrix, dict) and set(matrix) <= set(ROLES), 'unknown check matrix role')
-    for role in ROLES:
+    roles = ROLES if selection is not None else tuple(r for r in ROLES if r != 'domain')
+    require(isinstance(matrix, dict) and set(matrix) <= set(roles), 'unknown check matrix role')
+    for role in roles:
         if selection is None and role in EARLY and role in matrix:
             ids = matrix[role]
         else:
@@ -423,9 +424,17 @@ class M2Run:
             require(engine.m2_page(saved['candidateId'], page['buildId'], page['entry'], product) == page,
                     'S6: product changed')
 
+        if stage == 'S7' and 'content.v1' in r['receipts']:
+            require(parse(verify(self.root, saved['receipt'])) == _page_reviews(self, 'S7'),
+                    'S7: invalid verification decision')
+
     def _invalidate(self, stage):
         r = self.run
         r['stage'] = stage
+        active = r['receipts'].get('page.v1', {})
+        for role in list(active):
+            if stage <= 'S7' or role == 'delivery':
+                active.pop(role)
         r['approvals'] = {s: v for s, v in r['approvals'].items() if s < stage}
         if stage <= 'S5':
             r['contentStatus'] = 'Reviewed' if 'S4' in r['approvals'] else ('Draft' if r['candidate'] else None)
@@ -465,6 +474,9 @@ class M2Run:
             r.update(stage='S7', buildStatus='Built', page=page, activeCall=None)
         else:
             require('S6' in r['approvals'], 'S6 required')
+            if 'content.v1' in r['receipts']:
+                require(parse(verify(self.root, receipt)) == _page_reviews(self, 'S7'),
+                        'S7: three independent approvals required')
             r.update(stage='S8', verificationStatus='Verified')
         r['approvals'][stage] = self._approval(stage, receipt, location)
         self._save(stage + ': evidence archived')
@@ -552,7 +564,12 @@ class M2Run:
                     self._check_approval(stage)
                 if stage == 'S6':
                     require(q['build']['ok'] is True, 'build ineligible')
+                if stage == 'S6' and r['page'] and 'content.v1' in r['receipts']:
+                    engine.page_build(self.root, r)
                 if stage == 'S8':
+                    if r['deliveryStatus'] and 'page.v1' in r['receipts']:
+                        require(_page_reviews(self, 'S8') == r['receipts'][r['deliveryStatus']['key']],
+                                'S8: changed delivery evidence')
                     source = self._delivered()
                     if source:
                         status = source['deliveryStatus']
@@ -589,6 +606,8 @@ class M2Run:
             require(r['stage'] == 'S8' and 'S5' in r['approvals']
                     and (r['authorization']['target'] == 'content' or 'S7' in r['approvals'])
                     and expected['destination'] == r['basis']['destination'], 'invalid delivery intent')
+            if 'content.v1' in r['receipts']:
+                require(_page_reviews(self, 'S8') == expected, 'S8: delivery approval required')
             auth = r['authorization']
             destination = expected['destination']
             target = engine.m2_destination(auth, destination)
@@ -627,6 +646,8 @@ class M2Run:
         expected = pending['expected']
         delivery = expected.get('schema') == 'delivery.v1'
         try:
+            if delivery and 'content.v1' in r['receipts']:
+                _page_ready_for_reconcile(self, expected)
             actual = self.readback(expected) if delivery else observe(pending['key'])
             require(actual == expected, 'incomplete or unknown result')
         except EXPECTED as error:
@@ -2084,6 +2105,248 @@ def receive_build(session, task, launch):
                        entry=result['page']['entry'], tool=result['tool'])
         require(session.run['page'] == result['page'], 'S6: page changed')
     return result
+
+
+# M2-07: only the controller dispatches, collects, adjudicates and delivers.
+def _page_source(session):
+    import course_engine as engine
+    r = session.run
+    old = session._delivered()
+    if old:
+        item = session.readback(r['receipts'][old['deliveryStatus']['key']])
+        return engine.m2_destination(r['authorization'], item['destination'])
+    roots = r['authorization']['roots']
+    if r['authorization']['target'] == 'content':
+        return at(Path(roots['git']), r['selection']['resourceRoot'])
+    return at(Path(roots['temp']), r['approvals']['S6']['product'])
+
+
+def _page_packet(session, task, timestamp, product):
+    r, role = session.run, task['role']
+    stage = 'S8' if role == 'delivery' else 'S7'
+    content = r['authorization']['target'] == 'content'
+    root = 'tasks/' + task['taskId']
+    writes = [root + '/result.json', root + '/evidence']
+    require(task['stage'] == stage and task['duty'] == role and task['writes'] == writes
+            and task['checks'] == r['matrix'][role], 'wrong page task')
+    packet = dict(taskId=task['taskId'], agentId=task['agentId'], role=role, duty=role,
+                  at=timestamp, checks=task['checks'], writes=writes, stage=stage,
+                  evidence=str(at(session.root, writes[1])), output=str(at(session.root, writes[0])),
+                  version=r['version'], runId=r['runId'], lessonId=r['selection']['lessonId'],
+                  round=r['receipts']['content.v1']['budgets']['content' if content else 'page']['used'],
+                  auth=r['authorization'], selection=r['selection'], candidate=r['candidate'],
+                  research=r['candidate']['evidence']['research'], page=r['page'], product=str(product),
+                  pageId=(r['page'] or {}).get('pageId'), candidateId=r['candidate']['origin']['candidateId'],
+                  approvals={k: v for k, v in r['approvals'].items() if k < stage},
+                  basis={k: v for k, v in r['basis'].items() if M2_BASIS[k] <= stage})
+    if role == 'delivery':
+        packet.update(destination=r['basis']['destination'], notExecuted=['S6', 'S7'] if content else [],
+                      authorization=r['authorization'])
+    return packet
+
+
+def _page_review(session, task, launch, product):
+    import course_engine as engine
+    root, run = session.root, session.run
+    receipt(root, run, task, launch, task['receipt'])
+    packet = parse(verify(root, task['receipt']))
+    require(packet == _page_packet(session, task, packet['at'], packet['product'])
+            and launch['result']['path'] == task['writes'][0], 'stale or substituted packet')
+    report = parse(verify(root, launch['result']))
+    return engine.page_report(packet, report, product), report
+
+
+def _page_reviews(session, stage):
+    import course_engine as engine
+    r, slots = session.run, session.run['receipts']
+    roles = engine.PAGE_SEATS if stage == 'S7' else ('delivery',)
+    active = slots['page.v1']
+    product = _page_source(session)
+    reviews = {}
+    for role in roles:
+        tid = active[role]
+        task, = [t for t in r['tasks'] if t['taskId'] == tid]
+        require(task['role'] == role and tid in slots, 'missing or mismatched seat')
+        passed, report = _page_review(session, task, slots[tid], product)
+        require(passed, 'unresolved page review')
+        reviews[role] = slots[tid]['result']
+    if stage == 'S8':
+        return report['observed']
+    return dict(version='m2.v1', status='Verified', page=r['page'], reviews=reviews,
+                runId=r['runId'], build=r['approvals']['S6'], browser=r['basis']['browser'])
+
+
+def _page_ready_for_reconcile(session, expected):
+    import course_engine as engine
+    workspace(session.run)
+    engine.page_content(session.root, session.run)
+    if session.run['page']:
+        engine.page_build(session.root, session.run)
+        session._check_approval('S7')
+    require(_page_reviews(session, 'S8') == expected, 'S8: missing independent approval')
+
+
+def _page_ready(session):
+    import course_engine as engine
+    session._idle()
+    r = session.run
+    require(r['stage'] in ('S7', 'S8') and not r['receipts'].get('page.stop')
+            and r['publicationStatus'] is None and not r['activeCall'], 'wrong stage or quarantined')
+    engine.page_content(session.root, r)
+    if r['authorization']['target'] == 'content':
+        require(r['stage'] == 'S8' and not r['page'] and not r['buildStatus']
+                and not r['verificationStatus'] and not r['calls'], 'content skips S6 and S7')
+    else:
+        engine.page_build(session.root, r)
+        if r['stage'] == 'S8':
+            require(r['verificationStatus'] == 'Verified' and 'S7' in r['approvals'], 'unverified page')
+    return _page_source(session)
+
+
+def dispatch_page(session, role, agent):
+    import course_engine as engine
+    product = _page_ready(session)
+    r = session.run
+    active = r['receipts'].get('page.v1', {})
+    roles = engine.PAGE_SEATS if r['stage'] == 'S7' else ('delivery',)
+    require(role in roles and role not in active and not r['deliveryStatus']
+            and validate('text', agent) != r['controllerId'] and agent == agent.strip()
+            and all(t['agentId'] != agent for t in r['tasks']), 'duplicate seat, agent or wrong stage')
+    tid = str(uuid.uuid4())
+    base = 'tasks/' + tid
+    task = dict(taskId=tid, role=role, duty=role, stage=r['stage'], agentId=agent,
+                checks=r['matrix'][role], writes=[base + '/result.json', base + '/evidence'])
+    packet = _page_packet(session, task, now(), product)
+    task['receipt'] = dict(path=base + '/packet.json', sha256=fingerprint(packet))
+    active[role] = tid
+    r['receipts']['page.v1'] = active
+    r['tasks'].append(validate('m2Task', task))
+    r['pending'] = dict(key='send.' + tid, expected=task['receipt'])
+    session._save('page dispatch reserved', status='Interrupted')
+    path = at(session.root, task['receipt']['path'])
+    persist(path, encode(packet))
+    session.reconcile(observe=lambda key: ref(session.root, path))
+    session.audited = True
+    return packet
+
+
+def stop_page(session, task, *, stopped, observed, reason):
+    """Retire a contaminated or incomplete read-only seat after reconciling its writes."""
+    import course_engine as engine
+    session._idle()
+    r = session.run
+    tid = task['taskId']
+    active = r['receipts']['page.v1']
+    require(stopped is True and validate('text', reason) and task in r['tasks']
+            and active.get(task['role']) == tid and task['stage'] == r['stage']
+            and tid not in r['receipts'] and observed == engine.s6_effects(session.root, r, task),
+            'unresolved or completed review')
+    r['receipts']['stop.' + tid] = dict(reason=reason, observed=observed, stopped=True)
+    active.pop(task['role'])
+    session._save('retired page review')
+
+
+def _page_failure(session, stage, reports):
+    r = session.run
+    issues = [d for row in reports for d in row['defects'] if d['severity'] in ('P0', 'P1')]
+    point = min([stage] + [d['resume'] for d in issues])
+    session._invalidate(point)
+    state = r['receipts']['content.v1']
+    if point in ('S2', 'S3'):
+        state.update(defects=issues, charged=False, correction=True)
+        M2Content(session, None, None, None, None)._reset(point)
+    if any(d['severity'] == 'P0' or d['resume'] == 'unknown' for d in issues):
+        r['receipts']['page.stop'] = dict(issues=issues, stage=stage)
+        state['blocked'] = 'isolate and independently diagnose before remediation'
+    session._save(point + ': failed or incomplete review', status='Blocked')
+
+
+def receive_page(session, task, launch):
+    import course_engine as engine
+    product = _page_ready(session)
+    r = session.run
+    tid, role = task['taskId'], task['role']
+    slots = r['receipts']
+    active = slots['page.v1']
+    roles = engine.PAGE_SEATS if task['stage'] == 'S7' else ('delivery',)
+    require(task in r['tasks'] and role in roles and active.get(role) == tid
+            and set(roles) <= active.keys(), 'stale task or incomplete blind dispatch')
+    item = dict(launch, result=ref(session.root, at(session.root, task['writes'][0])))
+    require('result' not in launch and slots.get(tid, item) == item, 'conflicting review')
+    passed, report = _page_review(session, task, item, product)
+    if tid not in slots:
+        require(r['stage'] == task['stage'], 'wrong stage')
+        slots[tid] = item
+        session._save('received ' + role)
+    if task['stage'] != r['stage'] or not all(active[k] in slots for k in roles):
+        return passed
+    reports = []
+    ok = True
+    for seat in roles:
+        other, = [t for t in r['tasks'] if t['taskId'] == active[seat]]
+        success, row = _page_review(session, other, slots[active[seat]], product)
+        ok &= success
+        reports.append(row)
+    if not ok:
+        _page_failure(session, task['stage'], reports)
+        return False
+    if role != 'delivery':
+        decision = _page_reviews(session, 'S7')
+        path = session.root / 'decisions' / (fingerprint(decision) + '.json')
+        persist(path, encode(decision))
+        session.record('S7', ref(session.root, path))
+    return True
+
+
+def _promote_goods(session, product, target, expected):
+    """Stage in the controller journal, then atomically install without replacing."""
+    import ctypes
+    import course_engine as engine
+    import toolkit_evidence_inputs as io
+    stage = at(session.root, 'staged-' + expected['deliveryId'])
+    stage.mkdir(mode=0o700)
+    for row in expected['files']:
+        dest = at(stage, row['path'])
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        io.write(dest, io.read(at(product, row['path'])))
+    session._guard()
+    workspace(session.run)
+    require(engine.m2_delivery(session.run, expected['destination'], stage) == expected
+            and _page_reviews(session, 'S8') == expected, 'S8: changed staging or receipt')
+    fd = os.open(safe(target.parent), os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        if libc.renameat2(-100, os.fsencode(stage), fd, os.fsencode(target.name), 1):
+            err = ctypes.get_errno()
+            raise OSError(err, os.strerror(err), str(target))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    session._guard()
+
+
+def deliver_page(session):
+    import course_engine as engine
+    product = _page_ready(session)
+    r = session.run
+    expected = _page_reviews(session, 'S8')
+    if r['deliveryStatus']:
+        require(r['receipts'][r['deliveryStatus']['key']] == expected, 'delivery receipt changed')
+        return session.readback(expected)
+    key = 'delivery.' + r['receipts']['page.v1']['delivery']
+    target = engine.m2_destination(r['authorization'], expected['destination'])
+    if target == product and session._delivered():
+        # Reverification of an already installed, identical destination.
+        r['receipts'][key] = session.readback(expected)
+        status = 'Content Receipt' if expected['pageId'] is None else 'Delivered'
+        r['deliveryStatus'] = dict(status=status, key=key)
+        session._save('S8: identical goods reverified', status='Completed')
+    elif session.begin(key, expected):
+        _promote_goods(session, product, target, expected)
+        session.reconcile()
+        session._save('S8: delivery read back', status='Completed')
+    return session.readback(expected)
+# End M2-07
 
 
 def arguments():

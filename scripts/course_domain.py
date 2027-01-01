@@ -36,9 +36,24 @@ CHECKS = {
 }
 
 
+M2_PAGE_CHECKS = {
+    "functional": "V08 V09 V10 V12 V13 keyboard reduced-motion deep-links source-selection reset "
+                  "MAR-01 MAR-02 MAR-03 MAR-05",
+    "visual": "V11 V14 focus readability continuous-scroll states MAR-03 MAR-04 MAR-06",
+    "domain": "V09 V12 V13 fidelity source downloads scenario prediction state counts failure "
+              "simulation-boundary gate-b-materials gate-b-experiment gate-b-understanding gate-b-page gate-b-evidence",
+    "delivery": "scope chain authority gates risks protected inventory destination delivery-id",
+}
+
+
 def required_checks(role, lesson, target="preview", *, selection=None):
     if selection is not None:
         _guard(lesson, selection)
+        if role in M2_PAGE_CHECKS:
+            if role == "delivery":
+                return M2_PAGE_CHECKS[role].split()
+            return ("C07 C08 offline width-320 width-390 width-768 width-1440 zoom-200 no-js "
+                    + M2_PAGE_CHECKS[role]).split()
     if role not in CHECKS:
         raise ValueError(f"unknown role: {role}")
     return CHECKS[role].split()
@@ -1041,3 +1056,52 @@ def validate_smoke(rows, html):
                and sizes[0]["width"] > sizes[1]["width"] and (sizes[0]["rows"] < sizes[1]["rows"] if historical
                     else all(s["rows"] == 1 for s in sizes)),
                "reflow")
+
+
+def page_downloads(packet):
+    """Only Markdown download links. Images and enhancement files need not be downloadable."""
+    from course_freeze import _markdown, _read
+    from course_engine import m2_source
+    doc = _markdown(_read(m2_source(packet)), packet["research"])
+    return {name for name, _ in doc["links"]}
+
+
+class _ScenarioText(HTMLParser):
+    """Keep rendered paragraphs intact across links and inline markup."""
+    def __init__(self):
+        super().__init__()
+        self.ignore = False
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "template"):
+            self.ignore = True
+        if tag in ("p", "li", "br", "summary", "div", "tr", "h1", "h2", "h3"):
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "template"):
+            self.ignore = False
+
+    def handle_data(self, data):
+        if not self.ignore:
+            self.parts.append(data)
+
+
+def validate_page(packet, observed, evidence_dir):
+    """Toolkit pages use the S3 Scenario proof, never a legacy smoke identity."""
+    from course_engine import at, read
+    if packet["role"] != "domain":
+        return
+    cases = packet["candidate"]["evidence"]["proof"]["scenarios"]
+    actual = observed["scenarios"]
+    _require(cases and len(actual) == len(cases), "S7: missing Scenario")
+    view = _ScenarioText()
+    view.feed(read(at(evidence_dir / "中文 空格", packet["page"]["entry"])).decode("utf-8"))
+    view.close()
+    text = "".join(view.parts)
+    _scenario_markers(cases, text.splitlines())
+    for source, row in zip(cases, actual, strict=True):
+        for key in ("id", "mode", "input", "prediction", "steps", "snapshot", "counts", "feedback", "answer"):
+            _require(row[key] == source[key] and row[key] in text, "S7: wrong Scenario " + key)
+        _require(text.index(row["prediction"]) < text.index(row["answer"]), "S7: answer leaks prediction")

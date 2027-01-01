@@ -342,7 +342,15 @@
         "writes": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
         "receipt": {"$ref": "#/$defs/file"}
       },
-      "allOf": [{"if": {"properties": {"role": {"const": "domain"}}}, "then": {"properties": {"stage": {"const": "S7"}}}}, {"if": {"properties": {"role": {"const": "author"}}}, "then": {"properties": {"duty": {"enum": ["write", "freeze"]}}}}, {"if": {"properties": {"role": {"const": "build"}}}, "then": {"properties": {"duty": {"enum": ["execute", "verify"]}}}}]
+      "allOf": [
+        {"if": {"properties": {"role": {"const": "author"}}}, "then": {"properties": {"duty": {"enum": ["write", "freeze"]}}}},
+        {"if": {"properties": {"role": {"const": "build"}}}, "then": {"properties": {"duty": {"enum": ["execute", "verify"]}}}},
+        {"if": {"properties": {"role": {"const": "functional"}}}, "then": {"properties": {"stage": {"const": "S7"}, "duty": {"const": "functional"}}}},
+        {"if": {"properties": {"role": {"const": "visual"}}}, "then": {"properties": {"stage": {"const": "S7"}, "duty": {"const": "visual"}}}},
+        {"if": {"properties": {"role": {"const": "domain"}}}, "then": {"properties": {"stage": {"const": "S7"}, "duty": {"const": "domain"}}}},
+        {"if": {"properties": {"role": {"const": "delivery"}}}, "then": {"properties": {"stage": {"const": "S8"}, "duty": {"const": "delivery"}}}},
+        {"if": {"properties": {"stage": {"const": "S7"}}}, "then": {"properties": {"role": {"enum": ["functional", "visual", "domain", "page-fix"]}}}}
+      ]
     },
     "m2Run": {
       "type": "object",
