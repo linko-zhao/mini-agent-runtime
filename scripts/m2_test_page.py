@@ -325,6 +325,32 @@ class Integrity(unittest.TestCase):
         (self.root / 'trace').write_text('[]')
         self.assertRaises(ValueError, E._page_track, self.root, dict(file='trace'))
 
+    def test_mixed_page_causes_are_not_content_repairs(self):
+        for resume, diagnosed, expected in [('S3', None, 'S3'), ('S2', None, 'S2'),
+                                             ('unknown', 'S2', 'S2'), ('unknown', 'S6', 'S3')]:
+            with self.subTest(resume=resume, diagnosed=diagnosed):
+                content = dict(accepted={}, attempts={'old': 'replay'})
+                slots = {'content.v1': content}
+                session = Mock(run=dict(receipts=slots))
+                issues = [dict(id=1, severity='P1', resume='S3'), dict(id=2, severity='P1', resume=resume),
+                          dict(id=3, severity='P1', resume='S6'),
+                          dict(id=4, severity='P2', resume='S6', retest='original')]
+                failure = dict(stage='S7', issues=issues, reports=['original'])
+                if diagnosed:
+                    P._route_page(session, failure)
+                    self.assertEqual(slots['page.stop']['duty'], 'diagnose')
+                    session._invalidate.reset_mock()
+                P._route_page(session, failure, diagnosed)
+                session._invalidate.assert_called_once_with(expected)
+                pending = slots['page.retest']
+                self.assertEqual(pending['reports'], ['original'])
+                self.assertEqual([d['id'] for d in pending['issues']], [2, 3, 4] if diagnosed == 'S6' else [3, 4])
+                self.assertEqual([d['resume'] for d in content['defects']],
+                                 ['S3'] if diagnosed == 'S6' else ['S3', expected])
+                self.assertNotIn('retest', pending['issues'][-1])
+                self.assertNotIn('attempts', content)
+                self.assertEqual(issues[-1]['retest'], 'original')
+
     def test_p2_replay_without_disposition_routes_to_build(self):
         session = Mock(run=dict(basis={}, candidate=dict(origin=dict(candidateId='c')), page={},
                                 receipts={'visual': dict(result='report')}))

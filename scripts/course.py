@@ -2274,8 +2274,20 @@ def _route_page(session, failure, diagnosed=None):
     else:
         slots.pop('page.stop', None)
     if point in ('S2', 'S3'):
+        # The earliest stage invalidates approvals, not the other findings' ownership.
+        content, later = [], []
+        for issue in issues:
+            origin = diagnosed if issue['resume'] == 'unknown' else issue['resume']
+            item = dict(issue, resume=origin)
+            if item['severity'] == 'P2':
+                # Replays remain in the sealed reports, never as new repair evidence.
+                for field in ('attempt', 'retest', 'decision'):
+                    item.pop(field, None)
+            (content if origin in ('S2', 'S3') else later).append(item)
+        slots['page.retest'] = dict(failure, issues=later)
         state = slots['content.v1']
-        state.update(defects=[dict(d, resume=point) for d in issues], charged=False, correction=True)
+        state.pop('attempts', None)
+        state.update(defects=content, charged=False, correction=True)
         M2Content(session, None, None, None, None)._reset(point)
     reason = {'diagnose': 'quarantined for independent diagnosis',
               'repair': 'blocked pending corrected build inputs and independent trial'}
