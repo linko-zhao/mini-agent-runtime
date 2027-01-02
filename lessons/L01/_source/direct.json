@@ -1,0 +1,36 @@
+{
+  "scenarioId": "R0-X01B",
+  "input": "每次独立 Run；问题为「Agent 安全规范要求什么？」；默认模型/工具次数上限 4/2；工具定义是 read_document，参数 document_id 必须为 security-policy。注入模型首轮返回 assistant、Finish=final、内容 direct answer。",
+  "evidence": "simulation：教学快照由固定源码 78be98ad43752c007767bf1e66d4d8bd3e09ab59 的控制流推导；同输入的 Go 边界观测见 golden.json；非生产日志或模型思维。",
+  "prediction": {
+    "question": "首轮响应之后会发生什么？",
+    "choices": [
+      "因为工具定义存在，仍先读取再回答。",
+      "接纳 final 并成功结束，不读取。",
+      "缺少工具结果，返回协议错误。"
+    ],
+    "answer": 1,
+    "feedback": [
+      "工具定义只描述可用能力，不强制派发。",
+      "正确。合法 final 直接接纳，不要求调用工具。",
+      "偏离协议：合法 final 不要求此前存在工具结果。"
+    ]
+  },
+  "steps": [
+    {
+      "status": "initial",
+      "explanation": "新 Run，尚未发出请求。",
+      "snapshot": "当前 Driver；方向：宿主 → Driver；在途：问题。已接纳 H=[U=user「Agent 安全规范要求什么？」]；M/T=0/0；Final 为空；下一步发送模型请求。"
+    },
+    {
+      "status": "running",
+      "explanation": "模型返回合法 final。",
+      "snapshot": "方向：Driver → Model → Driver；在途：Messages=[U]、Tools=[read_document 定义]；响应 Finish=final，assistant 内容 direct answer。H=[U]；M/T=1/0；Final 为空；下一步接纳。"
+    },
+    {
+      "status": "success",
+      "explanation": "直接接纳并返回。",
+      "snapshot": "方向：Driver → 宿主；在途：Result；H=[U, assistant「direct answer」]；M/T=1/0；成功，Final=direct answer；未读取。"
+    }
+  ]
+}

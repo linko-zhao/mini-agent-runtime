@@ -1,0 +1,46 @@
+{
+  "scenarioId": "R0-X03",
+  "input": "每次独立 Run；问题为「Agent 安全规范要求什么？」；默认模型/工具次数上限 4/2；工具定义是 read_document，参数 document_id 必须为 security-policy。模型/工具上限设为 4/1；模型每轮建议读取，ID 为与请求消息数等长的一串 x。",
+  "evidence": "simulation：教学快照由固定源码 78be98ad43752c007767bf1e66d4d8bd3e09ab59 的控制流推导；同输入的 Go 边界观测见 golden.json；非生产日志或模型思维。",
+  "prediction": {
+    "question": "模型和工具上限为 4/1 时，哪些提案会被派发？",
+    "choices": [
+      "第一次 x 已读取；xxx 因工具额度耗尽而未派发。",
+      "第一轮 x 就因模型额度不足而停止。",
+      "xxx 先写进历史并读取，然后耗尽额度。"
+    ],
+    "answer": 0,
+    "feedback": [
+      "正确。首组已接纳，第二轮工具预算不足，累计 2/1。",
+      "偏离第一轮：4 次模型额度足以允许一次读取及后续调用。",
+      "偏离接纳点：预算检查在读取及成对接纳之前。"
+    ]
+  },
+  "steps": [
+    {
+      "status": "initial",
+      "explanation": "新 Run，尚未发出请求。",
+      "snapshot": "当前 Driver；方向：宿主 → Driver；在途：问题。已接纳 H=[U=user「Agent 安全规范要求什么？」]；M/T=0/0；Final 为空；下一步发送模型请求。"
+    },
+    {
+      "status": "running",
+      "explanation": "第一次模型请求和提案；工具定义本身不是读取。",
+      "snapshot": "方向：Driver → Model → Driver；在途：Messages=[U]、Tools=[read_document 定义]；返回 tool_call：ID=x，Name=read_document，Arguments={\"document_id\":\"security-policy\"}。H=[U]；M/T=1/0；Final 为空；下一步检查响应和派发条件。"
+    },
+    {
+      "status": "paused",
+      "explanation": "读取已返回，但提案和工具结果尚未接纳。",
+      "snapshot": "方向：Driver → Read → Driver；在途：read(security-policy) 返回「发布前必须由人工审核；工具建议不是执行授权。」，对应 ID=x。H=[U]；M/T=1/1；Final 为空；下一步校验结果及下轮请求，然后接纳提案和结果。"
+    },
+    {
+      "status": "running",
+      "explanation": "校验通过，成对接纳提案及工具结果，再发第二次请求。",
+      "snapshot": "方向：Driver → Model；在途：Messages=[U, assistant Call{ID:x, Name:read_document, Arguments:{\"document_id\":\"security-policy\"}}, tool{ToolCallID:x, Content:「发布前必须由人工审核；工具建议不是执行授权。」}]，Tools=[read_document 定义]。H=[U,P(x),T(x)]；M/T=2/1（第二次调用已开始）；Final 为空。"
+    },
+    {
+      "status": "error",
+      "explanation": "第二轮提案的 ID 长度等于三条消息，工具额度已用完。",
+      "snapshot": "方向：Model → Driver → 宿主；在途：tool_call ID=xxx，Name=read_document，参数为 security-policy；ErrBudget。H=[U,P(x),T(x)]；M/T=2/1；Final 为空；未接纳 xxx，也无新增读取，终止。"
+    }
+  ]
+}
