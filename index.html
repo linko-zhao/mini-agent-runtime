@@ -1,52 +1,120 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini Agent Runtime · 个人学习目录</title>
-<style>
-body{margin:0;background:#f6f7f4;color:#1b3236;font:16px/1.7 system-ui,sans-serif}
-main{max-width:880px;margin:auto;padding:clamp(16px,5vw,56px)}
-header{border-top:4px solid #14685d;padding-top:20px}
-h1{font-size:clamp(30px,5vw,48px);line-height:1.2;margin:8px 0}
-h2{margin:32px 0 12px;font-size:21px}
-a,b,header strong{color:#09655d;text-underline-offset:4px}
-ol{list-style:none;margin:0;padding:0;background:white;border:1px solid #d8e1df;border-radius:12px}
-li{display:grid;grid-template-columns:4em 1fr auto;gap:8px;padding:18px;align-items:baseline}
-li+li{border-top:1px solid #e5ebe9}
-li span,small{color:#536369;font-size:14px}
-li span{display:block}
-li a:first-child{font-weight:700}
-nav{display:flex;gap:10px 24px;flex-wrap:wrap}
-@media(max-width:560px){li{grid-template-columns:3.7em 1fr;padding:14px}li>:last-child{grid-column:2}}
-</style>
-<main>
-<header>
-<strong>个人学习目录 · V3</strong>
-<h1>Mini Agent Runtime</h1>
-<p>从一个只读文档助理出发，用 Go 追踪模型如何提出工具调用、运行时如何核验并写回结果，逐步构建可独立交付的 Runtime。</p>
-</header>
-<h2>核心设计篇 · R0 文档读取闭环</h2>
-<ol>
-<li><b>L01</b><div><a href="lessons/L01/lesson.html">模型如何通过工具回答文档问题</a><span>基础必修 · 运行机制型 · 可阅读</span></div><a href="lessons/L01/README.md">原件说明</a></li>
-<li><b>L02</b><div><a href="lessons/L02/lesson.html">同一份规范读两遍，正文归哪次申请？</a><span>基础必修 · 运行机制型 · 可阅读</span></div><a href="lessons/L02/README.md">原件说明</a></li>
-<li><b>L03</b><div>唯一 Driver 与控制权<span>基础必修 · 架构设计型</span></div><small>待生产</small></li>
-<li><b>L04</b><div>非法提案、预算、取消与错误<span>基础必修 · 故障研究型</span></div><small>待生产</small></li>
-<li><b>L05</b><div>确定性测试与真实边界<span>基础必修 · 工程实践型</span></div><small>待生产</small></li>
-<li><b>L06</b><div>文档读取 Agent 综合复盘<span>基础必修 · 综合型</span></div><small>待生产</small></li>
-</ol>
-<h2>后续学习路线 · 待生产</h2>
-<p>基础必修贯穿核心设计与高级工程两篇。进阶选修按需深入机制，高级选修可跳过。</p>
-<ol>
-<li><b>R1–R3</b><div>工具授权与协议接入、状态与计划、审批与恢复</div><small>核心设计篇</small></li>
-<li><b>R4–R8</b><div>持久化与接管、上下文与记忆、并发与观测、安全与交付</div><small>高级工程篇</small></li>
-<li><b>P0–P7</b><div>产品化扩展 · 用 Velora 验证 Runtime 复用</div><small>高级选修</small></li>
-</ol>
-<h2>课程说明</h2>
-<nav>
-<a href="docs/curriculum/runtime-roadmap.md">分阶段教学路线</a>
-<a href="docs/curriculum/learning-outcomes.md">学习目标与实践</a>
-<a href="docs/course-v2/index.html">正式发布目录</a>
-</nav>
-<p><small>在本地打开本页，点击课名即可离线阅读。个人课件的可读状态与正式发布、学习进度分别记录。</small></p>
-</main>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini Agent Runtime · 个人学习目录</title>
+  <style>
+    :root {
+      --page: #f5f7fa;
+      --surface: #ffffff;
+      --text: #172033;
+      --muted: #475467;
+      --border: #d8dfe8;
+      --accent: #1d4ed8;
+      --accent-light: #eef3ff;
+      --radius: 12px;
+      font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); line-height: 1.65; font-size: 16px; }
+    h1, h2, h3, p { margin: 0; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    a:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px;
+    }
+    .mono { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .topbar-inner {
+      max-width: 1140px; margin: auto; padding: 16px 32px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .brand { font-size: 14px; font-weight: 700; }
+    .topbar a { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    main { max-width: 1140px; margin: auto; padding: 32px 32px 52px; }
+    .intro { margin-bottom: 24px; }
+    h1 { font-size: clamp(28px, 3.5vw, 38px); line-height: 1.25; letter-spacing: -.025em; }
+    .intro p { color: var(--muted); margin-top: 10px; }
+    .card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+
+    .reading-list { list-style: none; padding: 0; margin: 0 0 24px; }
+    .reading-list li {
+      display: grid; grid-template-columns: 5em 1fr auto; align-items: baseline;
+      gap: 4px 16px; padding: 16px 22px;
+    }
+    .reading-list li + li { border-top: 1px solid var(--border); }
+    .reading-list b { color: var(--accent); font: 650 15px ui-monospace, monospace; }
+    .reading-list div { overflow-wrap: anywhere; }
+    .reading-list div a { font-weight: 650; }
+    .reading-list span, .reading-list small, .reading-list li > a { font-size: 14px; color: var(--muted); }
+    .reading-list span { display: block; margin-top: 3px; }
+    .reading-list li > a { text-decoration: underline; text-underline-offset: 4px; }
+    @media (max-width: 600px) {
+      .reading-list li { grid-template-columns: 4em 1fr; padding: 14px; gap: 4px 10px; }
+      .reading-list li > :last-child { grid-column: 2; }
+    }
+    .catalog-heading {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 30px 0 12px;
+    }
+    .catalog-heading h2 { font-size: 22px; }
+    .catalog-heading p { color: var(--muted); font-size: 13px; }
+    footer { border-top: 1px solid var(--border); margin-top: 26px; padding-top: 15px; color: var(--muted); font-size: 13px; }
+    @media (max-width: 520px) {
+      main { padding: 24px 16px 36px; }
+      .topbar-inner { padding: 12px 16px; }
+      .brand { font-size: 12px; }
+      .topbar a { font-size: 12px; }
+      .catalog-heading { flex-direction: column; gap: 2px; }
+    }
+    nav { display: flex; gap: 12px 24px; flex-wrap: wrap; padding: 18px 22px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Mini Agent Runtime</div>
+      <a href="https://github.com/linko-zhao/mini-agent-runtime">GitHub 仓库 ↗</a>
+    </div>
+  </header>
+  <main>
+    <header class="intro">
+      <h1>迷你智能体运行时 · 课程目录</h1>
+      <p>从一个只读文档助理出发，用 Go 追踪模型如何提出工具调用、运行时如何核验并写回结果，逐步构建可独立交付的 Runtime。</p>
+    </header>
+    <section>
+      <div class="catalog-heading">
+        <h2>个人学习课件</h2>
+        <p>核心设计篇 · R0 文档读取闭环 · V3</p>
+      </div>
+      <ol class="card reading-list">
+        <li><b>L01</b><div><a href="lessons/L01/lesson.html">模型如何通过工具回答文档问题</a><span>基础必修 · 运行机制型 · 可阅读</span></div><a href="lessons/L01/README.md">原件说明</a></li>
+        <li><b>L02</b><div><a href="lessons/L02/lesson.html">同一份规范读两遍，正文归哪次申请？</a><span>基础必修 · 运行机制型 · 可阅读</span></div><a href="lessons/L02/README.md">原件说明</a></li>
+        <li><b>L03</b><div>唯一 Driver 与控制权<span>基础必修 · 架构设计型</span></div><small>待生产</small></li>
+        <li><b>L04</b><div>非法提案、预算、取消与错误<span>基础必修 · 故障研究型</span></div><small>待生产</small></li>
+        <li><b>L05</b><div>确定性测试与真实边界<span>基础必修 · 工程实践型</span></div><small>待生产</small></li>
+        <li><b>L06</b><div>文档读取 Agent 综合复盘<span>基础必修 · 综合型</span></div><small>待生产</small></li>
+      </ol>
+    </section>
+    <section>
+      <div class="catalog-heading">
+        <h2>后续学习路线 · 待生产</h2>
+        <p>基础必修贯穿核心设计与高级工程两篇。进阶选修按需深入机制，高级选修可跳过。</p>
+      </div>
+      <ol class="card reading-list">
+        <li><b>R1–R3</b><div>工具授权与协议接入、状态与计划、审批与恢复</div><small>核心设计篇</small></li>
+        <li><b>R4–R8</b><div>持久化与接管、上下文与记忆、并发与观测、安全与交付</div><small>高级工程篇</small></li>
+        <li><b>P0–P7</b><div>产品化扩展 · 用 Velora 验证 Runtime 复用</div><small>高级选修</small></li>
+      </ol>
+    </section>
+    <div class="catalog-heading"><h2>课程说明</h2></div>
+    <nav class="card">
+      <a href="docs/curriculum/runtime-roadmap.md">分阶段教学路线</a>
+      <a href="docs/curriculum/learning-outcomes.md">学习目标与实践</a>
+      <a href="docs/course-v2/index.html">正式发布目录</a>
+    </nav>
+    <footer>在本地打开本页，点击课名即可离线阅读。个人课件的可读状态与正式发布、学习进度分别记录。</footer>
+  </main>
+</body>
 </html>
