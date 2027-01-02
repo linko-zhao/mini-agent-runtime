@@ -140,7 +140,7 @@ S3 冻结异常由冻结席的 `m2_freeze` 封存原始错误。主控先查旧�
 
 本节替代 prompts.md 中 S4 的旧调用示例和 P2 填表方式。教学、技术两席独立提交 `course_engine.m2_submit(packet, findings, verdicts=verdicts, defects=defects, blind=True, enhancements=enhancements)`。每项检查在 findings 填具体证据，在 verdicts 独立声明 PASS、FAIL 或 BLOCKED。未指定增强检查时 enhancements 给 None，有增强检查时逐件给出核验依据。不得省略复验项。
 
-- 新 P2 只给 severity、reason 和 resume。主控按根因退回，整改席在 attempt-N 记录第 N 项具体尝试，改稿须重冻并重派双审。预算用尽后仅允许一次 trial，将原稿及资源复制到本任务 result.json 同级的 trial 目录，只改副本并保留全件。不得改动交付输入、重置预算或用旧审查结论。原件不变也须重派两席；仍需试修则停止。
+- 新 P2 只给 severity、reason 和 resume。当 `target=content` 时，reason 写明影响和建议，P2/P3 留在独立报告，只有 P0/P1 送整改；未通过的必检项仍阻断。其他目标主控按根因退回，整改席在 attempt-N 记录第 N 项具体尝试，改稿须重冻并重派双审。预算用尽后仅允许一次 trial，将原稿及资源复制到本任务 result.json 同级的 trial 目录，只改副本并保留全件。不得改动交付输入、重置预算或用旧审查结论。原件不变也须重派两席；仍需试修则停止。
 - 两席对原问题分别填写 retest-N 及证据。确认残留时沿用原 reason 与 resume，补 decision 说明保留原因、risk、impact、recommendation，并填 retest 为对应 retest-N、attempt 为本包 attempts 中该项的 digest。主控核对同一尝试和两席该项 PASS 后才可保留。占位说明无效。P3 列出具体影响 impact，decision 只收“采纳”或“暂缓”。
 
 ### m2.v1 候选 S6（M2-06，显式授权的隔离入口）
