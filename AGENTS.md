@@ -36,4 +36,6 @@
 
 生产生命周期、判定与回退只按单课生产契约。每项实质任务、每次整改和每席复审均派全新空白上下文的独立子 Agent。脚本由相应子 Agent 实跑，主控不得代审。按[教学规范](TEACHING-GUIDE.md)核对专业门禁，预授权内自动推进，无需逐课人工确认。资源、权限或证据不足时按契约保留断点和阻断原因。
 
+L03 起按[日常生产规范](docs/production/README.md#l03-起的个人课件归档)在仓外隔离构建，独立验收后将个人课件保存到 `lessons/<lesson-id>/`，在同一候选 PR 更新根 `index.html`。保留历史归档和公开发布记录。
+
 按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md)分别核对制作、发布和调度授权。默认按 V3 交付个人学习版（Toolkit 增强单文件和完整原件包），只备课时显式选 content。历史控制器写操作须加 `--legacy`。课程生产不写 Runtime、个人工作区、归档或调度。无发布授权不写正式路径。按[主控执行手册](docs/production/controller.md)使用本地 CLI，独立派工需 Codex 主控。共享工具链接入变更另按 [MAR 与共享工具链](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 执行。

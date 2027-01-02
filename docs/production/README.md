@@ -15,6 +15,14 @@
 python3 scripts/course.py build-personal --source "$SOURCE" --output "$OUT" --toolkit "$PROJECT"
 ```
 
+### L03 起的个人课件归档
+
+在仓外隔离区生成并审查原件，保持上述构建接口与输出位置。独立验收通过后，主控在独立分支按正式课号直接归档到 `lessons/<lesson-id>/`（如 `lessons/L03/`），同一候选 PR 更新根 `index.html` 的 `lessons/<lesson-id>/lesson.html` 阅读链接。候选状态由分支和 PR 表达，不加仓名前缀、周目录或新建 `candidates/` 课件。历史课件保留原路径，公开发行仍单独维护 `docs/course-v2/` 及其发布记录。
+
+- 保存已验 `lesson.html` 和完整同版原件 `_source/`。`README.md` 仅写课名、目标、阅读入口、原件说明和必要的实验运行说明。
+- 正文为 `_source/content.md`。按需在 `_source/` 内放置 `render.json`、图解 `images/`、课程源码和工程附件 `src/`、实验数据及记录 `data/`、交互资源 `workbench/lab.js` 与 `workbench/lab.css`。从创作时即按 Toolkit 作者规范使用相对路径，保留 Markdown 和资源引用，不建空目录或占位文件。
+- `source.zip` 供下载，默认不提交 Git。课件目录不得包含运行日志、缓存、测试截图、Agent 对话或临时构建文件。
+
 首课归档回读从 [L01 冻结基线](../acceptance/L01/README.md)进入。
 
 | 开工时依次读取 | 决定什么 |
