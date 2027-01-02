@@ -1,0 +1,9 @@
+{
+  "collapse": [{"section":["参考答案"],"inToc":false}],
+  "preview": [
+    {"resource":"src/main.go"},
+    {"resource":"src/driver.go"},
+    {"resource":"src/runtime_test.go"},
+    {"resource":"src/architecture_test.go"}
+  ]
+}
