@@ -6,6 +6,8 @@
 
 当前工程能力、阶段详细设计、课程发布、标签和自动化授权统一见 **[STATUS.md](STATUS.md)**。README 只提供运行与学习入口，不另维护状态副本。
 
+下载仓库后在本地打开[个人学习目录](index.html)，可离线阅读 L01、L02。L03 起新课使用 `lessons/<lesson-id>/lesson.html`。
+
 [L01 首课冻结基线](docs/acceptance/L01/README.md)提供离线预览、验收证据与历史恢复入口。
 
 MAR 维护 Runtime 事实、知识路线、Markdown 写作与专业复核、教学领域规范和正式发布清单。当前课件生产只需要仓库内工具，不以 Learning Toolkit 为前置；共享表现层及未来工具链接入仍按 [Roadmap](docs/refactoring/04-Refactoring-Roadmap.md#mar-与共享工具链) 独立授权。
