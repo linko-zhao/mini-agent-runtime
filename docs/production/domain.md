@@ -6,7 +6,7 @@
 
 ## 选课和恢复
 
-日常按 V3 投影选择授权内尚未完成的课，核对真实工程交接、知识和练习先修。已认可的学习版及其实际教学交接可用于先修判断，公开发布状态不决定个人学习顺序。保持通用 Agent Runtime 主线。下列旧版选课及构建限制仅适用于历史恢复。
+日常按 [V3 S1](README.md#日常生产v3) 核对[总纲 §4.1](../refactoring/03-Learning-System-V2-Plan.md)、[阶段路线](../curriculum/runtime-roadmap.md)、前课归档与生产交接。核实知识和必要练习材料覆盖，按课型查固定工程证据，不查个人完成情况。保持通用 Agent Runtime 主线。下列旧版选课及构建限制仅适用于历史恢复。
 
 - `preflight` 对照最新 main、[STATUS](../../STATUS.md)、[课程入口](../course-v2/index.html)、[正式清单](../course-v2/manifest.json)、[知识映射](../course-v2/knowledge-map.json)及 [Learning Plan §2、§4](../refactoring/03-Learning-System-V2-Plan.md)，执行 [MAR 选课检查](../course-v2/pipeline.md#1-一次只准备一个单元)。核对目标 K ID 的局部范围、前置发布、上一课已讲内容、未完运行和候选。主控只选授权范围内符合顺序的一课。当前选择器仅返回阶段 Accepted 基线。新课即使有日增量验收、批准设计或固定历史证据，若未选出匹配基线和证据范围的单元，S1 即阻断，不得借用整阶段 SHA 或提前制作候选。
 - 实现课按 [ADR-004](../architecture/adr/004-stage-baselines.md)、[工程交接](../architecture/engineering/pipeline.md#6-机器可检查交接)核对固定基线。R0 在仓库根运行 `python3 docs/architecture/engineering/check_handoff.py check docs/architecture/engineering/examples/r0-accepted.json` 并核对 ready 与 [Gate A 原件](../architecture/stages/R0-Acceptance.md)。后续阶段用对应交接及验收原件，不复用 R0 样例。理论、设计和复盘按[证据路线](../course-v2/pipeline.md#证据路线)查证。
