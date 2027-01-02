@@ -1,4 +1,4 @@
-"""Explicit C04 entry point. Run once per isolated, externally frozen request."""
+"""Local Toolkit adapter for personal builds and isolated C04 requests."""
 import base64
 import contextlib
 import ctypes
@@ -18,11 +18,12 @@ import tarfile
 import time
 import unicodedata
 import uuid
+import zipfile
 
 REPO = Path(__file__).resolve().parents[1]
 PROJECT = REPO / 'tools/learning-toolkit'
 CLI = PROJECT / 'node_modules/.bin/learning-toolkit'
-LOCK_SHA = 'e56653c6fe445afbef4c7adf7786d7deb6368acfd3808204a3bf148dc6273930'
+LOCK_PATH = PROJECT / 'toolkit.lock.json'
 REQUEST = Path('control/request.json')
 RESULT = Path('control/result.json')
 LOCK = Path('adapter.lock')
@@ -312,20 +313,23 @@ def origin(req):
                 'candidate identity')
 
 
-def installation():
-    base = PROJECT / 'node_modules/learning-toolkit'
-    require(PROJECT.resolve() == PROJECT and base.resolve() == base and
-            CLI.parent.resolve() == CLI.parent and CLI.resolve() == base / 'dist/cli.js'
-            and os.access(CLI, os.X_OK), 'local CLI')
-    raw = ordinary(PROJECT / 'toolkit.lock.json').read_bytes()
-    require(digest(raw) == LOCK_SHA, 'toolkit.lock.json')
+def installation(project=None):
+    project = project or PROJECT
+    cli = project / 'node_modules/.bin/learning-toolkit'
+    base = project / 'node_modules/learning-toolkit'
+    require(project.resolve() == project and base.resolve() == base and
+            cli.parent.resolve() == cli.parent and cli.resolve() == base / 'dist/cli.js'
+            and os.access(cli, os.X_OK), 'local CLI')
+    raw = ordinary(project / 'toolkit.lock.json').read_bytes()
+    require(raw == ordinary(LOCK_PATH).read_bytes() == git('show', 'HEAD:tools/learning-toolkit/toolkit.lock.json'),
+            'toolkit.lock.json differs from the committed pin')
     lock = decode(raw)
     spec = lock['authoring']
     for name, sha in {**lock['files'], spec['path']: spec['sha256']}.items():
-        path = PROJECT / name
+        path = project / name
         require(path.resolve() == path and digest(ordinary(path).read_bytes()) == sha, path)
     pkg = next(a for a in lock['release']['assets'] if a['name'].endswith('.tgz'))
-    archive = ordinary(PROJECT / pkg['name'])
+    archive = ordinary(project / pkg['name'])
     require(digest(archive.read_bytes()) == pkg['sha256'], archive)
     with tarfile.open(archive) as tar:
         names = set()
@@ -337,17 +341,21 @@ def installation():
                     ordinary(path).read_bytes() == tar.extractfile(member).read(), path)
         require(names == {item['path'] for item in scan(base)}, 'installed package')
     versions = {}
-    for name, item in decode((PROJECT / 'package-lock.json').read_bytes())['packages'].items():
+    for name, item in decode((project / 'package-lock.json').read_bytes())['packages'].items():
         if not name:
             continue
-        path = PROJECT / name / 'package.json'
+        path = project / name / 'package.json'
         if item.get('optional') and not os.path.lexists(path.parent):
             continue
         require(path.resolve() == path, path)
         version = decode(ordinary(path).read_bytes())['version']
         require(version == item['version'], path)
         versions[name] = version
-    return lock['environment'], versions
+    require(versions['node_modules/learning-toolkit'] == lock['cliVersion']
+            and lock['release']['tag'] == 'v' + lock['cliVersion'], 'Toolkit version mismatch')
+    vendor = ordinary(base / 'vendor/lds/vendor-lock.json').read_bytes()
+    require(dict(decode(vendor), vendorLockSha256=digest(vendor)) == lock['lds'], 'LDS version or asset mismatch')
+    return lock, versions
 
 
 def probe(outputs, env, label, *args):
@@ -479,7 +487,8 @@ def command(outputs, result, env, stage, args):
 
 
 def environment(outputs, result, mermaid):
-    pins, versions = installation()
+    lock, versions = installation()
+    pins = lock['environment']
     node = Path(shutil.which('node')).resolve()
     npm = node.with_name('npm')
     home = str(TEMP.absolute())
@@ -503,13 +512,52 @@ def environment(outputs, result, mermaid):
     if mermaid:
         browser(outputs, env, actual, pins)
     version = command(outputs, result, env, 'version', ['--version'])
-    require(version == '1.0.0', 'CLI version')
-    help_text = command(outputs, result, env, 'help', ['--help'])
-    require(all(s in help_text for s in ('Learning Toolkit 1.0.0 · LDS 0.3.0',
-            'learning-toolkit build', 'learning-toolkit check')), 'CLI help')
-    runtime.update(cli=version, lds='0.3.0')
+    require(version == lock['cliVersion'], 'CLI version mismatch')
+    command(outputs, result, env, 'help', ['--help'])
+    runtime.update(cli=version, lds=lock['lds']['version'])
     result['environment'] = actual
     return env
+
+
+def personal(source, output, project, content_only):
+    """Package one reviewed resource tree. Never certify or publish the preview."""
+    require(not output.is_relative_to(REPO) and not output.is_relative_to(source)
+            and not output.is_relative_to(project), 'output must be outside repo, source and installation')
+    files = scan(source)
+    for item in files:
+        parts = Path(item['path']).parts
+        require(not any(p.startswith('.') or p in ('node_modules', '__pycache__') for p in parts)
+                and parts[0] not in ('lesson.html', 'source.zip'), 'not a clean lesson source: ' + item['path'])
+    ordinary(source / 'content.md').read_text(encoding='utf-8')
+    info = {}
+    if not content_only:
+        ordinary(source / 'render.json')
+        lock, _ = installation(project)
+        cli = project / 'node_modules/.bin/learning-toolkit'
+        version = subprocess.check_output([cli, '--version'], cwd=source, text=True).strip()
+        require(version == lock['cliVersion'], 'CLI version mismatch')
+        info.update(cli=version, lds=lock['lds']['version'])
+    output.mkdir(mode=0o700)
+    if not content_only:
+        target = output / 'lesson.html'
+        for stage in ('check', 'build'):
+            args = [cli, stage, 'content.md', '--resource-root', '.', '--render', 'render.json',
+                    '--mode', 'single', '--json']
+            if stage == 'build':
+                args.extend(['-o', target])
+            result = subprocess.run(args, cwd=source, stdout=subprocess.PIPE)
+            report = decode(result.stdout)
+            validate_report(report, stage, result.returncode)
+            require(result.returncode == 0, report['diagnostics'])
+        require(report['output'] == str(target) and ordinary(target).stat().st_size == report['bytes'] > 0,
+                'single-file output mismatch')
+    with zipfile.ZipFile(output / 'source.zip', 'x', zipfile.ZIP_DEFLATED) as archive:
+        for item in files:
+            data = ordinary(source / item['path']).read_bytes()
+            require(digest(data) == item['sha256'], 'source changed: ' + item['path'])
+            archive.writestr(item['path'], data)
+    require(scan(source) == files, 'source changed during build')
+    return dict(status='Content package' if content_only else 'Built', output=str(output), **info)
 
 
 def inventory(mode_name, response, target):

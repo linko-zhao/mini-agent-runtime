@@ -65,7 +65,7 @@ hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False,
 
 ## m2.v1
 
-**未来接入，未生效。** production 1.0.0 与 legacy 默认不变。以下为[未来流程](README.md#m2v1)的逻辑接口，不要求新服务、重复台账或作者维护状态文件。
+**M2 记录约定。** 以下为[迁移流程](README.md#m2v1)的逻辑接口，不要求新服务、重复台账或作者维护状态文件。
 
 ### 五区与保护
 
@@ -85,7 +85,7 @@ S3 在实际运行适配器的 git 根内完成清点与提交，然后开始保
 
 ### 身份、状态与断点
 
-沿用 C06 的 H 和 F[]，路径相对各自根，含隐藏文件，按 UTF-8 字节排序。授权记录冻结 target、builder、mode、render，内容目标后三项为空。页面目标缺省 legacy。显式 toolkit 才适用下列新页算法，旧身份按原算法回读。
+沿用 C06 的 H 和 F[]，路径相对各自根，含隐藏文件，按 UTF-8 字节排序。授权记录冻结 target、builder、mode、render，内容目标后三项为空。页面目标缺省 toolkit。选择 toolkit 才适用下列新页算法，旧身份按原算法回读。
 
 | 身份 | 生成与关联 |
 |---|---|
@@ -135,7 +135,7 @@ S3 在实际运行适配器的 git 根内完成清点与提交，然后开始保
 
 ### M2-04 离线记录接口
 
-本节仅供 05–07 接线。生产 CLI 仍走 1.0.0。用 run.schema.json 的 `m2Authorization` 校验规范化授权，页面未选 builder 时登记 legacy。原授权摘要仍取 02 收到的原值。新版 `m2Run` 按 version 分流，`m2Task` 以独立 taskId、agentId、检查矩阵、写界和回执区分 author 的 write、freeze 及 build 的 execute、verify。S7 专业席预留 domain 与 review.schema.json 的 `m2DomainHeader`，完整收件规则留给 07。
+本节仅供 05–07 接线。生产 CLI 仍走 1.0.0。用 run.schema.json 的 `m2Authorization` 校验规范化授权，新页面未选 builder 时登记 toolkit。原授权摘要仍取 02 收到的原值。新版 `m2Run` 按 version 分流，`m2Task` 以独立 taskId、agentId、检查矩阵、写界和回执区分 author 的 write、freeze 及 build 的 execute、verify。S7 专业席预留 domain 与 review.schema.json 的 `m2DomainHeader`，完整收件规则留给 07。
 
 1. 主控在获权五区就绪后调用 `M2Run.reserve(auth)` 独占外层 UUID。将该值交给 02，首选时 lock 为空。用 `with M2Run.start(auth, current, controller=..., basis=..., run_id=...)` 登记 02 的选择、检查矩阵、规则、根对象和主仓快照。运行目录、按课程及课号分开的锁均存 log。保留持久占用凭据，释放进程锁不代表允许另一个运行接管。外层身份、课号、主控不允许就地替换。
 2. `freeze(frozen)` 接 03 原始结果。主控重查 Git 提交、清单、全件、来源和身份。阶段责任方独立核准任务与回执后才调用 `record` 归档 S4–7 的有效证据引用。记录层不作业务裁决。S5 后 `audit(auth, basis, select=domain.select, context=...)` 从当前有效记录重建本课状态，使用原锁与固定选择重核。通过后 `adapter_id()` 给每次适配分配新编号，追加到 calls 并登记为 activeCall。S6 落账时把当前编号绑入批准并清空 activeCall。退回 S6 或其上游会清空当前编号，重建必须另取新号。构建实装及环境另由 06 查验。

@@ -6,6 +6,8 @@
 
 ## 选课和恢复
 
+日常按 V3 投影选择授权内尚未完成的课，核对真实工程交接、知识和练习先修。已认可的学习版及其实际教学交接可用于先修判断，公开发布状态不决定个人学习顺序。保持通用 Agent Runtime 主线。下列旧版选课及构建限制仅适用于历史恢复。
+
 - `preflight` 对照最新 main、[STATUS](../../STATUS.md)、[课程入口](../course-v2/index.html)、[正式清单](../course-v2/manifest.json)、[知识映射](../course-v2/knowledge-map.json)及 [Learning Plan §2、§4](../refactoring/03-Learning-System-V2-Plan.md)，执行 [MAR 选课检查](../course-v2/pipeline.md#1-一次只准备一个单元)。核对目标 K ID 的局部范围、前置发布、上一课已讲内容、未完运行和候选。主控只选授权范围内符合顺序的一课。当前选择器仅返回阶段 Accepted 基线。新课即使有日增量验收、批准设计或固定历史证据，若未选出匹配基线和证据范围的单元，S1 即阻断，不得借用整阶段 SHA 或提前制作候选。
 - 实现课按 [ADR-004](../architecture/adr/004-stage-baselines.md)、[工程交接](../architecture/engineering/pipeline.md#6-机器可检查交接)核对固定基线。R0 在仓库根运行 `python3 docs/architecture/engineering/check_handoff.py check docs/architecture/engineering/examples/r0-accepted.json` 并核对 ready 与 [Gate A 原件](../architecture/stages/R0-Acceptance.md)。后续阶段用对应交接及验收原件，不复用 R0 样例。理论、设计和复盘按[证据路线](../course-v2/pipeline.md#证据路线)查证。
 - 同一授权、课号、版本和目标先核对运行记录，已交付且仍有效时直接回读。首课见 [L01 冻结基线](../acceptance/L01/README.md)。预览不推进选课顺序。遇旧版候选（如 [L01](../course-v2/l01-candidate/content.md)）且无有效新记录，从 S1 重新核证。旧 Reviewed 仅是历史事实，保留原文件、设计与审查记录。按 S2 重新研究设计，在获准隔离副本核对或修订源，S3 冻结为本次 Draft，重新双审和决策。不得传入旧判词、沿用历史摘要算法、补签、重复占号或直接构建。旧稿的开工 SHA、候选时态与当前用途不符时在源头处理。
@@ -23,7 +25,7 @@
 | `page-fix` | 仅改获准的构建与呈现层输入，交差异、复现和回归证据。页面暴露的候选源问题（含绑定、图解）回内容环交 `content-fix`。禁止手改 HTML 产物。控件或共享资源缺陷超出范围时报告阻断。 |
 | `delivery`、`release-check` | 交付席复算适用门禁和证据，核对正式区及个人进度未被提前改动。正式目标另核对[发布事务](../course-v2/pipeline.md#4-发布事务与-manifest-规则)与[授权](../refactoring/04-Refactoring-Roadmap.md)，发布后核验席回读实际结果。单元验收与阶段 Gate B 分开。 |
 
-## 隔离构建
+## 隔离构建（历史回退）
 
 在仓库根按[本地构建与验证](../markdown-render-contract.md#本地构建与验证)准备散列锁定环境。以下 Bash 示例中，`py` 为该环境的 Python，`src` 为冻结的 `content.md`，`out` 为已授权且位于候选和 Git 工作区外的新建空目录。
 
@@ -46,7 +48,7 @@ sha256sum "$out/preview.html"
 
 ## m2.v1
 
-**MAR 未来接入，未生效。** production 1.0.0、legacy 默认、现行工程路线和发布约束继续适用。配合[公共判定](README.md#m2v1)、[保护与恢复](records.md#m2v1)和[共用反例](tests.md#m2v1)阅读。
+**MAR 迁移记录。** 第十一批日常已授权按工具锁使用 Toolkit，原 R06 对旧组合的历史判断不追改。配合[公共判定](README.md#m2v1)、[保护与恢复](records.md#m2v1)和[共用反例](tests.md#m2v1)阅读。
 
 ### 授权差分与保护登记
 
@@ -91,7 +93,7 @@ sha256sum "$out/preview.html"
 
 若六项获明确书面批准且与工程路线相容，只解除本裁定缺口。06、07、09 逐段核各自授权与实测，首接及每次升级单独批准，缺权即停。若需修改工程路线，由 MAR 维护方另授权路线变更并复审。此前 01 及共同结项 BLOCKED，禁止放行后继，不恢复 Worker 或 Reviewer CLI。
 
-### S1 只读重核接口（02，未接入生产）
+### S1 只读重核接口
 
 按[维护方 R06 裁定](https://github.com/linko-zhao/mini-agent-runtime/issues/77#issuecomment-8247860814)直接读取领域原件。旧入口和课号规则照旧。只有授权显式指定 `contract=m2.v1` 才用 `course_domain.select(repo, lesson, authorization, context=..., selection=...)`。本接口不查远端、不申请锁、不写目录、不生产内容或签发凭据。
 

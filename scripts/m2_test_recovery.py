@@ -28,7 +28,8 @@ def commit(repo):
 
 def tool():
     runtime = dict.fromkeys('os arch python node npm lds mermaidCli puppeteer locale timezone'.split(), 'fixture')
-    runtime.update(cli='1.0.0', chromium=None, sandbox=None, browserSha256=None, fonts={}, libraries={})
+    lock = io.decode((Path(__file__).resolve().parents[1] / 'tools/learning-toolkit/toolkit.lock.json').read_bytes())
+    runtime.update(cli=lock['cliVersion'], lds=lock['lds']['version'], chromium=None, sandbox=None, browserSha256=None, fonts={}, libraries={})
     return dict(locks=[io.file_info(p, b'lock') for p in ('package-lock.json', 'package.json', 'toolkit.lock.json')],
                 adapter=io.file_info('scripts/toolkit_adapter.py', b'code'), runtime=runtime)
 
@@ -572,7 +573,8 @@ class Recovery(unittest.TestCase):
     def test_authorization_and_record(self):
         auth = deepcopy(self.auth)
         del auth['builder']
-        self.assertEqual(P.m2_auth(auth)['builder'], 'legacy')
+        self.assertEqual(P.m2_auth(auth)['builder'], 'toolkit')
+        self.assertEqual(P.m2_auth(dict(auth, builder='legacy'))['builder'], 'legacy')
         for change in [dict(builder='unknown'), dict(target='content'), dict(render='render.json')]:
             with self.assertRaises(ValueError):
                 P.m2_auth(dict(self.auth, **change))

@@ -787,9 +787,11 @@ def m2_build(auth, frozen, tool):
         validate('m2File', item)
         require(type(item['size']) is int, 'S6: file size')
     runtime = tool['runtime']
+    lock = io.decode(io.read(Path(__file__).resolve().parents[1] / 'tools/learning-toolkit/toolkit.lock.json'))
     strings = 'os arch python node npm cli lds mermaidCli puppeteer locale timezone'.split()
     require(set(runtime) == {*strings, 'chromium', 'browserSha256', 'fonts', 'libraries', 'sandbox'}
-            and all(validate('text', runtime[k]) for k in strings) and runtime['cli'] == '1.0.0',
+            and all(validate('text', runtime[k]) for k in strings)
+            and runtime['cli'] == lock['cliVersion'] and runtime['lds'] == lock['lds']['version'],
             'S6: runtime')
     for key in ('fonts', 'libraries'):
         require(isinstance(runtime[key], dict) and all(isinstance(v, str) for v in runtime[key].values()),

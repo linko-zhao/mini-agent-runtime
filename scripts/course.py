@@ -159,7 +159,7 @@ M2_BASIS = dict(engineering='S2', research='S2', contentReview='S4', approval='S
 def m2_auth(authorization):
     import toolkit_evidence_inputs as io
     auth = io.decode(io.encode(authorization))
-    auth.setdefault('builder', 'legacy')
+    auth.setdefault('builder', None if auth['target'] == 'content' else 'toolkit')
     return validate('m2Authorization', auth)
 
 
@@ -646,7 +646,7 @@ class M2Content:
     KEY = 'content.v1'
 
     @classmethod
-    def start(cls, auth, requested, *, context, controller, basis, research, limit=3, page_limit=3):
+    def start(cls, auth, requested, *, context, controller, basis, research, limit=2, page_limit=2):
         require(all(type(n) is int and n > 0 for n in (limit, page_limit)), 'invalid budget')
         context = parse(encode(context))
         require(context.get('lock') is None, 'S1: occupied')
@@ -2091,7 +2091,16 @@ def receive_build(session, task, launch):
 
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('verb', choices=VERBS)
+    if sys.argv[1:2] == ['build-personal']:
+        import toolkit_adapter
+        parser.add_argument('verb', choices=['build-personal'])
+        parser.add_argument('--source', type=Path, required=True, help='reviewed lesson source directory')
+        parser.add_argument('--output', type=Path, required=True, help='new directory outside repository')
+        parser.add_argument('--toolkit', type=Path, default=toolkit_adapter.PROJECT)
+        parser.add_argument('--target', choices=['preview', 'content'], default='preview')
+        return parser.parse_args()
+    parser.add_argument('verb', choices=VERBS, help='historical controller. Daily: build-personal --help')
+    parser.add_argument('--legacy', action='store_true', help='explicit historical controller write')
     parser.add_argument('--lesson')
     parser.add_argument('--root', type=Path, default=REPO.parent / ('.' + REPO.name + '-production'))
     parser.add_argument('--run')
@@ -2110,6 +2119,8 @@ def arguments():
     action.add_argument('--execute', action='store_true')
     action.add_argument('--retry', metavar='RESOLUTION')
     a = parser.parse_args()
+    if a.verb not in READ_ONLY and not a.legacy:
+        parser.error('historical writes require --legacy; for V3 use build-personal --help')
     if not (a.run or a.lesson) or any(x is not None and x < 1 for x in (a.content_rounds, a.page_rounds)):
         parser.error('require --run or --lesson and positive budgets')
     if a.handoff and (a.verb != 'resume' or a.task or a.containment or not a.controller):
@@ -2130,6 +2141,9 @@ def arguments():
 
 
 def main(a):
+    if a.verb == 'build-personal':
+        import toolkit_adapter
+        return toolkit_adapter.personal(safe(a.source), safe(a.output), safe(a.toolkit), a.target == 'content'), 0
     base = safe(a.root)
     require(base != REPO and REPO not in base.parents, 'record root must be outside repository')
     if not a.run:
@@ -2152,7 +2166,7 @@ def main(a):
 if __name__ == '__main__':
     try:
         data, code = main(arguments())
-    except EXPECTED as exc:
+    except (*EXPECTED, subprocess.CalledProcessError) as exc:
         data, code = dict(status='Blocked', error=str(exc), next='inspect evidence and lock'), 3
     print(json.dumps(data, ensure_ascii=False, allow_nan=False))
     sys.exit(code)

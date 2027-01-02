@@ -29,8 +29,9 @@ class EvidenceTest(unittest.TestCase):
         self.outside = home / 'failures'
         for path in (self.root, self.outside):
             path.mkdir(mode=0o700)
+        self.pin = data.decode((evidence.REPO / audit.PROJECT / 'toolkit.lock.json').read_bytes())
         for name in ('package-lock.json', 'package.json', 'toolkit.lock.json',
-                     'authoring/learning-toolkit-authoring-1.0.md'):
+                     self.pin['authoring']['path']):
             dest = self.repo / audit.PROJECT / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(evidence.REPO / audit.PROJECT / name, dest)
@@ -38,6 +39,8 @@ class EvidenceTest(unittest.TestCase):
         adapter.parent.mkdir()
         adapter.write_text('# fixture')
         data.git(self.repo, 'init', '-q')
+        data.git(self.repo, 'add', '.')
+        data.git(self.repo, '-c', 'user.name=fixture', '-c', 'user.email=test@example.org', 'commit', '-qm', 'pins')
         self.enterContext(patch.dict(os.environ, TOOLKIT_RUN_ROOT=str(self.root),
                                      TOOLKIT_FAILURE_ROOT=str(self.outside)))
         self.enterContext(patch.object(evidence, 'REPO', self.repo))
@@ -66,7 +69,7 @@ class EvidenceTest(unittest.TestCase):
         folder.mkdir()
         runtime = dict(os='Debian 13 x86_64', arch='x86_64', locale='C.UTF-8', timezone='UTC',
                        python='3.12.14', node='22.13.0', npm='10.9.2', mermaidCli='12.2.0',
-                       puppeteer='25.19.0', cli='1.0.0', lds='0.3.0', sandbox=None,
+                       puppeteer='25.19.0', cli=self.pin['cliVersion'], lds=self.pin['lds']['version'], sandbox=None,
                        chromium=None, browserSha256=None, fonts={}, libraries={})
         if self.fault == 'version':
             runtime['node'] = '1'
@@ -86,9 +89,9 @@ class EvidenceTest(unittest.TestCase):
             prefix = f'evidence/commands/{i:03}'
             m = dict(stage=stage, argv=args, cwd=str(r), durationMs=4,
                      startedAt='2026-12-01T12:00:00Z', exit=0, signal=None, launchError=None)
-            out = b'1.0.0\n'
+            out = self.pin['cliVersion'].encode()
             if stage == 'help':
-                out = 'Learning Toolkit 1.0.0 · LDS 0.3.0 learning-toolkit check learning-toolkit build'.encode()
+                out = b'usage'
             if stage == 'check':
                 out = data.encode(dict(success=True, diagnostics=[], bytes=len(self.html)))
                 if self.fault == 'syntax':

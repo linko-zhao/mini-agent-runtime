@@ -12,6 +12,8 @@ import uuid
 
 import toolkit_adapter as a
 
+PIN = a.decode(a.LOCK_PATH.read_bytes())
+
 
 class Contract(unittest.TestCase):
     def setUp(self):
@@ -88,8 +90,8 @@ class Contract(unittest.TestCase):
             return self.real_run(args, **kwargs)
         stage = args[1]
         if stage in ('--version', '--help'):
-            output = (b'1.0.0' if stage == '--version' else
-                      'Learning Toolkit 1.0.0 · LDS 0.3.0 learning-toolkit build learning-toolkit check'.encode())
+            output = (PIN['cliVersion'].encode() if stage == '--version' else
+                      b'usage')
             return subprocess.CompletedProcess(args, 0, output, b'')
         warning = dict(file='source/content.md', line=1, column=1,
                        severity='warning', code='EXTRA_H1', message='重复标题')
@@ -181,6 +183,25 @@ class Contract(unittest.TestCase):
                 self.assertEqual(len(self.invoke(0, None)['commands']), int(action == 'check'))
                 self.assertFalse(a.PRODUCT.exists())
 
+    def test_personal_content(self):
+        source = self.repo / 'reviewed'
+        source.mkdir()
+        (source / 'content.md').write_bytes(b'# test')
+        output = self.repo.parent / 'new'
+        a.personal(source, output, a.PROJECT, True)
+        with a.zipfile.ZipFile(output / 'source.zip') as archive:
+            self.assertEqual(archive.read('content.md'), b'# test')
+        self.assertFalse((output / 'lesson.html').exists())
+        with self.assertRaises(FileExistsError):
+            a.personal(source, output, a.PROJECT, True)
+        with self.assertRaises(FileNotFoundError):
+            a.personal(source, output, a.PROJECT, False)
+        (source / 'render.json').write_text('{}')
+        with (patch.object(a, 'installation', return_value=(PIN, {})),
+              patch.object(a.subprocess, 'check_output', return_value='wrong'),
+              self.assertRaisesRegex(ValueError, 'CLI version mismatch')):
+            a.personal(source, self.repo.parent / 'other', a.PROJECT, False)
+
     def test_doctor_environment(self):
         info = a.platform.freedesktop_os_release()
         pins = dict(os=f"{info['NAME'].split()[0]} {info['VERSION_ID']} {a.platform.machine()}",
@@ -191,7 +212,7 @@ class Contract(unittest.TestCase):
         for mermaid in (False, True):
             with (self.fixture('doctor') as req,
                   patch.object(a, 'environment', self.environment),
-                  patch.object(a, 'installation', return_value=(pins, versions)),
+                  patch.object(a, 'installation', return_value=(dict(PIN, environment=pins), versions)),
                   patch.object(a.shutil, 'which', return_value='/usr/bin/node'),
                   patch.object(a, 'mode', return_value=a.mode(self.repo)),
                   patch.object(a, 'probe', side_effect=['v22.13.0', '10.9.2']),
@@ -206,7 +227,7 @@ class Contract(unittest.TestCase):
                 self.assertEqual([m['stage'] for m in logs], ['version', 'help'])
                 self.assertEqual([m['argv'] for m in logs],
                                  [[str(a.CLI), flag] for flag in ('--version', '--help')])
-                self.assertEqual(result['environment']['runtime']['cli'], '1.0.0')
+                self.assertEqual(result['environment']['runtime']['cli'], PIN['cliVersion'])
 
     def test_realtime_signal(self):
         self.problem = 'realtime'

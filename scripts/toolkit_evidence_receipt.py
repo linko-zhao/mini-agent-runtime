@@ -9,7 +9,7 @@ import toolkit_evidence_inputs as io
 
 PROJECT = 'tools/learning-toolkit'
 ADAPTER = 'scripts/toolkit_adapter.py'
-LOCK = 'e56653c6fe445afbef4c7adf7786d7deb6368acfd3808204a3bf148dc6273930'
+
 SCHEMA = 'm1.v1'
 
 
@@ -33,7 +33,7 @@ def tool_files(repo):
     project = repo / PROJECT
     locks = [io.file_info(k, io.read(project / k))
              for k in ('package-lock.json', 'package.json', 'toolkit.lock.json')]
-    require(locks[-1]['sha256'] == LOCK, 'toolkit lock')
+    require(io.read(project / 'toolkit.lock.json') == io.git(repo, 'show', 'HEAD:' + PROJECT + '/toolkit.lock.json'), 'toolkit lock')
     lock = io.decode(io.read(project / 'toolkit.lock.json'))
     for key, sha in lock['files'].items():
         require(io.file_info(key, io.read(project / key))['sha256'] == sha, key)
@@ -172,12 +172,11 @@ def report(r, req, name, row, data):
     row.update(success=ok, diagnostics=parsed['diagnostics'], bytes=size, output=output)
 
 
-def outcome(r, req, name, row, meta, data):
+def outcome(repo, r, req, name, row, meta, data):
     code = meta['exit']
     if name in ('version', 'help'):
-        good = (data.strip() == b'1.0.0' if name == 'version' else
-                all(t in data.decode() for t in ('Learning Toolkit 1.0.0 · LDS 0.3.0',
-                                                 'learning-toolkit check', 'learning-toolkit build')))
+        good = (data.strip() == io.decode(io.read(repo / PROJECT / 'toolkit.lock.json'))['cliVersion'].encode()
+                if name == 'version' else bool(data.strip()))
         return None if code == 0 and good else ('adapter', 2)
     reason = meta['signal'] or meta['launchError'] or f'{name} exit {code}'
     if code not in (0, 1, 2):
@@ -230,7 +229,7 @@ def logs(repo, r, req, rows, declared=()):
             except Exception as exc:
                 problems.append(f'{stem}.stderr {exc!r}')
             data = command_stream(r, path, meta, 'stdout')
-            current = outcome(r, req, name, row, meta, data)
+            current = outcome(repo, r, req, name, row, meta, data)
             failure = failure or current
         except Exception as exc:
             problems.append(f'{path} {exc!r}')

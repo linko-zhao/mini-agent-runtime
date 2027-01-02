@@ -228,7 +228,7 @@ def _authorize(auth, ctx, graph, lessons):
              and auth["main"] == ctx["main"] and re.fullmatch("[a-f0-9]{40}|[a-f0-9]{64}", ctx["main"])
              and ctx["gateVersion"] and graph["version"], "course, mapping, main or gate")
     target = auth["target"]
-    builder = auth.get("builder", "legacy")
+    builder = auth.get("builder", None if auth["target"] == "content" else "toolkit")
     if target == "content":
         _require(builder is auth["mode"] is auth["render"] is None, "content recipe")
     else:
@@ -285,7 +285,7 @@ def _qualify(auth, ctx, item, blockers, publication):
     base = {"content": (content["ok"], "S1"), "Content Ready": (ready, "S5")}
     build = _qualification({
         **base, "page authorization": (page and auth.get("build") is True, "S1"),
-        "builder": (ctx.get("builder") == auth.get("builder", "legacy") and page, "S6"),
+        "builder": (ctx.get("builder") == auth.get("builder", None if auth["target"] == "content" else "toolkit") and page, "S6"),
         "tool lock": (_proof(ctx.get("toolLock")), "S6"),
         "environment": (_proof(ctx.get("environment")), "S6"),
         "frozen input": (_proof(state.get("candidateId")), "S3"),
@@ -729,7 +729,7 @@ def build_inputs(repo, lesson, *, s6=None):
         import toolkit_evidence_receipt as receipt
         import toolkit_evidence_inputs as io
         auth, fixed, frozen = s6["authorization"], s6["selection"], s6["candidate"]
-        io.require(lesson == fixed["lessonId"] and auth.get("builder", "legacy") == "toolkit"
+        io.require(lesson == fixed["lessonId"] and auth.get("builder", None if auth["target"] == "content" else "toolkit") == "toolkit"
                    and auth.get("build", True) is True and auth["target"] in ("plain", "domain")
                    and fixed["target"] == auth["target"] and fixed["authorizationDigest"] == io.digest(auth)
                    and auth["mode"] in ("single", "directory") and frozen["origin"]["kind"] == "new",
