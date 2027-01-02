@@ -16,7 +16,15 @@
 
 ## 恢复与校验
 
-在仓库根执行。每层使用一个独立的空仓外目录。恢复脚本先核对该层原始 SHA-256 清单。0.1.0 解开原证据和四个截图 ZIP。0.2.0 解开 `v020` 的四个运行 ZIP。标题栏用这四个基础 ZIP 和两个增量，0.3.0 再用七个后续增量。后两层在临时原布局中调用原恢复脚本，按各自的 `mar39.json` 校验重组文件。
+大型历史验收 ZIP 已从 main 移出，原始报告、校验清单和验收结论保留采集时的语境。请在[清理前的完整归档](https://github.com/linko-zhao/mini-agent-runtime/tree/history/pre-cleanup-2027-01/docs/course-archive/L01)中按原路径读取附件。冻结基线 v030 的证据重组也需要旧版 ZIP。恢复任一层前，先从仓库根独立检出恢复点，再在该检出中运行原脚本。
+
+```sh
+git fetch origin tag history/pre-cleanup-2027-01
+git worktree add --detach ../history-review history/pre-cleanup-2027-01
+cd ../history-review
+```
+
+每层使用一个独立的空仓外目录。恢复脚本先核对该层原始 SHA-256 清单。0.1.0 解开原证据和四个截图 ZIP。0.2.0 解开 `v020` 的四个运行 ZIP。标题栏用这四个基础 ZIP 和两个增量，0.3.0 再用七个后续增量。后两层在临时原布局中调用原恢复脚本，按各自的 `mar39.json` 校验重组文件。
 
 ```sh
 for layer in v010 v020 header v030; do
