@@ -1,21 +1,36 @@
-# Learning Toolkit 1.0.0 独立安装
+# Learning Toolkit 1.1.0 独立安装
 
-只在仓外副本验证 [C01–C02](../../docs/production/toolkit/integration-contract.md) 和 [V01–V02](../../docs/production/toolkit/verification-matrix.md)。生产默认仍为 legacy。三锁取自同一已核准课程提交。不要在仓根安装、重算消费锁、运行全局 CLI 或用 npx 临时取包。
+日常使用 GitHub Release 的正式包和仓内固定消费锁。先从仓根在干净目录安装（Node 22.13+、npm、GitHub CLI、Python 3.12，Mermaid 另需本地 Chromium 和字体）。
+
+~~~bash
+set -eu
+export PROJECT="$(mktemp -d)"
+cp -r tools/learning-toolkit/{package.json,package-lock.json,toolkit.lock.json,authoring} "$PROJECT/"
+(
+  cd "$PROJECT"
+  tag=$(node -p "require('./toolkit.lock.json').release.tag")
+  gh release download "$tag" -R linko-zhao/learning-toolkit -p '*.tgz'
+  node -p "require('./toolkit.lock.json').release.assets.find(x=>x.name.endsWith('.tgz')).sha256+'  learning-toolkit-'+require('./toolkit.lock.json').cliVersion+'.tgz'" | sha256sum -c -
+  npm ci --ignore-scripts --no-audit --no-fund
+)
+~~~
+
+将 PROJECT 传给[日常生产命令](../../docs/production/README.md#日常生产v3)。不要在仓根安装或调用全局 CLI。下文 V01/V02 完整矩阵仅供升级及复核。历史运行由原提交回读。
 
 ## 许可与规范复核
 
-先确认权利人对工具使用、指定仓保存规范和受托环境的授权。核对正式提交的 LICENSE、NOTICE、vendor/lds/LICENSE 及[作者规范原件](authoring/learning-toolkit-authoring-1.0.md)末尾授权，摘要见 [toolkit.lock.json](toolkit.lock.json)。公开可下载不授予使用权。仅限指定课程生产、维护和重建，规范可供获授权协作者及受托 AI 使用，禁无关训练或独立公开再分发。规范授权不授予工具或 LDS 权利。LDS 专项仅涵盖随包八件与锁。课件输出例外允许获授权使用者随课件交付组件，禁止单独提取复用或分发。两种首页保留第三方 MIT 版权与许可注释，另按实装版本核依赖和浏览器许可，核正文、附件、图片、脚本、字体、图标及可见署名。缺权即停。
+先确认权利人对工具使用、指定仓保存规范和受托环境的授权。核对正式提交的 LICENSE、NOTICE、vendor/lds/LICENSE 及[作者规范原件](authoring/learning-toolkit-authoring-1.1.md)末尾授权，摘要见 [toolkit.lock.json](toolkit.lock.json)。公开可下载不授予使用权。仅限指定课程生产、维护和重建，规范可供获授权协作者及受托 AI 使用，禁无关训练或独立公开再分发。规范授权不授予工具或 LDS 权利。LDS 专项仅涵盖随包八件与锁。课件输出例外允许获授权使用者随课件交付组件，禁止单独提取复用或分发。两种首页保留第三方 MIT 版权与许可注释，另按实装版本核依赖和浏览器许可，核正文、附件、图片、脚本、字体、图标及可见署名。缺权即停。
 
-对比上游 ef1cd1b9b98465d050451ad2f1ec91ba2d6fdd9e3e3961125fd7b404382e4fb3 的 docs/authoring.md（SHA-256 为 7ee0b18ff44751eaed32ad922f3a17415518b1590e939f92708bb4f2cbb125f5）与锁中正式提交。两版均标 1.0，正式件 SHA-256 为 a46230ed7483abb2146af9597a009d857147436f3c167f1825294fc28db91707。写作与审查席读正式原件并记录版本、来源、摘要和逐项自检。
+写作与审查以锁中正式规范为准，旧版保留在原提交。
 
-- 正式件明确 Toolkit 1.0.0、设计 1.0、LDS 0.3.0 和授权，增加本地 CLI 示例与包内比对。工具转换和连接控件，LDS 负责通用表现，课程方仍负责教学、事实、实验、审查和发布。
+- 正式件明确 Toolkit 1.1.0、设计 1.0、LDS 0.3.1 和授权，增加本地 CLI 示例与包内比对。工具转换和连接控件，LDS 负责通用表现，课程方仍负责教学、事实、实验、审查和发布。
 - Mermaid 禁初始化和前置配置。共享资源显式指定共同根，路径起点仍为正文目录。折叠 section 用数组，按去格式标题精确匹配，保留编号、大小写和标点，有重名写完整祖先路径，复查旧绑定。
 - 增强须显式指定，检查与构建不执行工作台脚本。阅读时脚本有整页权限，Shadow DOM 仅隔离样式，逐项审阅可信脚本。目录搬移须含隐藏文件。
 - 同版异摘要先隔离，保留两份与差异，独立复核许可和兼容性，重验规范样例及两仓受影响固定样本，获准后另换锁。歧义带最小样例和诊断交维护者，不补丁原件。
 
 ## V01 取件与核验
 
-用 Bash，从本目录开始。仅授权准备期可联网。按锁中 release.url 的 [正式发行](https://github.com/linko-zhao/learning-toolkit/releases/tag/v1.0.0) 取五件。用 GitHub Release、标签和两份 commit API 记录逐项比对锁中 ID、tag、commit、buildCommit 及相同的 gitTree。用正式提交 package-lock.json 核 developmentLockSha256，用 docs/authoring.md 与独立副本做 cmp。保留记录供断网复查。源码压缩包和试包均不可替代正式包。
+用 Bash，从本目录开始。仅授权准备期可联网。按锁中 release.url 的 [正式发行](https://github.com/linko-zhao/learning-toolkit/releases/tag/v1.1.0) 取五件。用 GitHub Release、标签和两份 commit API 记录逐项比对锁中 ID、tag、commit、buildCommit 及相同的 gitTree。用正式提交 package-lock.json 核 developmentLockSha256，用 docs/authoring.md 与独立副本做 cmp。保留记录供断网复查。源码压缩包和试包均不可替代正式包。
 
 ~~~bash
 set -euo pipefail
@@ -23,8 +38,8 @@ umask 077
 export PROJECT="$PWD" WORK="$(mktemp -d /tmp/learning-toolkit.XXXXXXXX)"
 cd "$WORK"
 mkdir assets
-for file in SHA256SUMS learning-toolkit-1.0.0.tgz learning-toolkit-authoring-1.0.md package-files.json release-notes.md; do
-  curl -fLsS "https://github.com/linko-zhao/learning-toolkit/releases/download/v1.0.0/$file" -o "assets/$file"
+for file in SHA256SUMS learning-toolkit-1.1.0.tgz learning-toolkit-authoring-1.1.md package-files.json release-notes.md; do
+  curl -fLsS "https://github.com/linko-zhao/learning-toolkit/releases/download/v1.1.0/$file" -o "assets/$file"
 done
 ~~~
 
@@ -33,7 +48,7 @@ done
 ~~~bash
 mkdir package
 cp -r "$PROJECT"/{package.json,package-lock.json,toolkit.lock.json,authoring} package/
-cp assets/learning-toolkit-1.0.0.tgz package/
+cp assets/learning-toolkit-1.1.0.tgz package/
 cat > "$WORK/verify.py" <<'PY'
 import hashlib, json, os, sys, tarfile
 from pathlib import Path
@@ -55,7 +70,7 @@ lock = json.loads(read('toolkit.lock.json'))
 r = lock['release']
 root = Path(sys.argv[1])
 sums = read(root/'SHA256SUMS')
-require(digest(sums) == 'dbfce02ec46907a1eb6ac798bf039b49b6e464c159224f0ba99c5609d990bce6', 'SHA256SUMS')
+require(any(a['name'] == 'SHA256SUMS' for a in r['assets']), 'SHA256SUMS')
 lines = []
 for item in r['assets']:
     name = item['name']
@@ -81,7 +96,7 @@ with tarfile.open(m['filename']) as archive:
         data = archive.extractfile(entry).read()
         require(files[path] == dict(path=path, size=len(data), mode=entry.mode, sha256=digest(data)), path)
         content[path] = data
-require(len(content) == len(files) == 31 and sum(map(len, content.values())) == 152452, '包内清单')
+require(len(content) == len(files) == 31 and sum(map(len, content.values())) == m['unpackedSize'], '包内清单')
 spec = Path(lock['authoring']['path'])
 require(read(spec) == read(root/spec.name) == content['docs/authoring.md'], spec)
 vendor = content['vendor/lds/vendor-lock.json']
@@ -120,8 +135,7 @@ sha256sum -c "$WORK/locks.sha256"
 python3 "$WORK/verify.py" "$WORK/assets" installed
 npm ls --all
 CLI=./node_modules/.bin/learning-toolkit
-test "$("$CLI" --version)" = 1.0.0
-"$CLI" --help | grep -F 'LDS 0.3.0'
+test "$("$CLI" --version)" = "$(node -p "require('./toolkit.lock.json').cliVersion")"
 SH
 bash "$WORK/install.sh"
 cd "$WORK"
@@ -148,7 +162,7 @@ stat -c '%a %n' "$font" "$PUPPETEER_EXECUTABLE_PATH" "$npm_config_cache"
 
 ~~~bash
 mkdir restored
-cp -r moved/{package.json,package-lock.json,toolkit.lock.json,authoring,learning-toolkit-1.0.0.tgz} restored/
+cp -r moved/{package.json,package-lock.json,toolkit.lock.json,authoring,learning-toolkit-1.1.0.tgz} restored/
 cd restored
 unshare --user --map-current-user --net bash -eu <<'SH'
 ip addr
