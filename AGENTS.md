@@ -32,7 +32,7 @@
 
 ## 课程与自动化
 
-在全新 Codex 会话中使用[一句话入口和主控提示词](docs/production/prompts.md#新会话一句话入口)。收到生产或恢复请求后，作为唯一主控依次读取[单课生产契约](docs/production/README.md)、[MAR 领域规则](docs/production/domain.md)、提示词、[记录契约](docs/production/records.md)及其模式和[渲染契约](docs/markdown-render-contract.md)。先查实际授权、最新 main 和持久化记录，按最早失效点恢复或只选一课。不得依赖旧会话或外部工具包。
+在全新 Codex 会话中使用[一句话入口和主控提示词](docs/production/prompts.md#新会话一句话入口)。收到生产或恢复请求后，作为唯一主控依次读取[单课生产契约](docs/production/README.md)、[MAR 领域规则](docs/production/domain.md)、提示词、[记录契约](docs/production/records.md)及其模式和[渲染契约](docs/markdown-render-contract.md)。先查实际授权、最新 main 和持久化记录，按最早失效点恢复。指定课号只处理该课，不换课、不顺延；获准顺序生产时按课程依赖逐课处理，止于本次授权边界。不得依赖旧会话或外部工具包。
 
 生产生命周期、判定与回退只按单课生产契约。每项实质任务、每次整改和每席复审均派全新空白上下文的独立子 Agent。脚本由相应子 Agent 实跑，主控不得代审。按[教学规范](TEACHING-GUIDE.md)核对专业门禁，预授权内自动推进，无需逐课人工确认。资源、权限或证据不足时按契约保留断点和阻断原因。
 
