@@ -1,0 +1,46 @@
+{
+  "scenarioId": "R0-X02",
+  "input": "每次独立 Run；问题为「Agent 安全规范要求什么？」；默认模型/工具次数上限 4/2；工具定义是 read_document，参数 document_id 必须为 security-policy。注入模型：每轮提议合法 read_document，但连续两次都用 ID=c1。",
+  "evidence": "simulation：教学快照由固定源码 78be98ad43752c007767bf1e66d4d8bd3e09ab59 的控制流推导；同输入的 Go 边界观测见 golden.json；非生产日志或模型思维。",
+  "prediction": {
+    "question": "第二次出现 c1 时，累计发生了什么？",
+    "choices": [
+      "首次读取已接纳；第二次提案因重复 ID 停止，不再读取。",
+      "首次也因重复 ID 被拒绝，总共没有读取。",
+      "第二次读取成功后才检查重复 ID。"
+    ],
+    "answer": 0,
+    "feedback": [
+      "正确。已见 ID 在第二次派发前拒绝；累计仍有一次读取。",
+      "偏离第一次：c1 最初未出现过，成功读入并接纳。",
+      "偏离检查顺序：重复 ID 在第二次工具调用前检查。"
+    ]
+  },
+  "steps": [
+    {
+      "status": "initial",
+      "explanation": "新 Run，尚未发出请求。",
+      "snapshot": "当前 Driver；方向：宿主 → Driver；在途：问题。已接纳 H=[U=user「Agent 安全规范要求什么？」]；M/T=0/0；Final 为空；下一步发送模型请求。"
+    },
+    {
+      "status": "running",
+      "explanation": "第一次模型请求和提案；工具定义本身不是读取。",
+      "snapshot": "方向：Driver → Model → Driver；在途：Messages=[U]、Tools=[read_document 定义]；返回 tool_call：ID=c1，Name=read_document，Arguments={\"document_id\":\"security-policy\"}。H=[U]；M/T=1/0；Final 为空；下一步检查响应和派发条件。"
+    },
+    {
+      "status": "paused",
+      "explanation": "读取已返回，但提案和工具结果尚未接纳。",
+      "snapshot": "方向：Driver → Read → Driver；在途：read(security-policy) 返回「发布前必须由人工审核；工具建议不是执行授权。」，对应 ID=c1。H=[U]；M/T=1/1；Final 为空；下一步校验结果及下轮请求，然后接纳提案和结果。"
+    },
+    {
+      "status": "running",
+      "explanation": "校验通过，成对接纳提案及工具结果，再发第二次请求。",
+      "snapshot": "方向：Driver → Model；在途：Messages=[U, assistant Call{ID:c1, Name:read_document, Arguments:{\"document_id\":\"security-policy\"}}, tool{ToolCallID:c1, Content:「发布前必须由人工审核；工具建议不是执行授权。」}]，Tools=[read_document 定义]。H=[U,P(c1),T(c1)]；M/T=2/1（第二次调用已开始）；Final 为空。"
+    },
+    {
+      "status": "error",
+      "explanation": "第二次提案复用已接纳的 ID，被拒绝。",
+      "snapshot": "方向：Model → Driver → 宿主；在途：第二个 tool_call，ID=c1，read_document 和参数同首轮；ErrProtocol。H=[U,P(c1),T(c1)]；M/T=2/1；Final 为空；零新增读取，终止。"
+    }
+  ]
+}
