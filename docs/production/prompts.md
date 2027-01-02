@@ -270,7 +270,7 @@ preview 核实隔离页面与正式区未变。publish 另审独立授权、发�
 
 ## m2.v1 内容席位补充
 
-仅用于[授权接口](controller.md#m2v1--获权-s15-派工)。主控分发当前一席的说明与任务包。执行席用 `course_engine.m2_submit(packet, findings, defects=...)` 一次性封存。findings 按 checks 每项写可核实的实际证据与判断，空缺或未做不能报通过。无硬缺陷声明表示逐项通过。失去互盲时报告 blind=False，禁止继续。问题逐条给 severity、reason、resume（S2、S3 或 unknown）。P2 附 attempt、risk、impact、recommendation、retest，P3 附 impact、decision。复验逐条给修复依据，禁止泄露身份。
+仅用于[授权接口](controller.md#m2v1--获权-s15-派工)。主控分发当前一席的说明与任务包。执行席用 `course_engine.m2_submit(packet, findings, defects=...)` 一次性封存。findings 按 checks 每项写可核实的实际证据与判断，空缺或未做不能报通过。无硬缺陷声明表示逐项通过。失去互盲时报告 blind=False，禁止继续。问题逐条给 severity、reason、resume（S2、S3 或 unknown）。仅内容目标的新 P2 在 reason 中写明影响和建议，免试修；其余 P2 按[控制器说明](controller.md)区分新发现与试修残留，P3 附 impact、decision。复验逐条给修复依据，禁止泄露身份。
 
 - preflight 核授权与原课资格。research 按固定 SHA 查方法、测试、反例与证据等级。design 依原件定目标、前置、步骤、独立实践、迁移与判据。
 - write 仅写获权草稿和必要资源，repair 只改所列输入，给前后差异及回归。另派 freeze 核原件后用 `m2_freeze(packet)` 的结果作为 frozen 参数。主控只读重算。

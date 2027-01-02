@@ -962,19 +962,22 @@ class M2Content:
             return self._stop('S4: required check blocked')
         defects = [d for report in reports for d in report['defects']]
         hard = [d for d in defects if d['severity'] in ('P0', 'P1')]
-        pending = hard + [d for d in defects if d['severity'] == 'P2' and 'attempt' not in d]
+        # Content-only reviews record minor recommendations without a trial build.
+        pending = list(hard)
+        if self.auth['target'] != 'content':
+            pending.extend(d for d in defects if d['severity'] == 'P2' and 'attempt' not in d)
         if pending:
             if 'diagnose' in self.state['accepted']:
                 point = min([self._report('diagnose')['findings']['earliest-stage']] +
                             [d['resume'] for d in pending if d['resume'] != 'unknown'])
             elif any(d['resume'] == 'unknown' for d in pending):
-                self.state['defects'] = defects
+                self.state['defects'] = hard if self.auth['target'] == 'content' else defects
                 self.state['due'] = ['diagnose']
                 s._save('S4: isolate and diagnose')
                 return
             else:
                 point = min(d['resume'] for d in pending)
-            self.state['defects'] = defects
+            self.state['defects'] = hard if self.auth['target'] == 'content' else defects
             budget = self.state['budgets']['content']
             if budget['used'] >= budget['limit']:
                 if hard or point != 'S3' or self.state.get('trialCopy'):
@@ -991,7 +994,7 @@ class M2Content:
         require(all(set(report['verdicts'].values()) == {'PASS'} for report in reports),
                 'S4: incomplete or failed checks')
         for issue in defects:
-            if issue['severity'] == 'P2':
+            if issue['severity'] == 'P2' and 'attempt' in issue:
                 require(all(report['verdicts'].get(issue['retest']) == 'PASS' for report in reports),
                         'missing independent P2 retest')
         s.record('S4', self._decision('Reviewed'))
