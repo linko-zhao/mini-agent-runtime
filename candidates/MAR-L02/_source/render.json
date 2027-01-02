@@ -1,0 +1,34 @@
+{
+  "collapse": [
+    {
+      "section": [
+        "参考答案"
+      ],
+      "inToc": false
+    }
+  ],
+  "preview": [
+    {
+      "resource": "driver.go"
+    },
+    {
+      "resource": "model.go"
+    },
+    {
+      "resource": "protocol.go"
+    },
+    {
+      "resource": "runtime_test.go"
+    }
+  ],
+  "workbench": [
+    {
+      "section": [
+        "盖住末章，独立推演",
+        "五次运行"
+      ],
+      "script": "work.js",
+      "style": "work.css"
+    }
+  ]
+}
